@@ -232,7 +232,7 @@ class MusicPlayer @Inject constructor(
     private val streamResolutionWakeLock by lazy {
         (appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "LastWave:StreamResolutionWakeLock",
+            "Sonovo:StreamResolutionWakeLock",
         )?.apply { setReferenceCounted(false) }
     }
     internal val extractorsFactory: ExtractorsFactory by lazy {
@@ -2779,7 +2779,7 @@ class MusicPlayer @Inject constructor(
 
     fun play(
         track: PlayableTrack,
-        sourceLabel: String = "LastWave",
+        sourceLabel: String = "Sonovo",
         startRadio: Boolean = true,
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
@@ -2816,7 +2816,7 @@ class MusicPlayer @Inject constructor(
     fun playQueue(
         tracks: List<PlayableTrack>,
         startIndex: Int = 0,
-        sourceLabel: String = "LastWave",
+        sourceLabel: String = "Sonovo",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
@@ -2873,7 +2873,7 @@ class MusicPlayer @Inject constructor(
         tracks: List<PlayableTrack>,
         startIndex: Int,
         endlessDiscover: Boolean,
-        sourceLabel: String = if (endlessDiscover) "Discover" else "LastWave",
+        sourceLabel: String = if (endlessDiscover) "Discover" else "Sonovo",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {

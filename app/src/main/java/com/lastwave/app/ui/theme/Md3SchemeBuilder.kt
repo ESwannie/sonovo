@@ -286,112 +286,96 @@ object Md3SchemeBuilder {
     fun buildMonochromeLightScheme(liquidGlass: Boolean = false): ColorScheme =
         buildLightScheme("#777777", liquidGlass)
 
-    /**
-     * LastWave Signature Dark Scheme built specifically around the official app logo colors.
-     */
-    fun buildLastWaveDarkScheme(
+    /** Sonovo signature dark scheme: warm near-black, cream text, amber accent (from the mockups). */
+    fun buildSonovoDarkScheme(
         amoled: Boolean,
         @Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false,
-        useLegacyColors: Boolean = false,
+        @Suppress("UNUSED_PARAMETER") useLegacyColors: Boolean = false,
     ): ColorScheme {
-        val brandLime = Color(0xFFC9FB00)
-        val darkTeal = Color(0xFF012226)
-        val deepTeal = Color(0xFF01181B)
-
-        val backgroundCol = if (amoled) Color.Black else deepTeal
-        val surfaceCol = if (amoled) Color.Black else darkTeal
-        val surfaceLowCol = if (amoled) Color.Black else Color(0xFF011E22)
-        val surfaceLowestCol = if (amoled) Color.Black else Color(0xFF001214)
-
-        return darkColorScheme(
-            primary = brandLime,
-            onPrimary = darkTeal,
-            primaryContainer = Color(0xFF063E45),
-            onPrimaryContainer = Color(0xFFD6FF38),
-
-            secondary = Color(0xFF38E5B7),
-            onSecondary = darkTeal,
-            secondaryContainer = Color(0xFF06474F),
-            onSecondaryContainer = Color(0xFF67F8D8),
-
-            tertiary = Color(0xFFA6FF38),
-            onTertiary = Color(0xFF1B3800),
-            tertiaryContainer = Color(0xFF0C464C),
-            onTertiaryContainer = brandLime,
-
+        val amber = Color(0xFFE8A36B)
+        val cream = Color(0xFFF2EFEA)
+        val ink = Color(0xFF0D0D0F)
+        val scheme = darkColorScheme(
+            primary = amber,
+            onPrimary = Color(0xFF2A1608),
+            primaryContainer = Color(0xFF4A301E),
+            onPrimaryContainer = Color(0xFFF3C7A0),
+            inversePrimary = Color(0xFF9A5A26),
+            secondary = Color(0xFFCDB9A6),
+            onSecondary = Color(0xFF2A2018),
+            secondaryContainer = Color(0xFF3A2E25),
+            onSecondaryContainer = Color(0xFFEADBCB),
+            tertiary = Color(0xFF7CC6C0),
+            onTertiary = Color(0xFF0D2624),
+            tertiaryContainer = Color(0xFF1E3B38),
+            onTertiaryContainer = Color(0xFFB4ECE6),
             error = Color(0xFFFFB4AB),
+            onError = Color(0xFF690005),
             errorContainer = Color(0xFF93000A),
             onErrorContainer = Color(0xFFFFDAD6),
-            onError = Color(0xFF690005),
-
-            background = backgroundCol,
-            onBackground = Color(0xFFE4F8F8),
-            surface = surfaceCol,
-            onSurface = Color(0xFFE4F8F8),
-            surfaceContainer = if (amoled) AmoledSurfaceContainer else Color(0xFF02272C),
-            surfaceContainerHigh = if (amoled) AmoledSurfaceContainerHigh else Color(0xFF04333A),
-            surfaceContainerHighest = if (amoled) AmoledSurfaceContainerHighest else Color(0xFF073F47),
-            surfaceContainerLow = surfaceLowCol,
-            surfaceContainerLowest = surfaceLowestCol,
-            surfaceVariant = if (amoled) AmoledSurfaceVariant else Color(0xFF063B42),
-            onSurfaceVariant = Color(0xFFA1CACE),
-
-            outline = Color(0xFF23656E),
-            outlineVariant = Color(0xFF0A444C),
-
-            inverseSurface = Color(0xFFE4F8F8),
-            inverseOnSurface = darkTeal,
-            inversePrimary = Color(0xFF486300),
+            background = ink,
+            onBackground = cream,
+            surface = ink,
+            onSurface = cream,
+            surfaceDim = ink,
+            surfaceBright = Color(0xFF2B2A2E),
+            surfaceContainerLowest = Color(0xFF08080A),
+            surfaceContainerLow = Color(0xFF131315),
+            surfaceContainer = Color(0xFF17171A),
+            surfaceContainerHigh = Color(0xFF1E1E21),
+            surfaceContainerHighest = Color(0xFF26262A),
+            surfaceVariant = Color(0xFF1E1E21),
+            onSurfaceVariant = Color(0xFF9B968F),
+            surfaceTint = amber,
+            outline = Color(0xFF6F6A64),
+            outlineVariant = Color(0xFF2C2B2E),
+            inverseSurface = cream,
+            inverseOnSurface = ink,
             scrim = Color.Black,
         )
+        return if (amoled) applyAmoledTheme(scheme) else scheme
     }
 
-    /**
-     * LastWave Signature Light Scheme built around the official app logo colors.
-     */
-    fun buildLastWaveLightScheme(@Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false): ColorScheme {
-        val brandLime = Color(0xFFC9FB00)
-        val darkTeal = Color(0xFF012226)
-
+    /** Sonovo signature light scheme: warm paper, deep ink text, darker amber for contrast. */
+    fun buildSonovoLightScheme(@Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false): ColorScheme {
+        val paper = Color(0xFFF6F3EE)
+        val ink = Color(0xFF17140F)
         return lightColorScheme(
-            primary = Color(0xFF486300),
+            primary = Color(0xFF9A5A26),
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFE0FE5B),
-            onPrimaryContainer = darkTeal,
-
-            secondary = Color(0xFF014D56),
+            primaryContainer = Color(0xFFFFDCC0),
+            onPrimaryContainer = Color(0xFF351800),
+            inversePrimary = Color(0xFFE8A36B),
+            secondary = Color(0xFF6E5B4B),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFF9FF2E2),
-            onSecondaryContainer = darkTeal,
-
-            tertiary = Color(0xFF2C6855),
+            secondaryContainer = Color(0xFFF2E1D1),
+            onSecondaryContainer = Color(0xFF27190E),
+            tertiary = Color(0xFF2F6E68),
             onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFB8F9A5),
-            onTertiaryContainer = Color(0xFF0E3800),
-
+            tertiaryContainer = Color(0xFFBEEDE7),
+            onTertiaryContainer = Color(0xFF00201E),
             error = Color(0xFFBA1A1A),
+            onError = Color.White,
             errorContainer = Color(0xFFFFDAD6),
             onErrorContainer = Color(0xFF410002),
-            onError = Color.White,
-
-            background = Color(0xFFF2FBF7),
-            onBackground = darkTeal,
-            surface = Color(0xFFF2FBF7),
-            onSurface = darkTeal,
-            surfaceContainer = Color(0xFFE0F1EC),
-            surfaceContainerHigh = Color(0xFFD6EAE5),
-            surfaceContainerHighest = Color(0xFFCCE4DE),
-            surfaceContainerLow = Color(0xFFEAF6F2),
+            background = paper,
+            onBackground = ink,
+            surface = paper,
+            onSurface = ink,
+            surfaceDim = Color(0xFFE3DDD4),
+            surfaceBright = paper,
             surfaceContainerLowest = Color.White,
-            surfaceVariant = Color(0xFFD6ECE8),
-            onSurfaceVariant = Color(0xFF1E464B),
-
-            outline = Color(0xFF5A8E89),
-            outlineVariant = Color(0xFFB0D5D0),
-
-            inverseSurface = darkTeal,
-            inverseOnSurface = Color(0xFFE4F8F8),
-            inversePrimary = brandLime,
+            surfaceContainerLow = Color(0xFFF1ECE5),
+            surfaceContainer = Color(0xFFEBE5DC),
+            surfaceContainerHigh = Color(0xFFE5DED4),
+            surfaceContainerHighest = Color(0xFFDFD7CC),
+            surfaceVariant = Color(0xFFEBE5DC),
+            onSurfaceVariant = Color(0xFF6B645B),
+            surfaceTint = Color(0xFF9A5A26),
+            outline = Color(0xFF8E857B),
+            outlineVariant = Color(0xFFD5CCC1),
+            inverseSurface = Color(0xFF2E2A25),
+            inverseOnSurface = Color(0xFFF2EFEA),
             scrim = Color.Black,
         )
     }

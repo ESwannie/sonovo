@@ -121,7 +121,7 @@ fun LastWaveJamSheet(
     val context = LocalContext.current
 
     val isDark = com.lastwave.app.ui.theme.LocalIsDarkTheme.current
-    val LimeAccent = if (isDark) Color(0xFFC9FB00) else Color(0xFF2E6B12)
+    val LimeAccent = if (isDark) Color(0xFFE8A36B) else Color(0xFF9A5A26)
     val DarkTeal = if (isDark) Color(0xFF012226) else Color.White
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -178,7 +178,7 @@ fun LastWaveJamSheet(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "LastWave Jam",
+                                text = "Sonovo Jam",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )

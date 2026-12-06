@@ -257,8 +257,8 @@ class ThemeRepository @Inject constructor(
         val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
         val (baseDark, baseLight) = when {
             isLastWave -> {
-                val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
+                val dark = Md3SchemeBuilder.buildSonovoDarkScheme(isAmoled, isGlass, useLegacy)
+                val light = Md3SchemeBuilder.buildSonovoLightScheme(isGlass)
                 dark to light
             }
             systemDynamic != null -> systemDynamic
@@ -298,7 +298,7 @@ class ThemeRepository @Inject constructor(
             colorScheme = darkScheme,
             amoled = isAmoled,
             mode = prefs.accentMode,
-            accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
+            accentColorHex = if (isLastWave) "#E8A36B" else prefs.accentColor,
             useCustomFont = misc.useCustomFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
@@ -314,13 +314,13 @@ class ThemeRepository @Inject constructor(
         applicationScope,
         SharingStarted.Eagerly,
         ThemeUiState(
-            darkColorScheme = Md3SchemeBuilder.buildDarkScheme("#006B58", false, false, useLegacyColors = true),
-            lightColorScheme = Md3SchemeBuilder.buildLightScheme("#006B58", false),
+            darkColorScheme = Md3SchemeBuilder.buildDarkScheme("#E8A36B", false, false, useLegacyColors = true),
+            lightColorScheme = Md3SchemeBuilder.buildLightScheme("#E8A36B", false),
             themeMode = ThemeMode.SYSTEM,
-            colorScheme = Md3SchemeBuilder.buildDarkScheme("#006B58", false, false, useLegacyColors = true),
+            colorScheme = Md3SchemeBuilder.buildDarkScheme("#E8A36B", false, false, useLegacyColors = true),
             amoled = false,
             mode = AccentMode.DYNAMIC,
-            accentColorHex = "#006B58",
+            accentColorHex = "#E8A36B",
             useCustomFont = true,
             liquidGlass = false,
             md3NavBar = false,

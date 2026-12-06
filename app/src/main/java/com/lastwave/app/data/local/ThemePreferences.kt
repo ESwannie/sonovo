@@ -41,7 +41,7 @@ enum class ThemeMode(val storageValue: String) {
 
 data class ThemePrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: String = "#006B58",
+    val accentColor: String = "#E8A36B",
     val accentLight: String = "#5ADBBC",
     val accentMode: AccentMode = AccentMode.DYNAMIC,
     val amoled: Boolean = false,
@@ -54,7 +54,7 @@ data class ThemePrefs(
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
     val uiHaptics: Boolean = true,
     /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
-    val lastWaveTheme: Boolean = false,
+    val lastWaveTheme: Boolean = true,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
@@ -85,7 +85,7 @@ class ThemePreferences @Inject constructor(
         .map { p ->
             ThemePrefs(
                 themeMode = ThemeMode.fromStorage(p.readSafely(Keys.THEME_MODE)),
-                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#006B58",
+                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#E8A36B",
                 accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#5ADBBC",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
@@ -93,7 +93,7 @@ class ThemePreferences @Inject constructor(
                 md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
-                lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
+                lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: true,
                 useLegacyColors = true,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
                 savedAccentPresets = runCatching {
@@ -180,8 +180,8 @@ class ThemePreferences @Inject constructor(
         dataStore.edit {
             it[Keys.LASTWAVE_THEME] = enabled
             if (enabled) {
-                it[Keys.ACCENT_COLOR] = "#C9FB00"
-                it[Keys.ACCENT_LIGHT] = "#C9FB00"
+                it[Keys.ACCENT_COLOR] = "#E8A36B"
+                it[Keys.ACCENT_LIGHT] = "#E8A36B"
                 it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
             }
         }
