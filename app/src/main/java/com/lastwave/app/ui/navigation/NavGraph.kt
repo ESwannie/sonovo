@@ -253,6 +253,8 @@ private fun KeptShell(
                 },
                 onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
                 onOpenDiscover = { navController.navigate(Screen.Discover.route) },
+                onOpenArtist = { name, browseId -> navController.navigate(Screen.ArtistDetail.createRoute(name, browseId)) },
+                onOpenAlbum = { title, artist, browseId -> navController.navigate(Screen.AlbumDetail.createRoute(title, artist, browseId)) },
                 onOpenGenres = { navController.navigate(Screen.Genres.route) },
                 onOpenListeningStats = { navController.navigate(Screen.ListeningStats.route) },
                 onOpenFriends = { navController.navigate(Screen.Friends.route) },

@@ -67,6 +67,8 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -211,8 +213,9 @@ class MainShellViewModel @Inject constructor(
 
 private enum class MainTab(val labelRes: Int) {
     FEED(com.lastwave.app.R.string.nav_feed),
-    STATS(com.lastwave.app.R.string.nav_stats),
+    SEARCH(com.lastwave.app.R.string.nav_search),
     PLAYLISTS(com.lastwave.app.R.string.nav_playlists),
+    YOU(com.lastwave.app.R.string.nav_you),
 }
 
 /** Shared with any screen hosted inside [MainShell] so their scrolling
@@ -256,6 +259,8 @@ fun MainShell(
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit,
+    onOpenArtist: (name: String, browseId: String?) -> Unit = { _, _ -> },
+    onOpenAlbum: (title: String, artist: String, browseId: String?) -> Unit = { _, _, _ -> },
     onOpenListeningStats: () -> Unit = {},
     onOpenFriends: () -> Unit,
     onOpenFriendProfile: (username: String, displayName: String?, avatarUrl: String?) -> Unit = { _, _, _ -> },
@@ -482,8 +487,21 @@ fun MainShell(
                             onOpenYouTubeLogin = onOpenYouTubeLogin,
                             feedTapEvents = feedTapEvents,
                         )
-                        MainTab.STATS -> HomeScreen(
-                            onOpenSettings = { showAccountMenu = true },
+                        MainTab.SEARCH -> com.lastwave.app.ui.search.SearchScreen(
+                            inTab = true,
+                            onOpenArtist = onOpenArtist,
+                            onOpenAlbum = onOpenAlbum,
+                            onOpenPlaylist = onOpenFeedPlaylist,
+                        )
+                        MainTab.YOU -> HomeScreen(
+                            quickActions = {
+                                YouQuickActions(
+                                    onOpenSettings = onOpenSettings,
+                                    onOpenJam = { showJamSheet = true },
+                                    onOpenStats = onOpenListeningStats,
+                                )
+                            },
+                            onOpenSettings = onOpenSettings,
                             onOpenSearch = onOpenSearch,
                             onOpenDiscover = onOpenDiscover,
                             onOpenGenres = onOpenGenres,
@@ -1228,8 +1246,9 @@ private fun FloatingNavItem(
 
 private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
     MainTab.FEED -> if (selected) Icons.Rounded.Home else Icons.Rounded.Home
-    MainTab.STATS -> if (selected) Icons.Rounded.Leaderboard else Icons.Rounded.Leaderboard
-    MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Rounded.QueueMusic
+    MainTab.SEARCH -> Icons.Rounded.Search
+    MainTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+    MainTab.YOU -> Icons.Rounded.Person
 }
 
 @Composable

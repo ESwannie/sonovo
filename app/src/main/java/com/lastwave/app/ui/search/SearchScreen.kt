@@ -149,6 +149,8 @@ private val EXPLORE_GENRES = listOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
+    /** Hosted as a main tab: no back arrow, and lists clear the floating nav. */
+    inTab: Boolean = false,
     onBack: () -> Unit = {},
     onOpenArtist: (name: String, browseId: String?) -> Unit = { _, _ -> },
     onOpenAlbum: (title: String, artist: String, browseId: String?) -> Unit = { _, _, _ -> },
@@ -156,6 +158,7 @@ fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val navClearance = if (inTab) com.lastwave.app.ui.shell.FloatingNavDefaults.ContentBottomPadding else 0.dp
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -217,8 +220,10 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
-                    Spacer(Modifier.width(10.dp))
+                    if (!inTab) {
+                        HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                        Spacer(Modifier.width(10.dp))
+                    }
 
                     val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest
 
@@ -384,7 +389,7 @@ fun SearchScreen(
                     LazyColumn(
                         contentPadding = PaddingValues(
                             top = 8.dp,
-                            bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
+                            bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding() + navClearance,
                         ),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -466,7 +471,7 @@ fun SearchScreen(
                     LazyColumn(
                         contentPadding = PaddingValues(
                             top = 12.dp,
-                            bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
+                            bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding() + navClearance,
                         ),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -586,7 +591,7 @@ fun SearchScreen(
                                 LazyColumn(
                                     contentPadding = PaddingValues(
                                         top = 8.dp,
-                                        bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
+                                        bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding() + navClearance,
                                     ),
                                 ) {
                                     if (topResult != null && state.tab != SearchTab.USERS) {

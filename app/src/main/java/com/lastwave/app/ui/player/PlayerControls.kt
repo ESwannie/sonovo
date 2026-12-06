@@ -142,6 +142,8 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
@@ -602,6 +604,9 @@ internal fun PlayerUtilityControls(
     player: MusicPlayer,
     isTranslucent: Boolean = false,
     onOpenAudioControls: () -> Unit = {},
+    onOpenQueue: (() -> Unit)? = null,
+    onOpenJam: (() -> Unit)? = null,
+    onOpenMore: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val pillForeground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
@@ -637,6 +642,22 @@ internal fun PlayerUtilityControls(
                 useGlass = false,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
+            // Queue, Jam and the song menu sit with the other modes, where the thumb already is.
+            @Composable
+            fun action(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) = PlayerModeButton(
+                active = false,
+                description = description,
+                icon = icon,
+                onClick = onClick,
+                background = Color.Transparent,
+                foreground = pillForeground,
+                shape = CircleShape,
+                iconSize = iconSize,
+                useGlass = false,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                haptic = HapticFeedbackType.ContextClick,
+            )
+            onOpenQueue?.let { action(Icons.Rounded.QueueMusic, "Queue", it) }
             val eqEnabled by remember(player) { player.isEqualizerEnabled }
                 .collectAsStateWithLifecycle(initialValue = false)
             val autoEqEnabled by player.isAutoEqEnabled.collectAsStateWithLifecycle()
@@ -661,6 +682,8 @@ internal fun PlayerUtilityControls(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 haptic = HapticFeedbackType.ContextClick,
             )
+            onOpenJam?.let { action(Icons.Rounded.Groups, "Jam: listen with friends", it) }
+            onOpenMore?.let { action(Icons.Rounded.MoreHoriz, "More song options", it) }
             PlayerModeButton(
                 active = state.repeatMode != Player.REPEAT_MODE_OFF,
                 description = when (state.repeatMode) {

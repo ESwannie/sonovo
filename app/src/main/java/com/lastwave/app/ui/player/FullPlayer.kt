@@ -152,6 +152,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
@@ -551,6 +552,7 @@ internal fun FullPlayer(
         }
     }
     var showAudioControls by remember { mutableStateOf(false) }
+    var showJamSheet by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
@@ -1216,7 +1218,7 @@ internal fun FullPlayer(
                             ) {
                                 Text(
                                     when (currentTab) {
-                                        FullPlayerTab.NOW_PLAYING -> "NOW PLAYING"
+                                        FullPlayerTab.NOW_PLAYING -> "PLAYING FROM"
                                         FullPlayerTab.LYRICS -> "LYRICS"
                                         FullPlayerTab.QUEUE -> "PLAYING QUEUE"
                                     },
@@ -1307,8 +1309,15 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
+                                // Cast is one tap from the player; the song menu moved to the bottom row.
+                                val castAvailable = remember(player) { player.initializeCast() }
+                                var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
+                                val castContext = androidx.compose.ui.platform.LocalContext.current
                                 LiquidGlassSurface(
-                                    onClick = hapticClick { showTrackMenu = true },
+                                    onClick = hapticClick {
+                                        if (castAvailable) routeButton?.performClick()
+                                        else android.widget.Toast.makeText(castContext, castContext.getString(com.lastwave.app.R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
+                                    },
                                     shape = CircleShape,
                                     color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
                                     contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
@@ -1319,11 +1328,21 @@ internal fun FullPlayer(
                                     ),
                                     modifier = Modifier.size(44.dp),
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.MoreVert,
-                                        "Song options",
-                                        modifier = Modifier.size(22.dp),
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.Cast, "Cast to a TV or speaker", modifier = Modifier.size(22.dp))
+                                        if (castAvailable) {
+                                            // Invisible system button: owns the device picker the icon opens.
+                                            androidx.compose.ui.viewinterop.AndroidView(
+                                                modifier = Modifier.size(1.dp).graphicsLayer { alpha = 0f },
+                                                factory = { viewContext ->
+                                                    androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
+                                                        com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
+                                                        routeButton = this
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2112,6 +2131,9 @@ internal fun FullPlayer(
                                         player = player,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
                                         onOpenAudioControls = { showAudioControls = true },
+                                        onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
+                                        onOpenJam = { showJamSheet = true },
+                                        onOpenMore = { showTrackMenu = true },
                                         modifier = Modifier.padding(top = 4.dp),
                                     )
                                 }
@@ -2211,6 +2233,10 @@ internal fun FullPlayer(
             usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
         )
     }
+    if (showJamSheet) {
+        com.lastwave.app.ui.jam.LastWaveJamSheet(onDismiss = { showJamSheet = false })
+    }
+
     if (showAudioControls) {
         AudioControlsSheet(
             player = player,

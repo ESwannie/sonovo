@@ -169,6 +169,8 @@ fun HomeScreen(
     onOpenFriends: () -> Unit,
     onOpenDownloads: () -> Unit = {},
     avatarUrl: String? = null,
+    /** Sits under the profile header: the You tab's Settings / Jam / Stats / Cast tiles. */
+    quickActions: @Composable () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeHome>().navigator,
 ) {
@@ -190,7 +192,7 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ExpressiveHeader(
-                title = "Statistics",
+                title = "You",
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
@@ -242,6 +244,8 @@ fun HomeScreen(
                 friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
             )
             Spacer(Modifier.height(2.dp))
+            quickActions()
+            Spacer(Modifier.height(12.dp))
 
             val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend &&
                 (uiState.statsSource == HomeStatsSource.LAST_FM || uiState.statsSources.size == 1)
