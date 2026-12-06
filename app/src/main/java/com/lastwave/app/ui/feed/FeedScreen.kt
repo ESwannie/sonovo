@@ -59,7 +59,6 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
@@ -158,7 +157,6 @@ import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.groupPositionFor
-import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMiniTrayData
 import com.lastwave.app.ui.common.TrackMiniTraySheet
@@ -319,11 +317,6 @@ fun FeedScreen(
             in 17..21 -> context.getString(R.string.feed_greeting_evening)
             else -> context.getString(R.string.feed_greeting_night)
         }
-    }
-    val formattedDate = remember {
-        try {
-            java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d"))
-        } catch (_: Exception) { "" }
     }
     LaunchedEffect(state.error, hasFeedContent) {
         val error = state.error ?: return@LaunchedEffect
@@ -917,9 +910,9 @@ fun FeedScreen(
                     } else {
                         if (showSynthetic) {
                             item(key = "hero_greeting", contentType = "hero_greeting") {
-                                ExpressiveGreetingHeader(
-                                    greeting = greeting,
-                                    formattedDate = formattedDate,
+                                MoodGrid(
+                                    chips = state.homeChips,
+                                    onChipClick = viewModel::onHomeChipSelected,
                                 )
                             }
                         }
@@ -1695,11 +1688,11 @@ fun FeedScreen(
                     .onSizeChanged { if (it.height != topBarHeightPx) topBarHeightPx = it.height },
             ) {
             ExpressiveHeader(
-                title = stringResource(R.string.feed_home),
+                // The greeting is the page title; "Home" is already on the tab.
+                title = greeting,
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
                         com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
                     }

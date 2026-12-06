@@ -66,6 +66,12 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -195,37 +201,78 @@ internal fun relativeTime(context: android.content.Context, uts: String?): Strin
     }
 }
 
+/** Mood tiles are YouTube Music's own mood chips, drawn big and coloured so Home has a playful entry point. */
 @Composable
-internal fun ExpressiveGreetingHeader(
-    greeting: String,
-    formattedDate: String,
+internal fun MoodGrid(
+    chips: List<HomeChip>,
+    onChipClick: (HomeChip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val moods = remember(chips) {
+        chips.filterNot { it.title.lowercase() in setOf("podcasts", "music") }.take(4)
+    }
+    if (moods.size < 2) return
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            text = greeting,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontSize = 32.sp,
-                lineHeight = 38.sp,
-                letterSpacing = (-0.5).sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
+            stringResource(R.string.feed_mood_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 4.dp),
         )
-
-        if (formattedDate.isNotBlank()) {
-            Text(
-                text = formattedDate.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 1.3.sp,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-            )
+        moods.chunked(2).forEachIndexed { row, pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEachIndexed { col, chip ->
+                    // Fixed hues, like album art: they are content colour, not a UI role.
+                    val (bg, fg) = MoodColours[(row * 2 + col) % MoodColours.size]
+                    Surface(
+                        onClick = { onChipClick(chip) },
+                        shape = RoundedCornerShape(18.dp),
+                        color = bg,
+                        contentColor = fg,
+                        modifier = Modifier.weight(1f).height(68.dp),
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                chip.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(moodIcon(chip.title), contentDescription = null, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
+    }
+}
+
+private val MoodColours = listOf(
+    Color(0xFFF2A65A) to Color(0xFF2A1608),
+    Color(0xFF7CC6C0) to Color(0xFF0D2624),
+    Color(0xFFA99BE8) to Color(0xFF1B1438),
+    Color(0xFFEF8FB0) to Color(0xFF3A0D1E),
+)
+
+private fun moodIcon(title: String): androidx.compose.ui.graphics.vector.ImageVector {
+    val t = title.lowercase()
+    return when {
+        "energ" in t || "workout" in t -> Icons.Rounded.Bolt
+        "relax" in t || "chill" in t || "sleep" in t -> Icons.Rounded.NightsStay
+        "focus" in t -> Icons.Rounded.CenterFocusStrong
+        "party" in t -> Icons.Rounded.Celebration
+        "feel good" in t || "happy" in t -> Icons.Rounded.WbSunny
+        "romance" in t || "love" in t -> Icons.Rounded.Favorite
+        "commute" in t -> Icons.Rounded.DirectionsCar
+        "sad" in t -> Icons.Rounded.Cloud
+        else -> Icons.Rounded.MusicNote
     }
 }
 
