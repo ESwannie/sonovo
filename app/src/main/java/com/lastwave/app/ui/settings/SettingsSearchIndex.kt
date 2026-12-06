@@ -467,9 +467,9 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.theme_mode",
                     title = "Theme Mode",
-                    subtitle = "Select System default, Light theme, or Dark theme",
+                    subtitle = "Auto, Light, Dark or pure Black",
                     keywords = listOf(
-                        "theme", "dark mode", "light mode", "system theme", "night mode", "day mode",
+                        "theme", "dark mode", "light mode", "system theme", "night mode", "day mode", "amoled", "oled", "pure black", "black theme",
                         "appearance", "color scheme", "style"
                     ),
                     icon = Icons.Rounded.Contrast,
@@ -508,23 +508,6 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "appearance.amoled",
-                    title = "Pure Black AMOLED",
-                    subtitle = "Pitch black surfaces for OLED and AMOLED screens to save battery",
-                    keywords = listOf(
-                        "amoled", "oled", "pure black", "pitch black", "true black", "battery saver",
-                        "dark mode", "contrast"
-                    ),
-                    icon = Icons.Rounded.Contrast,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
                     type = EntryType.TOGGLE,

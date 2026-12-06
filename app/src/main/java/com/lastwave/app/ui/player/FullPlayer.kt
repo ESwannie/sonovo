@@ -1130,6 +1130,15 @@ internal fun FullPlayer(
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = supportArtworkAlpha },
                 )
             }
+            // A white cover top swallowed the white header buttons and label.
+            if (currentTab == FullPlayerTab.NOW_PLAYING && !isThemeLight) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent))),
+                )
+            }
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
             val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()

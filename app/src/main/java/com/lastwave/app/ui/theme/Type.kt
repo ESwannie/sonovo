@@ -149,10 +149,14 @@ fun lyricsSubLineFontFamily(bold: Boolean): FontFamily = if (bold) LyricsSubLine
 
 private val BaseM3Typography = Typography()
 
-/** Every bundled font is a variable file; each weight is a real wght instance, never a faked bold. */
+/**
+ * Every bundled font is a variable file; each weight is a real wght instance, never a faked bold.
+ * The ~470 hard-coded Bold/ExtraBold/Black call sites inherited from LastWave render a notch
+ * lighter here, so the whole app reads light without touching each one.
+ */
 private fun variableFamily(res: Int): FontFamily = FontFamily(
-    listOf(300, 400, 500, 600, 700, 800).map { w ->
-        Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    mapOf(300 to 300, 400 to 400, 500 to 500, 600 to 600, 700 to 580, 800 to 600, 900 to 620).map { (asked, drawn) ->
+        Font(res, FontWeight(asked), variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
     },
 )
 
@@ -172,7 +176,7 @@ fun appFontFamily(font: AppFont): FontFamily = fontFamilies.getOrPut(font) {
 }
 
 /**
- * Sonovo type scale: M3 sizes with light weights (headings 600, body 400,
+ * Sonovo type scale: M3 sizes with light weights (display/headline 500, titles 600, body 400,
  * labels 500) instead of LastWave's heavy 700 display cuts. "Use Bold Font"
  * lifts every weight one step.
  */
@@ -187,12 +191,12 @@ fun appTypography(font: AppFont, bold: Boolean): Typography {
     )
     return with(BaseM3Typography) {
         Typography(
-            displayLarge = displayLarge.set(600, -1.0),
-            displayMedium = displayMedium.set(600, -0.75),
-            displaySmall = displaySmall.set(600, -0.5),
-            headlineLarge = headlineLarge.set(600, -0.5),
-            headlineMedium = headlineMedium.set(600, -0.25),
-            headlineSmall = headlineSmall.set(600, -0.2),
+            displayLarge = displayLarge.set(500, -1.0),
+            displayMedium = displayMedium.set(500, -0.75),
+            displaySmall = displaySmall.set(500, -0.5),
+            headlineLarge = headlineLarge.set(500, -0.5),
+            headlineMedium = headlineMedium.set(500, -0.25),
+            headlineSmall = headlineSmall.set(500, -0.2),
             titleLarge = titleLarge.set(600, -0.2),
             titleMedium = titleMedium.set(600),
             titleSmall = titleSmall.set(500),

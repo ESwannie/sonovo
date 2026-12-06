@@ -259,8 +259,6 @@ import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.theme.ExpressivePillShape
 import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.DarkMode
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -397,7 +395,9 @@ internal fun AppIconSelectorCard(
 @Composable
 internal fun ThemeModeSelectorCard(
     currentThemeMode: ThemeMode,
+    amoled: Boolean,
     onSelectThemeMode: (ThemeMode) -> Unit,
+    onSetAmoled: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
@@ -438,26 +438,30 @@ internal fun ThemeModeSelectorCard(
                 }
             }
             Spacer(Modifier.height(14.dp))
+            // Pure black is a fourth theme, not a switch that only works in one of the other three.
             val items = listOf(
-                ConnectedButtonItem(stringResource(R.string.theme_mode_system), Icons.Rounded.BrightnessAuto),
-                ConnectedButtonItem(stringResource(R.string.theme_mode_light), Icons.Rounded.LightMode),
-                ConnectedButtonItem(stringResource(R.string.theme_mode_dark), Icons.Rounded.DarkMode),
+                ConnectedButtonItem(stringResource(R.string.theme_mode_system)),
+                ConnectedButtonItem(stringResource(R.string.theme_mode_light)),
+                ConnectedButtonItem(stringResource(R.string.theme_mode_dark)),
+                ConnectedButtonItem(stringResource(R.string.theme_mode_black)),
             )
             val selectedIdx = when (currentThemeMode) {
                 ThemeMode.SYSTEM -> 0
                 ThemeMode.LIGHT -> 1
-                ThemeMode.DARK -> 2
+                ThemeMode.DARK -> if (amoled) 3 else 2
             }
             ConnectedButtonGroup(
                 items = items,
                 selectedIndex = selectedIdx,
                 onSelect = { idx ->
-                    val mode = when (idx) {
-                        0 -> ThemeMode.SYSTEM
-                        1 -> ThemeMode.LIGHT
-                        else -> ThemeMode.DARK
-                    }
-                    onSelectThemeMode(mode)
+                    onSetAmoled(idx == 3)
+                    onSelectThemeMode(
+                        when (idx) {
+                            0 -> ThemeMode.SYSTEM
+                            1 -> ThemeMode.LIGHT
+                            else -> ThemeMode.DARK
+                        },
+                    )
                 },
             )
         }
