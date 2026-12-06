@@ -655,6 +655,8 @@ fun MainShell(
     if (showAccountMenu) {
         ModalBottomSheet(
             onDismissRequest = { showAccountMenu = false },
+            // Open fully: half-height hid most of the actions below the fold.
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -863,25 +865,13 @@ fun MainShell(
                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (castAvailable) {
-                                androidx.compose.ui.viewinterop.AndroidView(
-                                    modifier = Modifier.size(24.dp),
-                                    factory = { viewContext ->
-                                        androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
-                                            background = null
-                                            com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
-                                            routeButton = this
-                                        }
-                                    },
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Rounded.Cast,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                            if (castAvailable) HiddenCastButton { routeButton = it }
+                            Icon(
+                                Icons.Rounded.Cast,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {

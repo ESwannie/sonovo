@@ -59,20 +59,7 @@ fun YouQuickActions(
                     else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.weight(1f),
-                iconOverride = if (castAvailable) {
-                    {
-                        AndroidView(
-                            modifier = Modifier.size(22.dp),
-                            factory = { viewContext ->
-                                androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
-                                    background = null
-                                    com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
-                                    routeButton = this
-                                }
-                            },
-                        )
-                    }
-                } else null,
+                behindIcon = if (castAvailable) { { HiddenCastButton { routeButton = it } } } else null,
             )
         }
     }
@@ -85,7 +72,7 @@ private fun QuickTile(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconOverride: (@Composable () -> Unit)? = null,
+    behindIcon: (@Composable () -> Unit)? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -95,7 +82,8 @@ private fun QuickTile(
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(22.dp)) {
-                iconOverride?.invoke() ?: Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                behindIcon?.invoke()
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
             Column {
                 Text(title, style = MaterialTheme.typography.titleSmall)
@@ -103,4 +91,22 @@ private fun QuickTile(
             }
         }
     }
+}
+
+/**
+ * The system Cast button, invisible: it only exists to open the route picker on performClick.
+ * Shown as-is it paints its own white glyph, so every Cast spot looked off-palette.
+ */
+@Composable
+internal fun HiddenCastButton(onButton: (androidx.mediarouter.app.MediaRouteButton) -> Unit) {
+    AndroidView(
+        modifier = Modifier.size(1.dp),
+        factory = { viewContext ->
+            androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
+                alpha = 0f
+                com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
+                onButton(this)
+            }
+        },
+    )
 }
