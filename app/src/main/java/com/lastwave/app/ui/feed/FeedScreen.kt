@@ -1707,7 +1707,11 @@ fun FeedScreen(
                         .then(if (useFeedGlass) Modifier.background(chipStripColor) else Modifier),
                 ) {
                     PinnedChipsBar(
-                        chips = state.homeChips,
+                        // Moods already on the tiles leave the row, unless one is open, so it can still be seen.
+                        chips = state.homeChips.let { all ->
+                            val moods = all.moodChips()
+                            all.filter { it !in moods || it == state.selectedChip }
+                        },
                         selectedChip = state.selectedChip,
                         onChipClick = viewModel::onHomeChipSelected,
                     )

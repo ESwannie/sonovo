@@ -208,10 +208,8 @@ internal fun MoodGrid(
     onChipClick: (HomeChip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val moods = remember(chips) {
-        chips.filterNot { it.title.lowercase() in setOf("podcasts", "music") }.take(4)
-    }
-    if (moods.size < 2) return
+    val moods = remember(chips) { chips.moodChips() }
+    if (moods.isEmpty()) return
     Column(
         modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -253,6 +251,10 @@ internal fun MoodGrid(
         }
     }
 }
+
+/** The chips shown as mood tiles; empty when there are too few to make a grid. */
+internal fun List<HomeChip>.moodChips(): List<HomeChip> =
+    filterNot { it.title.lowercase() in setOf("podcasts", "music") }.take(4).takeIf { it.size >= 2 }.orEmpty()
 
 private val MoodColours = listOf(
     Color(0xFFF2A65A) to Color(0xFF2A1608),
