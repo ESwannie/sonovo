@@ -49,6 +49,22 @@ data class CacheClearHistory(
 )
 
 
+/** App typeface. SYSTEM uses the phone's own font; the rest are bundled
+ *  variable fonts (res/font, mapped in ui/theme/Type.kt). */
+enum class AppFont(val id: String, val title: String) {
+    SYSTEM("system", "Phone's font"),
+    MANROPE("manrope", "Manrope"),
+    SATOSHI("satoshi", "Satoshi"),
+    CLASH_GROTESK("clash_grotesk", "Clash Grotesk"),
+    CHILLAX("chillax", "Chillax"),
+    CABINET_GROTESK("cabinet_grotesk", "Cabinet Grotesk"),
+    SWITZER("switzer", "Switzer");
+
+    companion object {
+        fun fromId(id: String?): AppFont? = entries.firstOrNull { it.id == id }
+    }
+}
+
 /** Preferred lyrics source. Apple Music (syllable-synced) is the default:
  *  it is tried first and the app falls through to the rest automatically
  *  when it returns nothing. AUTO keeps the legacy behavior (race the
@@ -206,10 +222,7 @@ data class MiscSettings(
      *  regular selected accent whenever nothing is playing or artwork
      *  colors can't be extracted — see ThemeRepository.updateNowPlayingArtwork. */
     val dynamicNowPlayingEnabled: Boolean = false,
-    /** "Use Application Font" — on: the bundled Google Sans Flex variable
-     *  font (see ui/theme/Type.kt); off: the device's own system font.
-     *  Defaults on so the app ships with its own identity out of the box. */
-    val useCustomFont: Boolean = true,
+    val appFont: AppFont = AppFont.MANROPE,
     /** "Use Bold Font": on draws every piece of text, lyrics included, in a heavier weight. */
     val useBoldFont: Boolean = false,
     /** Scrolling a tab shrinks the nav bar to an icon pill with the mini player docked beside it. Off keeps the classic bar. */
@@ -528,6 +541,7 @@ class SettingsPreferences @Inject constructor(
     private object Keys {
         val DYNAMIC_NOW_PLAYING = booleanPreferencesKey("lw_dynamic_now_playing")
         val USE_CUSTOM_FONT = booleanPreferencesKey("lw_use_custom_font")
+        val APP_FONT = stringPreferencesKey("sonovo_app_font")
         val USE_BOLD_FONT = booleanPreferencesKey("lw_use_bold_font")
         val COLLAPSING_NAV_BAR = booleanPreferencesKey("lw_collapsing_nav_bar")
         val PINNED_FRIENDS = stringSetPreferencesKey("lw_pinned_friends")
@@ -654,7 +668,9 @@ class SettingsPreferences @Inject constructor(
 
             MiscSettings(
                 dynamicNowPlayingEnabled = p.readSafely(Keys.DYNAMIC_NOW_PLAYING) ?: false,
-                useCustomFont = p.readSafely(Keys.USE_CUSTOM_FONT) ?: true,
+                // The old on/off font toggle maps to Manrope or the phone's font.
+                appFont = AppFont.fromId(p.readSafely(Keys.APP_FONT))
+                    ?: if (p.readSafely(Keys.USE_CUSTOM_FONT) == false) AppFont.SYSTEM else AppFont.MANROPE,
                 useBoldFont = p.readSafely(Keys.USE_BOLD_FONT) ?: false,
                 collapsingNavBar = p.readSafely(Keys.COLLAPSING_NAV_BAR) ?: true,
                 pinnedFriends = p.readSafely(Keys.PINNED_FRIENDS) ?: emptySet(),
@@ -967,8 +983,8 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.DYNAMIC_NOW_PLAYING] = enabled }
     }
 
-    suspend fun setUseCustomFont(enabled: Boolean) {
-        dataStore.edit { it[Keys.USE_CUSTOM_FONT] = enabled }
+    suspend fun setAppFont(font: AppFont) {
+        dataStore.edit { it[Keys.APP_FONT] = font.id }
     }
 
     suspend fun setUseBoldFont(enabled: Boolean) {

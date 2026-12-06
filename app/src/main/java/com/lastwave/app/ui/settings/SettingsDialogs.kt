@@ -336,6 +336,43 @@ internal fun LyricsProviderDialog(
     )
 }
 
+/** Font picker: each name is drawn in its own typeface, and picking one applies it live. */
+@Composable
+internal fun AppFontDialog(
+    current: com.lastwave.app.data.local.AppFont,
+    onSelect: (com.lastwave.app.data.local.AppFont) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_app_font)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                com.lastwave.app.data.local.AppFont.entries.forEach { font ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelect(font) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = font == current, onClick = { onSelect(font) })
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            font.title,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = com.lastwave.app.ui.theme.appFontFamily(font)),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
+        },
+    )
+}
+
 @Composable
 internal fun LyricsAutoHideDialog(
     currentSeconds: Int,

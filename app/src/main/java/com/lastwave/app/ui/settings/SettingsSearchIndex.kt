@@ -618,17 +618,17 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.app_font",
                     title = "App Font",
-                    subtitle = "Toggle between system font and custom typography",
+                    subtitle = "Manrope, Satoshi, Clash Grotesk, Chillax, Cabinet Grotesk, Switzer or your phone's font",
                     keywords = listOf(
                         "font", "typeface", "typography", "text style", "custom font", "app font",
-                        "lettering", "outfit font"
+                        "lettering", "manrope", "satoshi", "clash grotesk", "chillax", "cabinet grotesk", "switzer"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
+import com.lastwave.app.data.local.AppFont
 
 /**
  * Google Sans Flex, bundled as a real variable font (res/font/google_sans_flex.ttf)
@@ -146,93 +147,69 @@ fun lyricsLeadFontFamily(bold: Boolean): FontFamily = if (bold) LyricsLeadBoldFo
 fun lyricsBackingFontFamily(bold: Boolean): FontFamily = if (bold) LyricsBackingBoldFontFamily else LyricsBackingFontFamily
 fun lyricsSubLineFontFamily(bold: Boolean): FontFamily = if (bold) LyricsSubLineBoldFontFamily else LyricsSubLineFontFamily
 
-// Google Sans Flex tuned with expressive roundness (ROND=100 for display/headline/title,
-// ROND=55 for body/label) and clean M3 Expressive sizing, plus optional bold-font boost.
 private val BaseM3Typography = Typography()
 
-private fun lastWaveTypography(boost: Float) = Typography(
-    displayLarge = BaseM3Typography.displayLarge.copy(
-        fontFamily = gsFlex(weight = (700f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 57f),
-        fontWeight = if (boost > 0f) FontWeight.ExtraBold else FontWeight.Bold,
-        letterSpacing = (-1.0).sp,
-    ),
-    displayMedium = BaseM3Typography.displayMedium.copy(
-        fontFamily = gsFlex(weight = (700f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 45f),
-        fontWeight = if (boost > 0f) FontWeight.ExtraBold else FontWeight.Bold,
-        letterSpacing = (-0.75).sp,
-    ),
-    displaySmall = BaseM3Typography.displaySmall.copy(
-        fontFamily = gsFlex(weight = (700f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 36f),
-        fontWeight = if (boost > 0f) FontWeight.ExtraBold else FontWeight.Bold,
-        letterSpacing = (-0.5).sp,
-    ),
-    headlineLarge = BaseM3Typography.headlineLarge.copy(
-        fontFamily = gsFlex(weight = (700f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 32f),
-        fontWeight = if (boost > 0f) FontWeight.ExtraBold else FontWeight.Bold,
-        letterSpacing = (-0.5).sp,
-        lineHeight = 38.sp,
-    ),
-    headlineMedium = BaseM3Typography.headlineMedium.copy(
-        fontFamily = gsFlex(weight = (600f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 28f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.SemiBold,
-        letterSpacing = (-0.25).sp,
-    ),
-    headlineSmall = BaseM3Typography.headlineSmall.copy(
-        fontFamily = gsFlex(weight = (600f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 24f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.SemiBold,
-    ),
-    titleLarge = BaseM3Typography.titleLarge.copy(
-        fontFamily = gsFlex(weight = (700f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 22f),
-        fontWeight = if (boost > 0f) FontWeight.ExtraBold else FontWeight.Bold,
-        letterSpacing = (-0.2).sp,
-    ),
-    titleMedium = BaseM3Typography.titleMedium.copy(
-        fontFamily = gsFlex(weight = (600f + boost).coerceAtMost(1000f), width = 100f, round = 100f, opticalSize = 16f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.SemiBold,
-    ),
-    titleSmall = BaseM3Typography.titleSmall.copy(
-        fontFamily = gsFlex(weight = (600f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 14f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.SemiBold,
-    ),
-    bodyLarge = BaseM3Typography.bodyLarge.copy(
-        fontFamily = gsFlex(weight = (400f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 16f),
-        fontWeight = if (boost > 0f) FontWeight.Medium else FontWeight.Normal,
-    ),
-    bodyMedium = BaseM3Typography.bodyMedium.copy(
-        fontFamily = gsFlex(weight = (400f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 15f),
-        fontWeight = if (boost > 0f) FontWeight.Medium else FontWeight.Normal,
-    ),
-    bodySmall = BaseM3Typography.bodySmall.copy(
-        fontFamily = gsFlex(weight = (400f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 13f),
-        fontWeight = if (boost > 0f) FontWeight.Medium else FontWeight.Normal,
-    ),
-    labelLarge = BaseM3Typography.labelLarge.copy(
-        fontFamily = gsFlex(weight = (600f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 14f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.SemiBold,
-    ),
-    labelMedium = BaseM3Typography.labelMedium.copy(
-        fontFamily = gsFlex(weight = (600f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 12f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.SemiBold,
-    ),
-    labelSmall = BaseM3Typography.labelSmall.copy(
-        fontFamily = gsFlex(weight = (500f + boost).coerceAtMost(1000f), width = 100f, round = 55f, opticalSize = 11f),
-        fontWeight = if (boost > 0f) FontWeight.Bold else FontWeight.Medium,
-    ),
+/** Every bundled font is a variable file; each weight is a real wght instance, never a faked bold. */
+private fun variableFamily(res: Int): FontFamily = FontFamily(
+    listOf(300, 400, 500, 600, 700, 800).map { w ->
+        Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    },
 )
 
-const val REGULAR_FONT_TRIM = 0f
-val LastWaveTypography = lastWaveTypography(REGULAR_FONT_TRIM)
-val LastWaveBoldTypography = lastWaveTypography(BOLD_FONT_BOOST)
+private val fontFamilies = mutableMapOf<AppFont, FontFamily>()
+
+/** The typeface for [font]; also used by the font picker to draw each name in its own face. */
+fun appFontFamily(font: AppFont): FontFamily = fontFamilies.getOrPut(font) {
+    when (font) {
+        AppFont.SYSTEM -> FontFamily.Default
+        AppFont.MANROPE -> variableFamily(R.font.manrope)
+        AppFont.SATOSHI -> variableFamily(R.font.satoshi)
+        AppFont.CLASH_GROTESK -> variableFamily(R.font.clash_grotesk)
+        AppFont.CHILLAX -> variableFamily(R.font.chillax)
+        AppFont.CABINET_GROTESK -> variableFamily(R.font.cabinet_grotesk)
+        AppFont.SWITZER -> variableFamily(R.font.switzer)
+    }
+}
 
 /**
- * Aliased typography maintaining backward compatibility so both bold and regular states
- * accurately preserve the authentic typography architecture from the initial release (tag 2.0).
+ * Sonovo type scale: M3 sizes with light weights (headings 600, body 400,
+ * labels 500) instead of LastWave's heavy 700 display cuts. "Use Bold Font"
+ * lifts every weight one step.
  */
-val LastWaveThinTypography = LastWaveTypography
+fun appTypography(font: AppFont, bold: Boolean): Typography {
+    if (font == AppFont.SYSTEM) return if (bold) SystemBoldTypography else SystemTypography
+    val family = appFontFamily(font)
+    val boost = if (bold) 100 else 0
+    fun TextStyle.set(weight: Int, tracking: Double? = null) = copy(
+        fontFamily = family,
+        fontWeight = FontWeight(weight + boost),
+        letterSpacing = tracking?.sp ?: letterSpacing,
+    )
+    return with(BaseM3Typography) {
+        Typography(
+            displayLarge = displayLarge.set(600, -1.0),
+            displayMedium = displayMedium.set(600, -0.75),
+            displaySmall = displaySmall.set(600, -0.5),
+            headlineLarge = headlineLarge.set(600, -0.5),
+            headlineMedium = headlineMedium.set(600, -0.25),
+            headlineSmall = headlineSmall.set(600, -0.2),
+            titleLarge = titleLarge.set(600, -0.2),
+            titleMedium = titleMedium.set(600),
+            titleSmall = titleSmall.set(500),
+            bodyLarge = bodyLarge.set(400),
+            bodyMedium = bodyMedium.set(400),
+            bodySmall = bodySmall.set(400),
+            labelLarge = labelLarge.set(500),
+            labelMedium = labelMedium.set(500),
+            labelSmall = labelSmall.set(500),
+        )
+    }
+}
+
 
 /**
  * The "Use Application Font" toggle's off-state: plain platform default
- * (FontFamily.Default), same sizes/weights as [LastWaveTypography] so
+ * (FontFamily.Default), same sizes as [appTypography] so
  * turning the toggle off changes ONLY the typeface, not the whole scale.
  */
 val SystemTypography = Typography(

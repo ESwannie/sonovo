@@ -48,9 +48,7 @@ data class ThemeUiState(
      *  seed, not the seed itself, so it can't be compared back against a
      *  preset's hex to know which one is selected. This can. */
     val accentColorHex: String,
-    /** Settings' "Use Application Font" toggle — see ui/theme/Type.kt for
-     *  what turning it off falls back to. */
-    val useCustomFont: Boolean = true,
+    val appFont: com.lastwave.app.data.local.AppFont = com.lastwave.app.data.local.AppFont.MANROPE,
     val useBoldFont: Boolean = false,
     /** Experimental liquid-glass materials (Settings → Experimental). When
      *  true, container roles in [colorScheme] are semi-translucent and the
@@ -244,7 +242,7 @@ class ThemeRepository @Inject constructor(
         dynamicHex,
         nowPlayingAccent,
         settingsPreferences.settings.distinctUntilChangedBy {
-            Triple(it.dynamicNowPlayingEnabled, it.useCustomFont, it.useBoldFont)
+            Triple(it.dynamicNowPlayingEnabled, it.appFont, it.useBoldFont)
         },
     ) { prefs: ThemePrefs, dynamic: String?, nowPlaying: ArtworkAccent?, misc: MiscSettings ->
         val isAmoled = prefs.amoled
@@ -299,7 +297,7 @@ class ThemeRepository @Inject constructor(
             amoled = isAmoled,
             mode = prefs.accentMode,
             accentColorHex = if (isLastWave) "#E8A36B" else prefs.accentColor,
-            useCustomFont = misc.useCustomFont,
+            appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,
@@ -321,7 +319,6 @@ class ThemeRepository @Inject constructor(
             amoled = false,
             mode = AccentMode.DYNAMIC,
             accentColorHex = "#E8A36B",
-            useCustomFont = true,
             liquidGlass = false,
             md3NavBar = false,
             hideNavTabs = false,

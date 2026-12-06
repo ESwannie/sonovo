@@ -33,6 +33,7 @@ import com.lastwave.app.data.repository.ThemeUiState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.lastwave.app.data.local.ThemeMode
+import com.lastwave.app.data.local.AppFont
 
 /** Shared composition local indicating whether the active theme is dark mode. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
@@ -127,10 +128,8 @@ fun LastWaveTheme(
     MaterialExpressiveTheme(
         colorScheme = activeColorScheme,
         motionScheme = MotionScheme.expressive(),
-        typography = when {
-            !themeState.useCustomFont -> if (themeState.useBoldFont) SystemBoldTypography else SystemTypography
-            themeState.useBoldFont -> LastWaveBoldTypography
-            else -> LastWaveTypography
+        typography = remember(themeState.appFont, themeState.useBoldFont) {
+            appTypography(themeState.appFont, themeState.useBoldFont)
         },
         shapes = LastWaveShapes,
     ) {
@@ -152,8 +151,9 @@ fun LastWaveTheme(
             // fake-bold it on top.
             val context = LocalContext.current
             val defaultFontResolver = LocalFontFamilyResolver.current
-            val fontResolver = remember(context, themeState.useBoldFont, themeState.useCustomFont, defaultFontResolver) {
-                if (themeState.useBoldFont && !themeState.useCustomFont &&
+            val systemFont = themeState.appFont == AppFont.SYSTEM
+            val fontResolver = remember(context, themeState.useBoldFont, systemFont, defaultFontResolver) {
+                if (themeState.useBoldFont && systemFont &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 ) {
                     val config = Configuration(context.resources.configuration).apply {

@@ -521,6 +521,7 @@ fun SettingsScreen(
     var showNowPlayingMonetDialog by remember { mutableStateOf(false) }
     var showLyricsStyleDialog by remember { mutableStateOf(false) }
     var showLyricsProviderDialog by remember { mutableStateOf(false) }
+    var showAppFontDialog by remember { mutableStateOf(false) }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
     var showLyricsSizeDialog by remember { mutableStateOf(false) }
     var showLyricsAutoHideDialog by remember { mutableStateOf(false) }
@@ -1424,14 +1425,13 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             )
-                            8 -> SettingsToggleCard(
+                            8 -> SettingsActionCard(
                                 icon = Icons.Rounded.TextFields,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_app_font),
-                                subtitle = stringResource(R.string.settings_app_font_sub),
-                                checked = misc.useCustomFont,
-                                onCheckedChange = viewModel::setUseCustomFont,
+                                subtitle = misc.appFont.title,
+                                onClick = { showAppFontDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             )
@@ -3112,6 +3112,14 @@ fun SettingsScreen(
 
     // -- Lyrics provider picker: preferred source first, automatic
     // fallback to the rest when it returns nothing --
+    if (showAppFontDialog) {
+        AppFontDialog(
+            current = misc.appFont,
+            onSelect = { viewModel.setAppFont(it) },
+            onDismiss = { showAppFontDialog = false },
+        )
+    }
+
     if (showLyricsProviderDialog) {
         LyricsProviderDialog(
             current = misc.lyricsProvider,
