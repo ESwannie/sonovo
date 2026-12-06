@@ -294,21 +294,12 @@ import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
-import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.TopCurvedSectionClipShape
-import com.lastwave.app.ui.common.groupPositionFor
-import com.lastwave.app.ui.common.groupShape
-import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
-import com.lastwave.app.ui.theme.LiquidGlassSurface
 import com.lastwave.app.ui.theme.liquidGlass
-import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
-import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
-import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
-import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
@@ -429,12 +420,11 @@ internal fun QueuePanel(
                 Text(
                     "Up next",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     color = Color.White,
                 )
                 if (state.queue.isNotEmpty()) {
                     Text(
-                        "${state.currentIndex.coerceAtLeast(0) + 1} playing",
+                        QueueStatsFormatter.formatQueueStats(state.queue.drop(state.currentIndex.coerceAtLeast(0) + 1)),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.70f),
                     )
@@ -501,7 +491,7 @@ internal fun QueuePanel(
                 .fillMaxSize()
                 .clip(TopCurvedSectionClipShape(horizontalInset = 0.dp, cornerRadius = 28.dp)),
             contentPadding = PaddingValues(bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(GroupGap),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             itemsIndexed(
                 state.queue,
@@ -531,8 +521,7 @@ internal fun QueuePanel(
                         rowOffsetY.animateTo(0f, ExpressiveMotion.effectsDefault())
                     }
                 }
-                val position = groupPositionFor(index, state.queue.size)
-                val itemShape = groupShape(position)
+                val itemShape = RoundedCornerShape(16.dp)
 
                 val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
                     confirmValueChange = { dismissValue ->
@@ -598,23 +587,13 @@ internal fun QueuePanel(
                             }
                         },
                         content = {
-                            LiquidGlassSurface(
-                                glassModifier = if (isCurrent) Modifier else Modifier.liquidGlassChrome(
-                                    itemShape,
-                                    LocalLiquidGlass.current,
-                                    preset = LiquidGlassPreset.FloatingControls,
-                                ),
+                            // Rows sit on the player's dark artwork scrim in every theme, like the
+                            // header above: theme surfaces drew pale cards with unreadable text.
+                            Surface(
                                 onClick = { player.seekToQueueItem(currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex) },
                                 shape = itemShape,
-                                color = if (isCurrent) {
-                                    if (LocalLiquidGlass.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                                    else MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    if (LocalLiquidGlass.current) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.16f)
-                                    else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.28f)
-                                },
-                                contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
+                                color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent,
+                                contentColor = Color.White,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
@@ -624,9 +603,7 @@ internal fun QueuePanel(
                                     Text(
                                         "${displayNumbers.getOrElse(index) { index + 1 }}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isCurrent) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                        color = if (isCurrent) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.45f),
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.width(30.dp),
                                     )
@@ -637,13 +614,11 @@ internal fun QueuePanel(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
                                         )
                                         Text(
                                             item.artist,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f)
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = Color.White.copy(alpha = 0.65f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
@@ -655,23 +630,18 @@ internal fun QueuePanel(
                                         Icon(
                                             Icons.Rounded.MoreVert,
                                             contentDescription = stringResource(com.lastwave.app.R.string.player_menu_cd),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = Color.White.copy(alpha = 0.6f),
                                         )
                                     }
                                     if (!isQueueLocked) {
                                         Icon(
                                             Icons.Rounded.DragHandle,
                                             stringResource(com.lastwave.app.R.string.queue_drag_hint),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.6f),
+                                            tint = Color.White.copy(alpha = if (isDragging) 1f else 0.5f),
                                             modifier = Modifier
-                                                .padding(start = 8.dp)
-                                                .size(40.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(
-                                                    if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                                    else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-                                                )
-                                                .padding(8.dp)
+                                                .padding(start = 4.dp)
+                                                .size(44.dp)
+                                                .padding(10.dp)
                                                 .pointerInput(stableKey) {
                                                     detectDragGestures(
                                                         onDragStart = {

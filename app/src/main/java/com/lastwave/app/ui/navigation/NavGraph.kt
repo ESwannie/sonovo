@@ -270,6 +270,7 @@ private fun KeptShell(
                 onOpenGenerator = {
                     navController.navigate(Screen.Create.route) { launchSingleTop = true }
                 },
+                onOpenImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                 onOpenNewReleases = {
                     navController.navigate(Screen.NewReleases.route)
                 },
