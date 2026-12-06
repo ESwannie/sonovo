@@ -134,7 +134,6 @@ import androidx.compose.ui.graphics.SolidColor
 
 
 
-private val SearchHeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
 private val EXPLORE_GENRES = listOf(
     "Pop", "Rock", "Hip-Hop", "Lo-Fi", "Electronic", "Indie",
@@ -201,9 +200,8 @@ fun SearchScreen(
                 .adaptiveContentWidth(maxWidth = 860.dp),
         ) {
         Surface(
-            shape = SearchHeaderShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 2.dp,
+            // Flat like every other top bar: the search field is the one pill here.
+            color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(

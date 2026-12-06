@@ -148,16 +148,16 @@ internal fun HeaderRow(
     friendsEnabled: Boolean = true,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
+        // One quiet line under the title instead of two pills: source (tap to switch) and listening time.
+        modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 16.dp, top = 0.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Surface(
             onClick = onClick,
             enabled = friendsEnabled,
-            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+            modifier = Modifier.weight(1f, fill = false),
             shape = BadgePillShape,
-            color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -166,8 +166,7 @@ internal fun HeaderRow(
                 Text(
                     displayUsername.ifBlank { "—" },
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -207,28 +206,22 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
     val totalSeconds = baseSeconds + listenElapsedSeconds.toLong()
     val isPlaying = uiState.nowPlaying != null
 
-    Surface(
-        shape = BadgePillShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-        ) {
-            Icon(
-                Icons.Rounded.Headset,
-                contentDescription = stringResource(R.string.home_listen_time_cd),
-                modifier = Modifier.size(18.dp),
-                tint = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                formatTimer(totalSeconds),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        Icon(
+            Icons.Rounded.Headset,
+            contentDescription = stringResource(R.string.home_listen_time_cd),
+            modifier = Modifier.size(16.dp),
+            tint = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            formatTimer(totalSeconds),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -87,6 +87,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -726,6 +727,11 @@ internal fun SeekBar(
         else -> playerForeground.copy(alpha = 0.82f)
     }
 
+    // ponytail: a per-song shape, not the real loudness; nothing decodes amplitudes yet.
+    val seekBars = remember(trackKey) { seekBarLevels(trackKey) }
+    val scrubbing = isInteracting || dragFraction != null
+    val scrubGrow by animateFloatAsState(if (scrubbing) 1f else 0f, ExpressiveMotion.spatialSpring(), label = "scrubGrow")
+
     // Same RTL pin as above: custom Canvas draws LTR, invisible Slider must match it.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -780,71 +786,30 @@ internal fun SeekBar(
                 ) else Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
                 // Draw-phase read: the 60 ms tick invalidates draw without a recomposition.
                 val fraction = (dragFraction ?: progressFraction.floatValue).coerceIn(0f, 1f)
-                val width = size.width
-                val height = size.height
-                val centerY = height / 2f
-                val trackHeightPx = 14.dp.toPx()
-                val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
-                val thumbWidthPx = 5.dp.toPx()
-                val thumbHeightPx = 38.dp.toPx()
-                val thumbClearancePx = 9.dp.toPx()
-                val rawThumbCenterX = fraction * width
-                val thumbCenterX = if (width > thumbWidthPx) {
-                    rawThumbCenterX.coerceIn(thumbWidthPx / 2f, width - thumbWidthPx / 2f)
-                } else {
-                    width / 2f
-                }
-                val activeEndX = (thumbCenterX - thumbClearancePx).coerceIn(0f, width)
-                val inactiveStartX = (thumbCenterX + thumbClearancePx).coerceIn(0f, width)
-
-                // Thick active capsule ending before the vertical thumb.
-                if (activeEndX > 0f) {
+                val gap = 3.dp.toPx()
+                val barWidth = ((size.width - gap * (seekBars.size - 1)) / seekBars.size).coerceAtLeast(1f)
+                // Bars grow while you drag so the finger isn't hiding the whole bar.
+                val maxHeight = (22.dp.toPx() + 18.dp.toPx() * scrubGrow)
+                val centerY = size.height / 2f
+                seekBars.forEachIndexed { i, level ->
+                    val x = i * (barWidth + gap)
+                    val h = maxHeight * level
                     drawRoundRect(
-                        color = effectivePrimary,
-                        topLeft = Offset(0f, centerY - trackHeightPx / 2f),
-                        size = Size(activeEndX, trackHeightPx),
-                        cornerRadius = cornerRadius,
+                        color = if (x + barWidth / 2f <= fraction * size.width) effectivePrimary else inactiveColor,
+                        topLeft = Offset(x, centerY - h / 2f),
+                        size = Size(barWidth, h),
+                        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
                     )
                 }
-
-                // Thick inactive capsule starting after the vertical thumb.
-                if (inactiveStartX < width) {
+                if (scrubGrow > 0f) {
+                    val w = 3.dp.toPx()
                     drawRoundRect(
-                        color = inactiveColor,
-                        topLeft = Offset(inactiveStartX, centerY - trackHeightPx / 2f),
-                        size = Size(width - inactiveStartX, trackHeightPx),
-                        cornerRadius = cornerRadius,
+                        color = effectivePrimary.copy(alpha = scrubGrow),
+                        topLeft = Offset((fraction * size.width - w / 2f).coerceIn(0f, size.width - w), 0f),
+                        size = Size(w, size.height),
+                        cornerRadius = CornerRadius(w / 2f, w / 2f),
                     )
                 }
-
-                // Small endpoint marker from the reference design.
-                val endpointX = width - trackHeightPx / 2f
-                if (inactiveStartX < endpointX) {
-                    drawCircle(
-                        color = effectivePrimary.copy(alpha = 0.90f),
-                        radius = 2.dp.toPx(),
-                        center = Offset(endpointX, centerY),
-                    )
-                }
-
-                // Tall vertical pill thumb with clear space on both sides.
-                val thumbX = thumbCenterX - thumbWidthPx / 2f
-                val thumbCornerRadius = CornerRadius(thumbWidthPx / 2f, thumbWidthPx / 2f)
-
-                // Subtle dark drop-shadow behind thumb to guarantee 100% boundary separation on any artwork
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.35f),
-                    topLeft = Offset(thumbX - 1.dp.toPx(), centerY - thumbHeightPx / 2f - 1.dp.toPx()),
-                    size = Size(thumbWidthPx + 2.dp.toPx(), thumbHeightPx + 2.dp.toPx()),
-                    cornerRadius = CornerRadius((thumbWidthPx + 2.dp.toPx()) / 2f, (thumbWidthPx + 2.dp.toPx()) / 2f),
-                )
-
-                drawRoundRect(
-                    color = effectivePrimary,
-                    topLeft = Offset(thumbX, centerY - thumbHeightPx / 2f),
-                    size = Size(thumbWidthPx, thumbHeightPx),
-                    cornerRadius = thumbCornerRadius,
-                )
             }
 
             // Invisible Material interaction layer: custom visuals, reliable seeking semantics.
@@ -885,6 +850,31 @@ internal fun SeekBar(
                 ),
             )
             }
+            if (effectiveStyle == SeekbarStyle.DEFAULT && scrubbing && boundedDurationMs > 0L) {
+                val dragMs = ((dragFraction ?: sliderValue) * boundedDurationMs).toLong()
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Black.copy(alpha = 0.6f),
+                    contentColor = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .layout { measurable, constraints ->
+                            // Centred on the finger, kept on screen, floating above the bars.
+                            val bubble = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                            layout(bubble.width, bubble.height) {
+                                val x = ((dragFraction ?: sliderValue) * barWidthPx.intValue - bubble.width / 2f)
+                                    .coerceIn(0f, (barWidthPx.intValue - bubble.width).coerceAtLeast(0).toFloat())
+                                bubble.place(x.toInt(), -bubble.height - 12.dp.roundToPx())
+                            }
+                        },
+                ) {
+                    Text(
+                        formatTime(dragMs),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(2.dp))
@@ -923,4 +913,12 @@ internal fun SeekBar(
 internal fun formatTime(ms: Long): String {
     val total = (ms.coerceAtLeast(0) / 1000)
     return "%d:%02d".format(total / 60, total % 60)
+}
+
+/** 56 bar heights (0.35..1) that stay the same for a song and differ between songs. */
+internal fun seekBarLevels(trackKey: String?): FloatArray {
+    val seed = (trackKey?.hashCode() ?: 0).let { abs(it % 997) / 97f }
+    return FloatArray(56) { i ->
+        0.35f + 0.35f * abs(sin(i * 0.55f + seed)) + 0.3f * abs(sin(i * 1.7f + 1f + seed * 2f))
+    }
 }

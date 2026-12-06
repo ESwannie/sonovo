@@ -29,6 +29,8 @@ data class CsvRawTrack(
     val artist: String,
     val album: String? = null,
     val videoId: String? = null,
+    /** File path from an M3U line, with leading "../" stripped. */
+    val path: String? = null,
 )
 
 data class CsvImportResult(
@@ -45,12 +47,14 @@ class CsvPlaylistImporter @Inject constructor(
     suspend fun parseAndMatchCsv(
         inputStream: InputStream,
         filename: String = "Imported Playlist",
+        localTracks: List<GeneratedTrack> = emptyList(),
         onProgress: (MatchProgress) -> Unit = {},
     ): CsvImportResult = withContext(Dispatchers.IO) {
         val rawTracks = parseTracks(decodeText(inputStream), filename)
         // Exported playlists repeat rows often. Collapsing them up front keeps
         // the request budget spent on rows that can actually resolve.
         val rows = rawTracks.distinctBy(::rowIdentity)
+        val localByName = localTracks.groupBy { it.url.substringAfterLast('/').lowercase(Locale.ROOT) }
         val limiter = Semaphore(SEARCH_CONCURRENCY)
         val done = java.util.concurrent.atomic.AtomicInteger()
         onProgress(MatchProgress(0, rows.size))
@@ -59,7 +63,7 @@ class CsvPlaylistImporter @Inject constructor(
                 async {
                     limiter.withPermit {
                         try {
-                            matchRow(raw)
+                            localMatch(raw, localByName) ?: matchRow(raw)
                         } catch (cancellation: CancellationException) {
                             throw cancellation
                         } catch (error: Exception) {
@@ -98,6 +102,17 @@ class CsvPlaylistImporter @Inject constructor(
         }
         if (raw.title.isBlank()) return null
         return searchMatch(raw)?.let { trackFrom(raw, it) }
+    }
+
+    /**
+     * Samsung Music and most players export path-only M3Us. When the file is
+     * still on the phone, the library already holds its real tags, so play
+     * that instead of guessing a YouTube match from the filename.
+     */
+    internal fun localMatch(raw: CsvRawTrack, localByName: Map<String, List<GeneratedTrack>>): GeneratedTrack? {
+        val path = raw.path ?: return null
+        return localByName[path.substringAfterLast('/').lowercase(Locale.ROOT)]
+            ?.firstOrNull { it.url.endsWith("/$path", ignoreCase = true) }
     }
 
     /**
@@ -337,7 +352,7 @@ class CsvPlaylistImporter @Inject constructor(
         isBlank() || normalize(this) in UNKNOWN_ARTIST_LABELS
 
     private fun rowIdentity(track: CsvRawTrack): String =
-        track.videoId?.let { "id:$it" } ?: "text:${normalize(track.title)}|${normalize(track.artist)}"
+        track.videoId?.let { "id:$it" } ?: track.path?.let { "path:${it.lowercase(Locale.ROOT)}" } ?:"text:${normalize(track.title)}|${normalize(track.artist)}"
 
     private fun List<GeneratedTrack>.dedupeByVideoId(): List<GeneratedTrack> {
         if (size < 2) return this
@@ -587,15 +602,34 @@ class CsvPlaylistImporter @Inject constructor(
                 line.startsWith('#') -> Unit
                 else -> {
                     val videoId = youtubeId(line)
-                    val track = pending ?: if (videoId != null) CsvRawTrack("", "", videoId = videoId)
-                    else parseTextTrack(line.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.'))
-                    tracks += track.copy(videoId = videoId)
+                    val path = if (videoId == null && "://" !in line) filePath(line) else null
+                    val track = pending ?: when {
+                        videoId != null -> CsvRawTrack("", "", videoId = videoId)
+                        path != null -> pathTrack(path)
+                        else -> parseTextTrack(line.substringAfterLast('/').substringBeforeLast('.'))
+                    }
+                    tracks += track.copy(videoId = videoId, path = path)
                     pending = null
                 }
             }
         }
         pending?.let { tracks += it }
         return tracks
+    }
+
+    // Exports are relative to the playlist's folder ("../../../88C8-1A1D/Download/..."),
+    // so only the tail is comparable with the library's absolute paths.
+    private fun filePath(line: String): String =
+        line.replace('\\', '/').replace(Regex("^(?:\\.{1,2}/|/)+"), "")
+
+    /** A missing file still names its song: rips sit in "Artist - Album" folders as "Artist - Album - 18 - Song". */
+    private fun pathTrack(path: String): CsvRawTrack {
+        val folder = path.substringBeforeLast('/', "").substringAfterLast('/')
+        val name = path.substringAfterLast('/').substringBeforeLast('.')
+        val stem = name.takeIf { folder.isNotBlank() && it.startsWith(folder) }
+            ?.removePrefix(folder)?.trimStart(' ', '-', '–', '—')?.ifBlank { null }
+        val parsed = parseTextTrack(stem ?: name)
+        return parsed.copy(artist = parsed.artist.ifBlank { folder.substringBefore(" - ", "") })
     }
 
     private fun youtubeId(value: String): String? {

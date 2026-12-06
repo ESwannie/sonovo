@@ -553,14 +553,15 @@ internal fun PlayerModeButton(
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f, ExpressiveMotion.spatialSpring(), label = "modePress",
     )
+    // The bar sits on the artwork scrim, so "on" is drawn from the same foreground, not the theme's light container.
     val container by animateColorAsState(
-        if (active) MaterialTheme.colorScheme.primaryContainer
+        if (active) foreground.copy(alpha = 0.2f)
         else if (useGlass) liquidGlassContainerColor(background)
         else background,
         label = "modeContainer",
     )
     val content by animateColorAsState(
-        if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
+        if (active) foreground else foreground.copy(alpha = 0.72f), label = "modeContent",
     )
     val glassModifier = if (useGlass) {
         Modifier.liquidGlassChrome(shape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction)
@@ -609,16 +610,15 @@ internal fun PlayerUtilityControls(
     onOpenMore: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val pillForeground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
+    val pillForeground = LocalPlayerForeground.current
     val iconSize = if (isTranslucent) 19.dp else 20.dp
     val pillHeight = if (isTranslucent) 50.dp else 54.dp
 
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Same glass as previous/next: a cream pill was the brightest thing over dark covers.
+        color = pillForeground.copy(alpha = 0.14f),
         contentColor = pillForeground,
-        tonalElevation = 2.dp,
-        shadowElevation = if (isTranslucent) 4.dp else 1.dp,
         modifier = modifier
             .fillMaxWidth()
             .height(pillHeight),

@@ -554,15 +554,10 @@ fun Modifier.drawInteractiveGlass(
         )
 
 /**
- * Top app bar glass. The pill recipe above is tuned for small floating
- * controls (heavy 18-56% scrim, press scaling); stretched across a
- * full-width bar it read as a flat tinted slab. Bars want what iOS/visionOS
- * bars do: a deep frost so text stays legible over busy covers, boosted
- * saturation so the colours behind glow through (vibrancy), a light tint
- * instead of a scrim, a soft sheen on top and a thin bright rim along the
- * curved bottom edge, plus a gentle lens so that edge bends the content
- * passing under it. Static: no pointer input, no animation, no per-frame
- * state, so it costs one blur pass like the nav bar.
+ * Top bar glass. It is tinted with the page colour, so over a still page the
+ * bar is invisible and the title just sits on the page; it only reads as
+ * glass once content scrolls under it. The old white tint, sheen and rim drew
+ * a slab with a bright edge on every screen even when nothing was behind it.
  *
  * Element MUST be a sibling of the backdrop source, never inside it.
  */
@@ -572,52 +567,20 @@ fun Modifier.headerLiquidGlass(
     shape: Shape,
 ): Modifier {
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
-    val isDark = LocalIsDarkTheme.current
+    val page = MaterialTheme.colorScheme.background
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { lensSafeGlassShape(shape) },
-        highlight = { HeaderGlassRecipe.RIM },
+        highlight = null,
+        // The library's default drop shadow drew a grey band under the flat bar.
+        shadow = null,
         effects = {
-            colorControls(
-                brightness = if (isDark) HeaderGlassRecipe.BRIGHTNESS_DARK else HeaderGlassRecipe.BRIGHTNESS_LIGHT,
-                contrast = 1f,
-                saturation = HeaderGlassRecipe.SATURATION,
-            )
-            blur(HeaderGlassRecipe.BLUR_DP.dp.toPx())
-            lens(
-                HeaderGlassRecipe.LENS_HEIGHT_DP.dp.toPx().coerceAtMost(size.minDimension / 3f),
-                HeaderGlassRecipe.LENS_AMOUNT_DP.dp.toPx().coerceAtMost(size.minDimension / 2f),
-                false,
-            )
+            colorControls(brightness = 0f, contrast = 1f, saturation = 1.6f)
+            blur(24.dp.toPx())
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
-        onDrawSurface = {
-            drawRect(
-                (if (isDark) Color.Black else Color.White).copy(
-                    alpha = if (isDark) HeaderGlassRecipe.TINT_DARK else HeaderGlassRecipe.TINT_LIGHT,
-                ),
-            )
-            // Sheen: light catching the top of the pane.
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.16f),
-                    0.55f to Color.Transparent,
-                ),
-            )
-        },
+        onDrawSurface = { drawRect(page.copy(alpha = 0.78f)) },
     )
-}
-
-private object HeaderGlassRecipe {
-    const val BLUR_DP = 24f
-    const val SATURATION = 1.6f
-    const val BRIGHTNESS_DARK = 0f
-    const val BRIGHTNESS_LIGHT = 0.04f
-    const val TINT_DARK = 0.30f
-    const val TINT_LIGHT = 0.46f
-    const val LENS_HEIGHT_DP = 14f
-    const val LENS_AMOUNT_DP = 28f
-    val RIM = Highlight(width = 1.dp)
 }
 
 /**

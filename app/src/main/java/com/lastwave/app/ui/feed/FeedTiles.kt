@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -101,6 +103,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.SharedFlow
 import com.lastwave.app.ui.navigation.FEED_TAP_DEBOUNCE_MS
 import com.lastwave.app.ui.navigation.FeedTapAction
@@ -202,6 +205,7 @@ internal fun relativeTime(context: android.content.Context, uts: String?): Strin
 }
 
 /** Mood tiles are YouTube Music's own mood chips, drawn big and coloured so Home has a playful entry point. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoodGrid(
     chips: List<HomeChip>,
@@ -214,11 +218,20 @@ internal fun MoodGrid(
         modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            stringResource(R.string.feed_mood_title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 4.dp),
-        )
+        val others = remember(chips, moods) { chips - moods.toSet() }
+        var showAll by rememberSaveable { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.feed_mood_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 4.dp).weight(1f),
+            )
+            if (others.isNotEmpty()) {
+                TextButton(onClick = { showAll = !showAll }) {
+                    Text(stringResource(if (showAll) R.string.feed_fewer_moods else R.string.feed_all_moods))
+                }
+            }
+        }
         moods.chunked(2).forEachIndexed { row, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEachIndexed { col, chip ->
@@ -247,6 +260,11 @@ internal fun MoodGrid(
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (showAll) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                others.forEach { chip -> HomeChipPill(chip.title, selected = false) { onChipClick(chip) } }
             }
         }
     }
@@ -517,6 +535,27 @@ internal fun TasteStrip(
     }
 }
 
+/** One loose chip: filled when chosen, outlined otherwise. No grey track behind the row. */
+@Composable
+private fun HomeChipPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Surface(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+        contentColor = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.height(36.dp),
+    ) {
+        Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 internal fun PinnedChipsBar(
     chips: List<HomeChip>,
@@ -525,97 +564,15 @@ internal fun PinnedChipsBar(
     modifier: Modifier = Modifier,
 ) {
     if (chips.isEmpty()) return
-    val haptics = LocalHapticFeedback.current
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+    LazyRow(
+        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 1. (All) button chip at index 0
-            item(key = "chip_all") {
-                val isAllSelected = selectedChip == null
-                val bgColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "allTabBg",
-                )
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isAllSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "allTabText",
-                )
-
-                Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onChipClick(null)
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier.height(38.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        Text(
-                            text = "All",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // 2. The mood / activity chips
-            items(chips, key = { it.title }, contentType = { "filter_chip" }) { chip ->
-                val isSelected = selectedChip == chip || selectedChip?.title.equals(chip.title, ignoreCase = true)
-                val bgColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "tabBg",
-                )
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "tabText",
-                )
-
-                Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onChipClick(chip)
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier.height(38.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 14.dp),
-                    ) {
-                        Text(
-                            text = chip.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+        item(key = "chip_all") { HomeChipPill("All", selectedChip == null) { onChipClick(null) } }
+        items(chips, key = { it.title }, contentType = { "filter_chip" }) { chip ->
+            HomeChipPill(chip.title, selectedChip?.title.equals(chip.title, ignoreCase = true)) { onChipClick(chip) }
         }
     }
 }

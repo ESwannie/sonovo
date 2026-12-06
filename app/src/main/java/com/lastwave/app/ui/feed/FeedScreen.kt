@@ -1698,7 +1698,8 @@ fun FeedScreen(
                     }
                 },
             )
-            if (state.homeChips.isNotEmpty()) {
+            // Moods start from the tiles; the row only appears once one is open, as the way to switch or go back to All.
+            if (state.homeChips.isNotEmpty() && state.isChipActive) {
                 // Page-coloured strip so the feed scrolling under the glass
                 // never shows through around the chips (looks as before).
                 Box(
@@ -1707,11 +1708,7 @@ fun FeedScreen(
                         .then(if (useFeedGlass) Modifier.background(chipStripColor) else Modifier),
                 ) {
                     PinnedChipsBar(
-                        // Moods already on the tiles leave the row, unless one is open, so it can still be seen.
-                        chips = state.homeChips.let { all ->
-                            val moods = all.moodChips()
-                            all.filter { it !in moods || it == state.selectedChip }
-                        },
+                        chips = state.homeChips,
                         selectedChip = state.selectedChip,
                         onChipClick = viewModel::onHomeChipSelected,
                     )

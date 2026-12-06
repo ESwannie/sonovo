@@ -1,5 +1,6 @@
 package com.lastwave.app.data.playlist
 
+import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import io.mockk.coEvery
@@ -59,13 +60,29 @@ class CsvPlaylistImporterTest {
     }
 
     @Test
+    fun samsungPathOnlyM3uPlaysLocalFilesAndNamesMissingOnes() {
+        val m3u = "#EXTM3U\n../../../88C8-1A1D/Download/D'Angelo - Rarities - Studio/D'Angelo - Rarities - Studio - 18 - Ghetto Heaven.mp3\n" +
+            "../../../88C8-1A1D/Download/Common - Like Water For Chocolate/01. Time Travelin'.mp3"
+        val (onPhone, missing) = importer.parseTracks(m3u, "Soul.m3u")
+        assertEquals(CsvRawTrack("Ghetto Heaven", "D'Angelo", path = onPhone.path), onPhone)
+        assertEquals(CsvRawTrack("Time Travelin'", "Common", path = missing.path), missing)
+        val file = GeneratedTrack("Ghetto Heaven", "D'Angelo", url = "/storage/88C8-1A1D/Download/D'Angelo - Rarities - Studio/D'Angelo - Rarities - Studio - 18 - Ghetto Heaven.mp3")
+        val library = listOf(file).groupBy { it.url.substringAfterLast('/').lowercase() }
+        assertEquals(file, importer.localMatch(onPhone, library))
+        assertNull(importer.localMatch(missing, library))
+    }
+
+    @Test
     fun readsTextAndM3uMetadataWithoutStrippingVersions() {
         val text = "Artist, Guest - Song (Live)\nAmbiguous title"
         val rows = importer.parseTracks(text, "songs.txt")
         assertEquals(CsvRawTrack("Song (Live)", "Artist, Guest"), rows.first())
         assertEquals("", rows.last().artist)
         val m3u = "#EXTM3U\n#EXTINF:-1,Artist - Song (Live)\n/path/song.mp3\n#EXTINF:-1,Other - Song 2\n/path/song2.mp3"
-        assertEquals(listOf(CsvRawTrack("Song (Live)", "Artist"), CsvRawTrack("Song 2", "Other")), importer.parseTracks(m3u, "songs.m3u"))
+        assertEquals(
+            listOf(CsvRawTrack("Song (Live)", "Artist", path = "path/song.mp3"), CsvRawTrack("Song 2", "Other", path = "path/song2.mp3")),
+            importer.parseTracks(m3u, "songs.m3u"),
+        )
         val metadataOnlyM3u = "#EXTM3U\n#EXTINF:-1,Artist - Song\n\n#EXTINF:-1,Other - Song 2\n"
         assertEquals(listOf(CsvRawTrack("Song", "Artist"), CsvRawTrack("Song 2", "Other")), importer.parseTracks(metadataOnlyM3u, "songs.m3u"))
     }

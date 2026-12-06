@@ -123,7 +123,7 @@ class PlaylistImportManager @Inject constructor(
         inputStream: InputStream,
         filename: String,
     ): Pair<SavedPlaylist, CsvImportResult> = withContext(Dispatchers.IO) {
-        val result = trackingProgress { csvPlaylistImporter.parseAndMatchCsv(inputStream, filename, it) }
+        val result = trackingProgress { csvPlaylistImporter.parseAndMatchCsv(inputStream, filename, playlistRepository.getLocalSongs()?.tracks.orEmpty(), it) }
         require(result.tracks.isNotEmpty()) {
             "No verified tracks found. Include track titles and artists, or YouTube links. Nothing was imported."
         }
