@@ -2073,37 +2073,6 @@ internal fun FullPlayer(
                                                     onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onHeartClick),
                                                     size = 48.dp,
                                                 )
-                                                val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                                                val isLyricsPressed by lyricsInteraction.collectIsPressedAsState()
-                                                val lyricsScale by animateFloatAsState(
-                                                    targetValue = if (isLyricsPressed) 0.82f else 1.0f,
-                                                    animationSpec = ExpressiveMotion.spatialSpring(),
-                                                    label = "lyricsScale",
-                                                )
-                                                LiquidGlassSurface(
-                                                    glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = lyricsInteraction),
-                                                    onClick = hapticClick { onPlayerLyricsChange(true) },
-                                                    interactionSource = lyricsInteraction,
-                                                    shape = CircleShape,
-                                                    color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
-                                                    contentColor = playerForeground.copy(alpha = 0.90f),
-                                                    tonalElevation = 0.dp,
-                                                    shadowElevation = 0.dp,
-                                                    modifier = Modifier
-                                                        .size(46.dp)
-                                                        .graphicsLayer {
-                                                            scaleX = lyricsScale
-                                                            scaleY = lyricsScale
-                                                        },
-                                                ) {
-                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                                        Icon(
-                                                            Icons.Rounded.FormatQuote,
-                                                            contentDescription = stringResource(com.lastwave.app.R.string.player_show_lyrics_cd),
-                                                            modifier = Modifier.size(24.dp),
-                                                        )
-                                                    }
-                                                }
                                             }
                                         }
                                     }
@@ -2141,6 +2110,7 @@ internal fun FullPlayer(
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
                                         onOpenAudioControls = { showAudioControls = true },
                                         onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
+                                        onOpenLyrics = { onPlayerLyricsChange(true) },
                                         onOpenJam = { showJamSheet = true },
                                         onOpenMore = { showTrackMenu = true },
                                         modifier = Modifier.padding(top = 4.dp),
