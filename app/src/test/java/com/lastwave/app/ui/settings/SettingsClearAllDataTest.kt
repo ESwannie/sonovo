@@ -164,6 +164,7 @@ class SettingsClearAllDataTest {
             appUpdateManager = appUpdateManager,
             phoneWearableBridge = mockk(relaxed = true),
             spotifyPreferences = spotifyPreferences,
+            soundCloudAuthManager = mockk(relaxed = true),
             autoMixPreferences = autoMixPreferences,
             context = RuntimeEnvironment.getApplication(),
         )
