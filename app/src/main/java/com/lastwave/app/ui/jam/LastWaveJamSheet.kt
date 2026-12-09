@@ -90,10 +90,12 @@ import com.lastwave.app.ui.common.ArtworkImage
 
 private fun formatMs(ms: Long): String {
     if (ms <= 0L) return "00:00"
-    val totalSec = ms / 1000
-    val min = totalSec / 60
-    val sec = totalSec % 60
-    return String.format("%02d:%02d", min, sec)
+    val totalSec = ms / 1000L
+    val hours = totalSec / 3600L
+    val min = (totalSec % 3600L) / 60L
+    val sec = totalSec % 60L
+    return if (hours > 0L) String.format(java.util.Locale.US, "%d:%02d:%02d", hours, min, sec)
+    else String.format(java.util.Locale.US, "%02d:%02d", min, sec)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

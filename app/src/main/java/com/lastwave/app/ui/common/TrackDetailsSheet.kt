@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.player.formatTime
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateContentSize
@@ -555,10 +556,7 @@ class TrackDetailsViewModel @Inject constructor(
                     } else {
                         "Lossless (${if (s.bandwidth > 0) s.bandwidth / 1000 else 1411} kbps)"
                     }
-                    val durText = downloaded?.durationMs?.takeIf { it > 0L }?.let { ms ->
-                        val dur = (ms / 1000).toInt()
-                        "%d:%02d".format(dur / 60, dur % 60)
-                    } ?: "\u2014"
+                    val durText = downloaded?.durationMs?.takeIf { it > 0L }?.let(::formatTime) ?: "\u2014"
 
                     val moduleBitrate = when {
                         s.bandwidth > 0 -> "${s.bandwidth / 1000} kbps"

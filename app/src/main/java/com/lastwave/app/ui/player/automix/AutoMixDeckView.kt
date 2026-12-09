@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.automix
 
+import com.lastwave.app.ui.player.formatTime
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -395,7 +396,4 @@ private fun DrawScope.drawLane(deck: MixDeckView, lane: Lane, top: Float, height
     }
 }
 
-private fun formatDuration(ms: Long): String {
-    val seconds = ms.coerceAtLeast(0) / 1_000
-    return "%d:%02d".format(seconds / 60, seconds % 60)
-}
+private fun formatDuration(ms: Long): String = formatTime(ms)

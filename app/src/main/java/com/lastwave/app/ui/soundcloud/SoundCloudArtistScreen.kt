@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.soundcloud
 
+import com.lastwave.app.ui.player.formatTime
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -584,8 +585,5 @@ internal fun formatCompactCount(count: Int): String = when {
     else -> count.toString()
 }
 
-private fun formatArtistDurationMs(durationMs: Long): String? {
-    if (durationMs <= 0L) return null
-    val totalSeconds = durationMs / 1_000L
-    return "%d:%02d".format(totalSeconds / 60L, totalSeconds % 60L)
-}
+private fun formatArtistDurationMs(durationMs: Long): String? =
+    durationMs.takeIf { it > 0L }?.let(::formatTime)

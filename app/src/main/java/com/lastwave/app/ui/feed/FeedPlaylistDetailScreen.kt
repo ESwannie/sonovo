@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.player.formatTime
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -486,4 +487,4 @@ private fun YouTubeMusicTrack.artistAndAlbum(): String =
         .joinToString(" \u2022 ")
         .ifBlank { "YouTube Music" }
 
-private fun Int.toDurationLabel(): String = "%d:%02d".format(this / 60, this % 60)
+private fun Int.toDurationLabel(): String = formatTime(this * 1_000L)

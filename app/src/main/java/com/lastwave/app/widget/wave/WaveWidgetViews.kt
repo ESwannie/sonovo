@@ -250,8 +250,6 @@ object WaveWidgetViews {
     }
 
     private fun dp(context: Context, value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
-    private fun formatTime(milliseconds: Long): String {
-        val seconds = milliseconds.coerceAtLeast(0) / 1000
-        return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-    }
+    private fun formatTime(milliseconds: Long): String =
+        com.lastwave.app.ui.player.formatTime(milliseconds)
 }

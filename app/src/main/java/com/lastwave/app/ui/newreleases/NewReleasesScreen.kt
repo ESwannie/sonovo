@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.newreleases
 
+import com.lastwave.app.ui.player.formatTime
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -304,7 +305,7 @@ fun NewReleasesScreen(
                                             ) {
                                                 track.durationSeconds?.let { duration ->
                                                     Text(
-                                                        text = "%d:%02d".format(duration / 60, duration % 60),
+                                                        text = formatTime(duration * 1_000L),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )

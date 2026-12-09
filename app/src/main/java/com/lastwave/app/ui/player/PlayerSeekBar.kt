@@ -911,8 +911,12 @@ internal fun SeekBar(
 }
 
 internal fun formatTime(ms: Long): String {
-    val total = (ms.coerceAtLeast(0) / 1000)
-    return "%d:%02d".format(total / 60, total % 60)
+    val total = ms.coerceAtLeast(0L) / 1000L
+    val hours = total / 3600L
+    val minutes = (total % 3600L) / 60L
+    val seconds = total % 60L
+    return if (hours > 0L) "%d:%02d:%02d".format(java.util.Locale.US, hours, minutes, seconds)
+    else "%d:%02d".format(java.util.Locale.US, minutes, seconds)
 }
 
 /** 56 bar heights (0.35..1) that stay the same for a song and differ between songs. */

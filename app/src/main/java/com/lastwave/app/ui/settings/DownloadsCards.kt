@@ -3,6 +3,7 @@
 package com.lastwave.app.ui.settings
 
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.player.formatTime
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -130,13 +131,7 @@ internal fun formatBytes(bytes: Long): String {
     return if (mb >= 1000) "%.1f GB".format(mb / 1024) else "%.1f MB".format(mb)
 }
 
-internal fun formatDuration(ms: Long): String {
-    if (ms <= 0L) return "0:00"
-    val totalSeconds = ms / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "%d:%02d".format(minutes, seconds)
-}
+internal fun formatDuration(ms: Long): String = formatTime(ms)
 
 @Composable
 internal fun ActiveDownloadCard(
