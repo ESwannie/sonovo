@@ -129,6 +129,37 @@ class SoundCloudApiParsingTest {
     }
 
     @Test
+    fun `rankSoundCloudTranscodings prefers aac_160k over broken audio mpegurl abr_sq`() {
+        val abr404 = SoundCloudTranscoding(
+            url = "https://cdn/abr",
+            preset = "abr_sq",
+            protocol = "hls",
+            mimeType = "audio/mpegurl",
+            quality = "sq",
+            snipped = false,
+        )
+        val aac96 = SoundCloudTranscoding(
+            url = "https://cdn/aac96",
+            preset = "aac_96k",
+            protocol = "hls",
+            mimeType = "audio/mp4; codecs=\"mp4a.40.2\"",
+            quality = "lq",
+            snipped = false,
+        )
+        val aac160 = SoundCloudTranscoding(
+            url = "https://cdn/aac160",
+            preset = "aac_160k",
+            protocol = "hls",
+            mimeType = "audio/mp4; codecs=\"mp4a.40.2\"",
+            quality = "sq",
+            snipped = false,
+        )
+
+        val ranked = rankSoundCloudTranscodings(listOf(abr404, aac96, aac160))
+        assertThat(ranked).containsExactly(aac160, aac96, abr404).inOrder()
+    }
+
+    @Test
     fun `parseSoundCloudUserJson parses profile, banner visual, counts, and verified badge`() {
         val json = """
             {

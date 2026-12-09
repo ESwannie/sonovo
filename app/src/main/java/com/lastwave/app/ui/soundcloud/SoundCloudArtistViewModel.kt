@@ -25,6 +25,8 @@ enum class SoundCloudArtistTab { TRACKS, PLAYLISTS, REPOSTS }
 data class SoundCloudArtistUiState(
     val userId: Long = 0L,
     val loading: Boolean = false,
+    val loadingMoreTracks: Boolean = false,
+    val loadingMoreReposts: Boolean = false,
     val error: String? = null,
     val profile: SoundCloudArtistProfile? = null,
     val tab: SoundCloudArtistTab = SoundCloudArtistTab.TRACKS,
@@ -73,6 +75,64 @@ class SoundCloudArtistViewModel @Inject constructor(
 
     fun selectTab(tab: SoundCloudArtistTab) {
         _uiState.update { it.copy(tab = tab, selectedPlaylist = null) }
+    }
+
+    fun loadMoreTracks() {
+        val current = _uiState.value
+        val profile = current.profile ?: return
+        val next = profile.tracksNextHref?.takeIf { it.isNotBlank() } ?: return
+        if (current.loadingMoreTracks) return
+        _uiState.update { it.copy(loadingMoreTracks = true) }
+        viewModelScope.launch {
+            try {
+                val page = api.getUserTracksPage(profile.user.id, limit = 50, nextHref = next)
+                _uiState.update { state ->
+                    val existing = state.profile ?: return@update state.copy(loadingMoreTracks = false)
+                    val seen = existing.tracks.mapTo(HashSet(existing.tracks.size + page.tracks.size)) { it.id }
+                    val merged = existing.tracks + page.tracks.filter { seen.add(it.id) }
+                    state.copy(
+                        loadingMoreTracks = false,
+                        profile = existing.copy(
+                            tracks = merged,
+                            tracksNextHref = if (page.tracks.isEmpty()) null else page.nextHref,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+            } catch (_: Exception) {
+                _uiState.update { it.copy(loadingMoreTracks = false) }
+            }
+        }
+    }
+
+    fun loadMoreReposts() {
+        val current = _uiState.value
+        val profile = current.profile ?: return
+        val next = profile.repostsNextHref?.takeIf { it.isNotBlank() } ?: return
+        if (current.loadingMoreReposts) return
+        _uiState.update { it.copy(loadingMoreReposts = true) }
+        viewModelScope.launch {
+            try {
+                val page = api.getUserRepostsPage(profile.user.id, limit = 50, nextHref = next)
+                _uiState.update { state ->
+                    val existing = state.profile ?: return@update state.copy(loadingMoreReposts = false)
+                    val seen = existing.reposts.mapTo(HashSet(existing.reposts.size + page.tracks.size)) { it.id }
+                    val merged = existing.reposts + page.tracks.filter { seen.add(it.id) }
+                    state.copy(
+                        loadingMoreReposts = false,
+                        profile = existing.copy(
+                            reposts = merged,
+                            repostsNextHref = if (page.tracks.isEmpty()) null else page.nextHref,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+            } catch (_: Exception) {
+                _uiState.update { it.copy(loadingMoreReposts = false) }
+            }
+        }
     }
 
     fun openPlaylist(playlist: SoundCloudPlaylist) {

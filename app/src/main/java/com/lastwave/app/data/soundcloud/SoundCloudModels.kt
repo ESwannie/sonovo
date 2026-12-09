@@ -110,12 +110,20 @@ data class SoundCloudUser(
 }
 
 @Immutable
+data class SoundCloudTrackPage(
+    val tracks: List<SoundCloudTrack> = emptyList(),
+    val nextHref: String? = null,
+)
+
+@Immutable
 data class SoundCloudArtistProfile(
     val user: SoundCloudUser,
     val topTracks: List<SoundCloudTrack> = emptyList(),
     val tracks: List<SoundCloudTrack> = emptyList(),
+    val tracksNextHref: String? = null,
     val playlists: List<SoundCloudPlaylist> = emptyList(),
     val reposts: List<SoundCloudTrack> = emptyList(),
+    val repostsNextHref: String? = null,
 )
 
 @Immutable

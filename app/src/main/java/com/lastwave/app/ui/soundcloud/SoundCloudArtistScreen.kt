@@ -194,19 +194,43 @@ fun SoundCloudArtistScreen(
                                 }
 
                                 if (profile.tracks.isNotEmpty()) {
+                                    val totalTracks = maxOf(profile.user.trackCount, profile.tracks.size)
                                     item(key = "all_tracks_header") {
-                                        SectionHeading("All tracks (${profile.tracks.size})")
+                                        SectionHeading("All tracks ($totalTracks)")
                                     }
                                     itemsIndexed(
                                         items = profile.tracks,
                                         key = { idx, t -> "track_${t.id}_$idx" },
                                     ) { index, track ->
+                                        if (index >= profile.tracks.lastIndex - 6 && !profile.tracksNextHref.isNullOrBlank()) {
+                                            LaunchedEffect(profile.tracks.size) {
+                                                viewModel.loadMoreTracks()
+                                            }
+                                        }
                                         ArtistTrackRow(
                                             track = track,
                                             showArtistButton = false,
                                             onClick = { viewModel.playTracks(profile.tracks, index, profile.user.username) },
                                             onOpenArtist = onOpenArtist,
                                         )
+                                    }
+                                    if (state.loadingMoreTracks || !profile.tracksNextHref.isNullOrBlank()) {
+                                        item(key = "load_more_tracks") {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 12.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (state.loadingMoreTracks) {
+                                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                                                } else {
+                                                    FilledTonalButton(onClick = viewModel::loadMoreTracks) {
+                                                        Text("Load more tracks")
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 } else if (profile.topTracks.isEmpty()) {
                                     item(key = "empty_tracks") {
@@ -243,12 +267,35 @@ fun SoundCloudArtistScreen(
                                         items = profile.reposts,
                                         key = { idx, t -> "repost_${t.id}_$idx" },
                                     ) { index, track ->
+                                        if (index >= profile.reposts.lastIndex - 6 && !profile.repostsNextHref.isNullOrBlank()) {
+                                            LaunchedEffect(profile.reposts.size) {
+                                                viewModel.loadMoreReposts()
+                                            }
+                                        }
                                         ArtistTrackRow(
                                             track = track,
                                             showArtistButton = track.artistId > 0L && track.artistId != profile.user.id,
                                             onClick = { viewModel.playTracks(profile.reposts, index, "${profile.user.username} • Reposts") },
                                             onOpenArtist = onOpenArtist,
                                         )
+                                    }
+                                    if (state.loadingMoreReposts || !profile.repostsNextHref.isNullOrBlank()) {
+                                        item(key = "load_more_reposts") {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 12.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (state.loadingMoreReposts) {
+                                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                                                } else {
+                                                    FilledTonalButton(onClick = viewModel::loadMoreReposts) {
+                                                        Text("Load more reposts")
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

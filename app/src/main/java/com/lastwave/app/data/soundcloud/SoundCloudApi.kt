@@ -94,34 +94,57 @@ class SoundCloudApi @Inject constructor(
 
     suspend fun resolveStream(trackId: Long): SoundCloudResolvedStream = withContext(Dispatchers.IO) {
         val track = getTrack(trackId)
-        val chosen = selectBestSoundCloudTranscoding(track.transcodings)
-            ?: throw IOException("Track is not streamable on SoundCloud")
-        val signedUrl = fetchSignedTranscodingUrl(chosen.url, track.trackAuthorization)
-        val isHls = chosen.protocol.equals("hls", ignoreCase = true) ||
-            signedUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
-        val isOpus = chosen.mimeType.contains("opus", ignoreCase = true) ||
-            chosen.preset.contains("opus", ignoreCase = true)
-        val mimeType = when {
-            isHls -> "application/x-mpegURL"
-            isOpus -> "audio/ogg"
-            else -> "audio/mpeg"
+        val candidates = rankSoundCloudTranscodings(track.transcodings)
+        if (candidates.isEmpty()) {
+            throw IOException("Track is not streamable on SoundCloud")
         }
-        val codec = when {
-            isOpus -> "OPUS"
-            else -> "MP3"
+        var lastError: Exception? = null
+        for (chosen in candidates) {
+            currentCoroutineContext().ensureActive()
+            val signedUrl = try {
+                fetchSignedTranscodingUrl(chosen.url, track.trackAuthorization)
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "SoundCloud transcoding preset=${chosen.preset} proto=${chosen.protocol} failed: ${e.message}")
+                lastError = e
+                continue
+            }
+            val lowerMime = chosen.mimeType.lowercase()
+            val lowerPreset = chosen.preset.lowercase()
+            val isHls = chosen.protocol.equals("hls", ignoreCase = true) ||
+                signedUrl.substringBefore('?').endsWith(".m3u8", ignoreCase = true) ||
+                lowerMime.contains("mpegurl")
+            val isOpus = lowerMime.contains("opus") || lowerPreset.contains("opus")
+            val isAac = lowerMime.contains("mp4") || lowerMime.contains("aac") || lowerPreset.contains("aac")
+            val mimeType = when {
+                isHls -> "application/x-mpegURL"
+                isOpus -> "audio/ogg"
+                isAac -> "audio/mp4"
+                else -> "audio/mpeg"
+            }
+            val codec = when {
+                isAac -> "AAC"
+                isOpus -> "OPUS"
+                else -> "MP3"
+            }
+            val bitrateKbps = when {
+                lowerPreset.contains("256") || chosen.quality.equals("hq", ignoreCase = true) -> 256
+                lowerPreset.contains("160") -> 160
+                lowerPreset.contains("96") -> 96
+                isOpus -> 64
+                else -> 128
+            }
+            return@withContext SoundCloudResolvedStream(
+                url = signedUrl,
+                mimeType = mimeType,
+                bitrateKbps = bitrateKbps,
+                audioCodec = codec,
+                isPreview = track.isPreview || chosen.snipped,
+            )
         }
-        val bitrateKbps = when {
-            chosen.quality.equals("hq", ignoreCase = true) -> 256
-            isOpus -> 64
-            else -> 128
-        }
-        SoundCloudResolvedStream(
-            url = signedUrl,
-            mimeType = mimeType,
-            bitrateKbps = bitrateKbps,
-            audioCodec = codec,
-            isPreview = track.isPreview || chosen.snipped,
-        )
+        throw lastError ?: IOException("All SoundCloud transcodings failed for track $trackId")
     }
 
     suspend fun resolveUrl(rawUrl: String): SoundCloudResolvedEntity? = withContext(Dispatchers.IO) {
@@ -192,44 +215,78 @@ class SoundCloudApi @Inject constructor(
         byId.values.toList()
     }
 
-    suspend fun getUserReposts(userId: Long, limit: Int = 30): List<SoundCloudTrack> = withContext(Dispatchers.IO) {
-        val body = executeJsonRequest(
-            path = "/stream/users/$userId/reposts",
-            queryParams = mapOf("limit" to limit.coerceIn(1, 50).toString()),
-        )
-        val collection = soundCloudJson.parseToJsonElement(body).jsonObject["collection"] as? JsonArray
-            ?: return@withContext emptyList()
-        collection.mapNotNull { elem ->
+    suspend fun getUserRepostsPage(
+        userId: Long,
+        limit: Int = 50,
+        nextHref: String? = null,
+    ): SoundCloudTrackPage = withContext(Dispatchers.IO) {
+        val body = if (!nextHref.isNullOrBlank()) {
+            executeJsonUrl(nextHref)
+        } else {
+            executeJsonRequest(
+                path = "/stream/users/$userId/reposts",
+                queryParams = mapOf(
+                    "limit" to limit.coerceIn(1, 50).toString(),
+                    "linked_partitioning" to "1",
+                ),
+            )
+        }
+        val root = soundCloudJson.parseToJsonElement(body).jsonObject
+        val collection = root["collection"] as? JsonArray
+        val tracks = collection?.mapNotNull { elem ->
             val obj = elem as? JsonObject ?: return@mapNotNull null
             val trackObj = obj["track"] as? JsonObject ?: return@mapNotNull null
             parseTrackObject(trackObj)
-        }
+        }.orEmpty()
+        SoundCloudTrackPage(tracks = tracks, nextHref = root.str("next_href"))
     }
+
+    suspend fun getUserReposts(userId: Long, limit: Int = 30): List<SoundCloudTrack> =
+        getUserRepostsPage(userId, limit).tracks
 
     suspend fun getArtistProfile(userId: Long): SoundCloudArtistProfile = coroutineScope {
         val userDef = async { getUser(userId) }
         val topDef = async { runCatching { getUserTopTracks(userId, 15) }.getOrDefault(emptyList()) }
-        val tracksDef = async { runCatching { getUserTracks(userId, 50) }.getOrDefault(emptyList()) }
-        val playlistsDef = async { runCatching { getUserPublicPlaylists(userId, 30) }.getOrDefault(emptyList()) }
-        val repostsDef = async { runCatching { getUserReposts(userId, 30) }.getOrDefault(emptyList()) }
+        val tracksDef = async { runCatching { getUserTracksPage(userId, 50) }.getOrDefault(SoundCloudTrackPage()) }
+        val playlistsDef = async { runCatching { getUserPublicPlaylists(userId, 50) }.getOrDefault(emptyList()) }
+        val repostsDef = async { runCatching { getUserRepostsPage(userId, 50) }.getOrDefault(SoundCloudTrackPage()) }
+        val tracksPage = tracksDef.await()
+        val repostsPage = repostsDef.await()
         SoundCloudArtistProfile(
             user = userDef.await(),
             topTracks = topDef.await(),
-            tracks = tracksDef.await(),
+            tracks = tracksPage.tracks,
+            tracksNextHref = tracksPage.nextHref,
             playlists = playlistsDef.await(),
-            reposts = repostsDef.await(),
+            reposts = repostsPage.tracks,
+            repostsNextHref = repostsPage.nextHref,
         )
     }
 
-    suspend fun getUserTracks(userId: Long, limit: Int = 30): List<SoundCloudTrack> = withContext(Dispatchers.IO) {
-        val body = executeJsonRequest(
-            path = "/users/$userId/tracks",
-            queryParams = mapOf("limit" to limit.coerceIn(1, 50).toString()),
-        )
-        val collection = soundCloudJson.parseToJsonElement(body).jsonObject["collection"] as? JsonArray
-            ?: return@withContext emptyList()
-        collection.mapNotNull { (it as? JsonObject)?.let(::parseTrackObject) }
+    suspend fun getUserTracksPage(
+        userId: Long,
+        limit: Int = 50,
+        nextHref: String? = null,
+    ): SoundCloudTrackPage = withContext(Dispatchers.IO) {
+        val body = if (!nextHref.isNullOrBlank()) {
+            executeJsonUrl(nextHref)
+        } else {
+            executeJsonRequest(
+                path = "/users/$userId/tracks",
+                queryParams = mapOf(
+                    "limit" to limit.coerceIn(1, 50).toString(),
+                    "linked_partitioning" to "1",
+                ),
+            )
+        }
+        val root = soundCloudJson.parseToJsonElement(body).jsonObject
+        val collection = root["collection"] as? JsonArray
+        val tracks = collection?.mapNotNull { (it as? JsonObject)?.let(::parseTrackObject) }.orEmpty()
+        SoundCloudTrackPage(tracks = tracks, nextHref = root.str("next_href"))
     }
+
+    suspend fun getUserTracks(userId: Long, limit: Int = 30): List<SoundCloudTrack> =
+        getUserTracksPage(userId, limit).tracks
 
     suspend fun getStreamFeed(limit: Int = 30): List<SoundCloudStreamItem> = withContext(Dispatchers.IO) {
         ensureConnectedAccount()
@@ -424,6 +481,41 @@ class SoundCloudApi @Inject constructor(
         return account
     }
 
+    private suspend fun executeJsonUrl(
+        fullUrl: String,
+        requireAuth: Boolean = false,
+    ): String {
+        val authHeader = authManager.authorizationHeader()
+        if (requireAuth && authHeader == null) throw SoundCloudAuthExpiredException()
+        var attempt = 0
+        var lastCode = 0
+        while (attempt < 2) {
+            val clientId = clientIdProvider.getClientId(forceRefresh = attempt > 0)
+            val httpUrl = fullUrl.toHttpUrl().newBuilder()
+                .setQueryParameter("client_id", clientId)
+                .build()
+            val request = Request.Builder()
+                .url(httpUrl)
+                .header("User-Agent", SoundCloudClientIdProvider.SOUNDCLOUD_USER_AGENT)
+                .header("Accept", "application/json")
+                .apply { if (authHeader != null) header("Authorization", authHeader) }
+                .build()
+            http.newCall(request).execute().use { response ->
+                lastCode = response.code
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) return body
+                if ((response.code == 401 || response.code == 403) && attempt == 0) {
+                    attempt++
+                } else if (response.code == 401 && requireAuth) {
+                    throw SoundCloudAuthExpiredException()
+                } else {
+                    throw IOException("SoundCloud paginated request failed (HTTP ${response.code})")
+                }
+            }
+        }
+        throw IOException("SoundCloud paginated request failed after refresh (HTTP $lastCode)")
+    }
+
     private suspend fun executeJsonRequest(
         path: String,
         queryParams: Map<String, String> = emptyMap(),
@@ -523,31 +615,44 @@ internal fun parseSoundCloudStreamCollection(rawJson: String): List<SoundCloudSt
     }
 }
 
-internal fun selectBestSoundCloudTranscoding(
+internal fun rankSoundCloudTranscodings(
     transcodings: List<SoundCloudTranscoding>,
-): SoundCloudTranscoding? {
-    if (transcodings.isEmpty()) return null
-    val candidates = transcodings.filterNot { it.snipped }.ifEmpty { transcodings }
-    return candidates.minByOrNull { t ->
+): List<SoundCloudTranscoding> {
+    if (transcodings.isEmpty()) return emptyList()
+    val full = transcodings.filterNot { it.snipped }
+    val snipped = transcodings.filter { it.snipped }
+    fun priority(t: SoundCloudTranscoding): Int {
+        val lowerMime = t.mimeType.lowercase()
+        val lowerPreset = t.preset.lowercase()
         val isProg = t.protocol.equals("progressive", ignoreCase = true)
         val isHls = t.protocol.equals("hls", ignoreCase = true)
-        val isOpus = t.mimeType.contains("opus", ignoreCase = true) ||
-            t.preset.contains("opus", ignoreCase = true)
-        val isMp3 = t.mimeType.contains("mpeg", ignoreCase = true) ||
-            t.preset.contains("mp3", ignoreCase = true)
-        val isHq = t.quality.equals("hq", ignoreCase = true)
-        when {
+        // "audio/mpegurl" + "abr_*" are adaptive stub manifests that frequently 404.
+        val isAbr = lowerMime.contains("mpegurl") || lowerPreset.startsWith("abr")
+        val isOpus = lowerMime.contains("opus") || lowerPreset.contains("opus")
+        val isAac = lowerMime.contains("mp4") || lowerMime.contains("aac") || lowerPreset.contains("aac")
+        val isMp3 = (!isAbr && lowerMime.contains("audio/mpeg")) || lowerPreset.contains("mp3")
+        val isHq = t.quality.equals("hq", ignoreCase = true) || lowerPreset.contains("256")
+        val isAac160 = isAac && (lowerPreset.contains("160") || t.quality.equals("sq", ignoreCase = true))
+        return when {
+            isAbr -> 99
             isProg && isHq -> 0
-            isProg && (isMp3 || isOpus) -> 1
+            isProg && (isMp3 || isAac || isOpus) -> 1
             isProg -> 2
             isHls && isHq -> 3
-            isHls && isOpus -> 4
-            isHls && isMp3 -> 5
-            isHls -> 6
-            else -> 7
+            isHls && isAac160 -> 4
+            isHls && isOpus -> 5
+            isHls && isMp3 -> 6
+            isHls && isAac -> 7
+            isHls -> 8
+            else -> 9
         }
     }
+    return full.sortedBy(::priority) + snipped.sortedBy(::priority)
 }
+
+internal fun selectBestSoundCloudTranscoding(
+    transcodings: List<SoundCloudTranscoding>,
+): SoundCloudTranscoding? = rankSoundCloudTranscodings(transcodings).firstOrNull()
 
 private fun parseTrackObject(obj: JsonObject): SoundCloudTrack? {
     val id = obj.long("id") ?: return null
