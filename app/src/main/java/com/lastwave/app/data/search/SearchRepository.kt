@@ -15,6 +15,7 @@ import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.repository.RelatedGraphRepository
 import com.lastwave.app.data.soundcloud.SOUNDCLOUD_ID_PREFIX
 import com.lastwave.app.data.soundcloud.SoundCloudApi
+import com.lastwave.app.data.soundcloud.SoundCloudUser
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -91,6 +92,12 @@ class SearchRepository @Inject constructor(
             if (!parsed.isNullOrEmpty()) return@withContext parsed
         }
         emptyList()
+    }
+
+    suspend fun searchSoundCloudUsers(query: String, limit: Int = 10): List<SoundCloudUser> {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return emptyList()
+        return runCatching { soundCloudApi.searchUsers(trimmed, limit) }.getOrDefault(emptyList())
     }
 
     suspend fun search(tab: SearchTab, query: String): List<SearchResultItem> {

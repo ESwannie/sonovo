@@ -36,6 +36,7 @@ class SoundCloudApiParsingTest {
         assertThat(track!!.id).isEqualTo(987654321L)
         assertThat(track.title).isEqualTo("Sunset Dub")
         assertThat(track.artist).isEqualTo("Producer X")
+        assertThat(track.artistId).isEqualTo(55L)
         assertThat(track.highResArtworkUrl).isEqualTo("https://i1.sndcdn.com/artworks-111-t500x500.jpg")
         assertThat(track.isPreview).isTrue()
         assertThat(track.trackAuthorization).isEqualTo("eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.token")
@@ -125,5 +126,40 @@ class SoundCloudApiParsingTest {
         assertThat(selectBestSoundCloudTranscoding(listOf(snippedProg)))
             .isEqualTo(snippedProg)
         assertThat(selectBestSoundCloudTranscoding(emptyList())).isNull()
+    }
+
+    @Test
+    fun `parseSoundCloudUserJson parses profile, banner visual, counts, and verified badge`() {
+        val json = """
+            {
+              "id": 884422,
+              "username": "Kaytranada",
+              "full_name": "Louis Kevin Celestin",
+              "avatar_url": "https://i1.sndcdn.com/avatars-884422-large.jpg",
+              "description": "Producer & DJ",
+              "followers_count": 512000,
+              "track_count": 94,
+              "playlist_count": 12,
+              "permalink_url": "https://soundcloud.com/kaytranada",
+              "verified": true,
+              "visuals": {
+                "visuals": [
+                  { "visual_url": "https://i1.sndcdn.com/visuals-884422-banner.jpg" }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        val user = parseSoundCloudUserJson(json)
+        assertThat(user).isNotNull()
+        assertThat(user!!.id).isEqualTo(884422L)
+        assertThat(user.username).isEqualTo("Kaytranada")
+        assertThat(user.highResAvatarUrl).isEqualTo("https://i1.sndcdn.com/avatars-884422-t500x500.jpg")
+        assertThat(user.bannerUrl).isEqualTo("https://i1.sndcdn.com/visuals-884422-banner.jpg")
+        assertThat(user.followersCount).isEqualTo(512000)
+        assertThat(user.trackCount).isEqualTo(94)
+        assertThat(user.verified).isTrue()
+        assertThat(parseSoundCloudUserId("sc_user:884422")).isEqualTo(884422L)
+        assertThat(parseSoundCloudUserId("UCabc123")).isNull()
     }
 }

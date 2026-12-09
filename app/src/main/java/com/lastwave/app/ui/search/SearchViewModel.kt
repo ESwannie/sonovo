@@ -10,12 +10,15 @@ import com.lastwave.app.data.search.SearchHistoryRepository
 import com.lastwave.app.data.search.SearchRepository
 import com.lastwave.app.data.search.SearchResultItem
 import com.lastwave.app.data.search.SearchTab
+import com.lastwave.app.data.soundcloud.SoundCloudUser
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +35,7 @@ data class SearchUiState(
     val tab: SearchTab = SearchTab.TRACKS,
     val status: SearchStatus = SearchStatus.IDLE,
     val results: List<SearchResultItem> = emptyList(),
+    val soundCloudArtists: List<SoundCloudUser> = emptyList(),
     val suggestions: List<String> = emptyList(),
     val songSuggestions: List<SearchResultItem> = emptyList(),
     val recentSearches: List<String> = emptyList(),
@@ -83,6 +87,7 @@ class SearchViewModel @Inject constructor(
                 it.copy(
                     status = SearchStatus.IDLE,
                     results = emptyList(),
+                    soundCloudArtists = emptyList(),
                     suggestions = emptyList(),
                     isShowingSuggestions = false,
                 )
@@ -114,6 +119,7 @@ class SearchViewModel @Inject constructor(
                 songSuggestions = emptyList(),
                 isShowingSuggestions = false,
                 results = emptyList(),
+                soundCloudArtists = emptyList(),
                 status = if (it.query.isBlank()) SearchStatus.IDLE else SearchStatus.LOADING,
             )
         }
@@ -254,14 +260,24 @@ class SearchViewModel @Inject constructor(
             historyRepository.add(query)
         }
         try {
-            val results = repository.search(tab, query)
+            val (results, scArtists) = if (tab == SearchTab.SOUNDCLOUD) {
+                coroutineScope {
+                    val tracksDef = async { repository.search(tab, query) }
+                    val usersDef = async { repository.searchSoundCloudUsers(query, limit = 10) }
+                    tracksDef.await() to usersDef.await()
+                }
+            } else {
+                repository.search(tab, query) to emptyList()
+            }
             // Stale-response guard: discard if the user has typed something
             // new since this call was issued.
             if (lastIssuedQuery != query || _uiState.value.query.trim() != query.trim() || _uiState.value.tab != tab) return
+            val hasResults = results.isNotEmpty() || scArtists.isNotEmpty()
             _uiState.update {
                 it.copy(
-                    status = if (results.isEmpty()) SearchStatus.EMPTY else SearchStatus.RESULTS,
+                    status = if (!hasResults) SearchStatus.EMPTY else SearchStatus.RESULTS,
                     results = results,
+                    soundCloudArtists = scArtists,
                     songSuggestions = if (tab == SearchTab.TRACKS) results.take(5) else emptyList(),
                 )
             }
@@ -271,7 +287,7 @@ class SearchViewModel @Inject constructor(
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             if (lastIssuedQuery != query || _uiState.value.query.trim() != query.trim() || _uiState.value.tab != tab) return
-            _uiState.update { it.copy(status = SearchStatus.EMPTY, results = emptyList()) }
+            _uiState.update { it.copy(status = SearchStatus.EMPTY, results = emptyList(), soundCloudArtists = emptyList()) }
         }
     }
 
@@ -285,6 +301,7 @@ class SearchViewModel @Inject constructor(
                 query = "",
                 status = SearchStatus.IDLE,
                 results = emptyList(),
+                soundCloudArtists = emptyList(),
                 suggestions = emptyList(),
                 songSuggestions = emptyList(),
                 isShowingSuggestions = false,

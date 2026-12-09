@@ -593,6 +593,67 @@ fun SearchScreen(
                                         bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding() + navClearance,
                                     ),
                                 ) {
+                                    if (state.tab == SearchTab.SOUNDCLOUD && state.soundCloudArtists.isNotEmpty()) {
+                                        item(key = "sc_artists_strip", contentType = "sc_artists") {
+                                            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                                Text(
+                                                    text = "Artists",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                                )
+                                                androidx.compose.foundation.lazy.LazyRow(
+                                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                ) {
+                                                    items(
+                                                        count = state.soundCloudArtists.size,
+                                                        key = { idx -> "sc_artist_${state.soundCloudArtists[idx].id}" },
+                                                    ) { idx ->
+                                                        val artist = state.soundCloudArtists[idx]
+                                                        Column(
+                                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                                            modifier = Modifier
+                                                                .width(84.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .clickable {
+                                                                    onOpenArtist(
+                                                                        artist.username,
+                                                                        "${com.lastwave.app.data.soundcloud.SOUNDCLOUD_USER_PREFIX}${artist.id}",
+                                                                    )
+                                                                }
+                                                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                                                        ) {
+                                                            ArtworkImage(
+                                                                name = artist.username,
+                                                                artist = artist.username,
+                                                                embeddedUrl = artist.highResAvatarUrl,
+                                                                fallbackIcon = Icons.Rounded.Person,
+                                                                modifier = Modifier.size(64.dp).clip(CircleShape),
+                                                            )
+                                                            Spacer(Modifier.height(6.dp))
+                                                            Text(
+                                                                text = artist.username,
+                                                                style = MaterialTheme.typography.labelMedium,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                            if (artist.followersCount > 0) {
+                                                                Text(
+                                                                    text = com.lastwave.app.ui.soundcloud.formatCompactCount(artist.followersCount),
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    maxLines = 1,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     if (topResult != null && state.tab != SearchTab.USERS) {
                                         val isTopPlaying = (state.tab == SearchTab.TRACKS || state.tab == SearchTab.SOUNDCLOUD || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) && playbackState.isPlaying &&
                                             playbackState.current?.title.equals(topResult.name, ignoreCase = true) &&

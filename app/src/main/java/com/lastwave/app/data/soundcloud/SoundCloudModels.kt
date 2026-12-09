@@ -6,6 +6,13 @@ import com.lastwave.app.playback.PlayableTrack
 import java.io.IOException
 
 const val SOUNDCLOUD_ID_PREFIX = "sc:"
+const val SOUNDCLOUD_USER_PREFIX = "sc_user:"
+
+fun parseSoundCloudUserId(raw: String?): Long? {
+    val trimmed = raw?.trim().orEmpty()
+    if (!trimmed.startsWith(SOUNDCLOUD_USER_PREFIX)) return null
+    return trimmed.removePrefix(SOUNDCLOUD_USER_PREFIX).toLongOrNull()?.takeIf { it > 0L }
+}
 
 @Immutable
 data class SoundCloudConnection(
@@ -39,6 +46,7 @@ data class SoundCloudTrack(
     val id: Long,
     val title: String,
     val artist: String,
+    val artistId: Long = 0L,
     val artworkUrl: String? = null,
     val permalinkUrl: String = "",
     val durationMs: Long = 0L,
@@ -82,6 +90,33 @@ data class SoundCloudPlaylist(
     val highResArtworkUrl: String?
         get() = upgradeSoundCloudArtwork(artworkUrl) ?: tracks.firstOrNull()?.highResArtworkUrl
 }
+
+@Immutable
+data class SoundCloudUser(
+    val id: Long,
+    val username: String,
+    val fullName: String? = null,
+    val avatarUrl: String? = null,
+    val bannerUrl: String? = null,
+    val description: String? = null,
+    val followersCount: Int = 0,
+    val trackCount: Int = 0,
+    val playlistCount: Int = 0,
+    val permalinkUrl: String = "",
+    val verified: Boolean = false,
+) {
+    val highResAvatarUrl: String?
+        get() = upgradeSoundCloudArtwork(avatarUrl)
+}
+
+@Immutable
+data class SoundCloudArtistProfile(
+    val user: SoundCloudUser,
+    val topTracks: List<SoundCloudTrack> = emptyList(),
+    val tracks: List<SoundCloudTrack> = emptyList(),
+    val playlists: List<SoundCloudPlaylist> = emptyList(),
+    val reposts: List<SoundCloudTrack> = emptyList(),
+)
 
 @Immutable
 data class SoundCloudStreamItem(

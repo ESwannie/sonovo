@@ -3,6 +3,8 @@ package com.lastwave.app.data.soundcloud
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -142,6 +144,81 @@ class SoundCloudApi @Inject constructor(
             }
             else -> null
         }
+    }
+
+    suspend fun searchUsers(query: String, limit: Int = 10): List<SoundCloudUser> = withContext(Dispatchers.IO) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return@withContext emptyList()
+        val body = executeJsonRequest(
+            path = "/search/users",
+            queryParams = mapOf("q" to trimmed, "limit" to limit.coerceIn(1, 30).toString()),
+        )
+        val collection = soundCloudJson.parseToJsonElement(body).jsonObject["collection"] as? JsonArray
+            ?: return@withContext emptyList()
+        collection.mapNotNull { (it as? JsonObject)?.let(::parseUserObject) }
+    }
+
+    suspend fun getUser(userId: Long): SoundCloudUser = withContext(Dispatchers.IO) {
+        val body = executeJsonRequest(path = "/users/$userId")
+        parseSoundCloudUserJson(body) ?: throw IOException("Could not parse SoundCloud user $userId")
+    }
+
+    suspend fun getUserTopTracks(userId: Long, limit: Int = 20): List<SoundCloudTrack> = withContext(Dispatchers.IO) {
+        val body = executeJsonRequest(
+            path = "/users/$userId/toptracks",
+            queryParams = mapOf("limit" to limit.coerceIn(1, 50).toString()),
+        )
+        val collection = soundCloudJson.parseToJsonElement(body).jsonObject["collection"] as? JsonArray
+            ?: return@withContext emptyList()
+        collection.mapNotNull { (it as? JsonObject)?.let(::parseTrackObject) }
+    }
+
+    suspend fun getUserPublicPlaylists(userId: Long, limit: Int = 30): List<SoundCloudPlaylist> = withContext(Dispatchers.IO) {
+        val byId = LinkedHashMap<Long, SoundCloudPlaylist>()
+        for (suffix in listOf("playlists_without_albums", "albums")) {
+            runCatching {
+                val body = executeJsonRequest(
+                    path = "/users/$userId/$suffix",
+                    queryParams = mapOf("limit" to limit.coerceIn(1, 50).toString()),
+                )
+                val arr = soundCloudJson.parseToJsonElement(body).jsonObject["collection"] as? JsonArray
+                arr?.forEach { elem ->
+                    (elem as? JsonObject)?.let(::parsePlaylistObject)?.let { byId.putIfAbsent(it.id, it) }
+                }
+            }.onFailure { err ->
+                if (err is CancellationException) currentCoroutineContext().ensureActive()
+            }
+        }
+        byId.values.toList()
+    }
+
+    suspend fun getUserReposts(userId: Long, limit: Int = 30): List<SoundCloudTrack> = withContext(Dispatchers.IO) {
+        val body = executeJsonRequest(
+            path = "/stream/users/$userId/reposts",
+            queryParams = mapOf("limit" to limit.coerceIn(1, 50).toString()),
+        )
+        val collection = soundCloudJson.parseToJsonElement(body).jsonObject["collection"] as? JsonArray
+            ?: return@withContext emptyList()
+        collection.mapNotNull { elem ->
+            val obj = elem as? JsonObject ?: return@mapNotNull null
+            val trackObj = obj["track"] as? JsonObject ?: return@mapNotNull null
+            parseTrackObject(trackObj)
+        }
+    }
+
+    suspend fun getArtistProfile(userId: Long): SoundCloudArtistProfile = coroutineScope {
+        val userDef = async { getUser(userId) }
+        val topDef = async { runCatching { getUserTopTracks(userId, 15) }.getOrDefault(emptyList()) }
+        val tracksDef = async { runCatching { getUserTracks(userId, 50) }.getOrDefault(emptyList()) }
+        val playlistsDef = async { runCatching { getUserPublicPlaylists(userId, 30) }.getOrDefault(emptyList()) }
+        val repostsDef = async { runCatching { getUserReposts(userId, 30) }.getOrDefault(emptyList()) }
+        SoundCloudArtistProfile(
+            user = userDef.await(),
+            topTracks = topDef.await(),
+            tracks = tracksDef.await(),
+            playlists = playlistsDef.await(),
+            reposts = repostsDef.await(),
+        )
     }
 
     suspend fun getUserTracks(userId: Long, limit: Int = 30): List<SoundCloudTrack> = withContext(Dispatchers.IO) {
@@ -422,6 +499,10 @@ internal fun parseSoundCloudTrackJson(rawJson: String): SoundCloudTrack? = runCa
     parseTrackObject(soundCloudJson.parseToJsonElement(rawJson).jsonObject)
 }.getOrNull()
 
+internal fun parseSoundCloudUserJson(rawJson: String): SoundCloudUser? = runCatching {
+    parseUserObject(soundCloudJson.parseToJsonElement(rawJson).jsonObject)
+}.getOrNull()
+
 internal fun parseSoundCloudStreamCollection(rawJson: String): List<SoundCloudStreamItem> {
     val root = runCatching { soundCloudJson.parseToJsonElement(rawJson).jsonObject }.getOrNull()
         ?: return emptyList()
@@ -473,6 +554,7 @@ private fun parseTrackObject(obj: JsonObject): SoundCloudTrack? {
     val title = obj.str("title").orEmpty().trim()
     val userObj = obj["user"] as? JsonObject
     val artist = userObj?.str("username").orEmpty().trim().ifBlank { "Unknown artist" }
+    val artistId = userObj?.long("id") ?: 0L
     val artwork = obj.str("artwork_url") ?: userObj?.str("avatar_url")
     val permalink = obj.str("permalink_url").orEmpty()
     val duration = obj.long("full_duration") ?: obj.long("duration") ?: 0L
@@ -486,6 +568,7 @@ private fun parseTrackObject(obj: JsonObject): SoundCloudTrack? {
         id = id,
         title = title,
         artist = artist,
+        artistId = artistId,
         artworkUrl = artwork,
         permalinkUrl = permalink,
         durationMs = duration,
@@ -505,6 +588,29 @@ private fun parseTranscodingObject(obj: JsonObject): SoundCloudTranscoding? {
         mimeType = format?.str("mime_type").orEmpty(),
         quality = obj.str("quality").orEmpty().ifBlank { "sq" },
         snipped = obj["snipped"]?.jsonPrimitive?.booleanOrNull ?: false,
+    )
+}
+
+private fun parseUserObject(obj: JsonObject): SoundCloudUser? {
+    val id = obj.long("id") ?: return null
+    val username = obj.str("username").orEmpty().trim().ifBlank {
+        obj.str("full_name").orEmpty().trim().ifBlank { "SoundCloud Artist" }
+    }
+    val bannerUrl = ((obj["visuals"] as? JsonObject)?.get("visuals") as? JsonArray)
+        ?.firstOrNull()
+        ?.let { (it as? JsonObject)?.str("visual_url") }
+    return SoundCloudUser(
+        id = id,
+        username = username,
+        fullName = obj.str("full_name"),
+        avatarUrl = obj.str("avatar_url"),
+        bannerUrl = bannerUrl,
+        description = obj.str("description"),
+        followersCount = obj["followers_count"]?.jsonPrimitive?.intOrNull ?: 0,
+        trackCount = obj["track_count"]?.jsonPrimitive?.intOrNull ?: 0,
+        playlistCount = obj["playlist_count"]?.jsonPrimitive?.intOrNull ?: 0,
+        permalinkUrl = obj.str("permalink_url").orEmpty(),
+        verified = obj["verified"]?.jsonPrimitive?.booleanOrNull ?: false,
     )
 }
 

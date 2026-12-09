@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -57,6 +58,7 @@ fun SoundCloudScreen(
     onBack: () -> Unit,
     onOpenLogin: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenArtist: (userId: Long, name: String) -> Unit = { _, _ -> },
     viewModel: SoundCloudViewModel = hiltViewModel(),
 ) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
@@ -139,6 +141,7 @@ fun SoundCloudScreen(
                         onPlayAll = { viewModel.playTracks(selectedPlaylist.tracks, 0, selectedPlaylist.title) },
                         onShuffle = { viewModel.shuffleTracks(selectedPlaylist.tracks, selectedPlaylist.title) },
                         onPlayTrack = { idx -> viewModel.playTracks(selectedPlaylist.tracks, idx, selectedPlaylist.title) },
+                        onOpenArtist = onOpenArtist,
                     )
                 } else {
                     Row(
@@ -207,6 +210,7 @@ fun SoundCloudScreen(
                                                 track = item.track,
                                                 extraMeta = extra,
                                                 onClick = { viewModel.playTracks(tracks, index, "SoundCloud Stream") },
+                                                onOpenArtist = onOpenArtist,
                                             )
                                         }
                                     }
@@ -243,6 +247,7 @@ fun SoundCloudScreen(
                                                 track = track,
                                                 extraMeta = if (track.isPreview) "Preview" else null,
                                                 onClick = { viewModel.playTracks(state.likedTracks, index, "SoundCloud Likes") },
+                                                onOpenArtist = onOpenArtist,
                                             )
                                         }
                                     }
@@ -337,6 +342,7 @@ private fun SoundCloudPlaylistDetailView(
     onPlayAll: () -> Unit,
     onShuffle: () -> Unit,
     onPlayTrack: (Int) -> Unit,
+    onOpenArtist: (Long, String) -> Unit,
 ) {
     when {
         loading && playlist.tracks.isEmpty() -> {
@@ -383,6 +389,7 @@ private fun SoundCloudPlaylistDetailView(
                         track = track,
                         extraMeta = if (track.isPreview) "Preview" else null,
                         onClick = { onPlayTrack(index) },
+                        onOpenArtist = onOpenArtist,
                     )
                 }
             }
@@ -427,12 +434,13 @@ private fun SoundCloudTrackRow(
     track: SoundCloudTrack,
     extraMeta: String?,
     onClick: () -> Unit,
+    onOpenArtist: (Long, String) -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = if (track.artistId > 0L) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArtworkImage(
@@ -469,6 +477,15 @@ private fun SoundCloudTrackRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (track.artistId > 0L) {
+            IconButton(onClick = { onOpenArtist(track.artistId, track.artist) }) {
+                Icon(
+                    imageVector = Icons.Rounded.Person,
+                    contentDescription = "Open ${track.artist} profile",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

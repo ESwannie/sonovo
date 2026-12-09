@@ -580,6 +580,14 @@ private fun RootNavHost(navController: NavHostController) {
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenLogin = { navController.navigate(Screen.SoundCloudLogin.route) },
                     onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
+                    onOpenArtist = { id, name ->
+                        navController.navigate(
+                            Screen.ArtistDetail.createRoute(
+                                name,
+                                "${com.lastwave.app.data.soundcloud.SOUNDCLOUD_USER_PREFIX}$id",
+                            ),
+                        )
+                    },
                 )
             }
         }
@@ -821,18 +829,35 @@ private fun RootNavHost(navController: NavHostController) {
         ) { backStackEntry ->
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
+            val scUserId = com.lastwave.app.data.soundcloud.parseSoundCloudUserId(browseId)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.artist.ArtistDetailScreen(
-                    artistName = artistName,
-                    browseId = browseId,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenAlbum = { title, artist, id ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id))
-                    },
-                    onOpenArtist = { name, id ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(name, id))
-                    },
-                )
+                if (scUserId != null) {
+                    com.lastwave.app.ui.soundcloud.SoundCloudArtistScreen(
+                        userId = scUserId,
+                        initialName = artistName,
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                        onOpenArtist = { id, name ->
+                            navController.navigate(
+                                Screen.ArtistDetail.createRoute(
+                                    name,
+                                    "${com.lastwave.app.data.soundcloud.SOUNDCLOUD_USER_PREFIX}$id",
+                                ),
+                            )
+                        },
+                    )
+                } else {
+                    com.lastwave.app.ui.artist.ArtistDetailScreen(
+                        artistName = artistName,
+                        browseId = browseId,
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                        onOpenAlbum = { title, artist, id ->
+                            navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id))
+                        },
+                        onOpenArtist = { name, id ->
+                            navController.navigate(Screen.ArtistDetail.createRoute(name, id))
+                        },
+                    )
+                }
             }
         }
 
