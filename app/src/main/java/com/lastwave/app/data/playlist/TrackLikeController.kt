@@ -3,9 +3,12 @@ package com.lastwave.app.data.playlist
 import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.localmusic.LocalOfflineRepository
+import com.lastwave.app.data.soundcloud.SoundCloudApi
+import com.lastwave.app.data.soundcloud.SoundCloudAuthManager
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.isLocalTrack
+import com.lastwave.app.playback.soundCloudTrackIdOrNull
 import com.lastwave.app.playback.toGeneratedTrack
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Coordinates local heart state and optional YouTube Music account likes:
@@ -29,7 +33,9 @@ class TrackLikeController @Inject constructor(
     private val likedSongsManager: LikedSongsManager,
     private val localOfflineRepository: LocalOfflineRepository,
     private val ytAuth: YtMusicAuthManager,
-    applicationScope: CoroutineScope,
+    private val soundCloudAuth: SoundCloudAuthManager,
+    private val soundCloudApi: SoundCloudApi,
+    private val applicationScope: CoroutineScope,
 ) {
     val youTubeConnection = ytAuth.connection
 
@@ -60,7 +66,9 @@ class TrackLikeController @Inject constructor(
         if (localUrl != null) {
             return localOfflineRepository.toggleLike(localUrl)
         }
-        return likedSongsManager.toggle(track.toGeneratedTrack())
+        val newState = likedSongsManager.toggle(track.toGeneratedTrack())
+        syncSoundCloudLikeIfApplicable(track, newState)
+        return newState
     }
 
     /** Idempotent local like for artwork double-tap: it never unlikes. */
@@ -70,7 +78,9 @@ class TrackLikeController @Inject constructor(
             localOfflineRepository.setLiked(localUrl, true)
             return true
         }
-        return likedSongsManager.like(track.toGeneratedTrack())
+        val newState = likedSongsManager.like(track.toGeneratedTrack())
+        syncSoundCloudLikeIfApplicable(track, newState)
+        return newState
     }
 
     /** Idempotent media rating / explicit like command. */
@@ -80,7 +90,17 @@ class TrackLikeController @Inject constructor(
             localOfflineRepository.setLiked(localUrl, liked)
             return liked
         }
-        return likedSongsManager.setLiked(track.toGeneratedTrack(), liked)
+        val newState = likedSongsManager.setLiked(track.toGeneratedTrack(), liked)
+        syncSoundCloudLikeIfApplicable(track, newState)
+        return newState
+    }
+
+    private fun syncSoundCloudLikeIfApplicable(track: PlayableTrack, liked: Boolean) {
+        val scId = track.soundCloudTrackIdOrNull() ?: return
+        if (!soundCloudAuth.connection.value.isConnected) return
+        applicationScope.launch {
+            if (liked) soundCloudApi.likeTrack(scId) else soundCloudApi.unlikeTrack(scId)
+        }
     }
 
     fun canUseYouTubeLike(track: PlayableTrack?): Boolean =

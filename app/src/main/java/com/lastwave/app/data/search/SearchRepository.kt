@@ -13,6 +13,8 @@ import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.repository.RelatedGraphRepository
+import com.lastwave.app.data.soundcloud.SOUNDCLOUD_ID_PREFIX
+import com.lastwave.app.data.soundcloud.SoundCloudApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,7 +29,7 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS, USERS }
+enum class SearchTab { TRACKS, SOUNDCLOUD, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS, USERS }
 
 @Immutable
 data class SearchResultItem(
@@ -57,6 +59,7 @@ class SearchRepository @Inject constructor(
     private val http: OkHttpClient,
     private val playlistRepository: PlaylistRepository,
     private val localOfflineRepository: LocalOfflineRepository,
+    private val soundCloudApi: SoundCloudApi,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val searchCache = object : LinkedHashMap<String, List<SearchResultItem>>(80, 0.75f, true) {
@@ -110,6 +113,19 @@ class SearchRepository @Inject constructor(
                     videoId = track.videoId,
                     entityId = track.videoId,
                     durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                )
+            }
+            SearchTab.SOUNDCLOUD -> soundCloudApi.searchTracks(trimmed).map { track ->
+                val scKey = "$SOUNDCLOUD_ID_PREFIX${track.id}"
+                SearchResultItem(
+                    name = track.title,
+                    artist = track.artist,
+                    url = track.permalinkUrl,
+                    artworkUrl = track.highResArtworkUrl,
+                    subtitle = if (track.isPreview) "SoundCloud · Preview" else "SoundCloud",
+                    videoId = scKey,
+                    entityId = scKey,
+                    durationMs = track.durationMs.takeIf { it > 0L },
                 )
             }
             SearchTab.LOCAL -> searchLocal(trimmed)

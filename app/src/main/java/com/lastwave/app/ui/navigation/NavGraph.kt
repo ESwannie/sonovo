@@ -280,6 +280,9 @@ private fun KeptShell(
                 onOpenPodcasts = {
                     navController.navigate(Screen.Podcasts.route)
                 },
+                onOpenSoundCloud = {
+                    navController.navigate(Screen.SoundCloud.route)
+                },
                 onOpenPodcastShow = { showId ->
                     navController.navigate(Screen.PodcastShow.createRoute(showId))
                 },
@@ -305,6 +308,7 @@ private val restoredMotionRoutes = setOf(
     Screen.Downloads.route, Screen.ProviderModules.route, Screen.HomeSections.route,
     Screen.ExcludedSongs.route, Screen.YouTubeImport.route, Screen.YouTubeLogin.route,
     Screen.SpotifyLogin.route, Screen.SpotifyTokenImport.route, Screen.ExternalPlaylistImport.route,
+    Screen.SoundCloud.route, Screen.SoundCloudLogin.route,
 )
 
 @Composable
@@ -534,6 +538,8 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenYouTubeLogin = { navController.navigate(Screen.YouTubeLogin.route) },
                     onOpenSpotifyLogin = { navController.navigate(Screen.SpotifyLogin.route) },
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
+                    onOpenSoundCloudLogin = { navController.navigate(Screen.SoundCloudLogin.route) },
+                    onOpenSoundCloud = { navController.navigate(Screen.SoundCloud.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
                 )
@@ -558,6 +564,25 @@ private fun RootNavHost(navController: NavHostController) {
       )
       }
       }
+
+        composable(Screen.SoundCloudLogin.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.settings.SoundCloudLoginScreen(
+                    onBack = { navController.safePopBackStack(backStackEntry) },
+                    onConnected = { navController.safePopBackStack(backStackEntry) },
+                )
+            }
+        }
+
+        composable(Screen.SoundCloud.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.soundcloud.SoundCloudScreen(
+                    onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenLogin = { navController.navigate(Screen.SoundCloudLogin.route) },
+                    onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
+                )
+            }
+        }
 
         composable(
             route = Screen.Jam.route,

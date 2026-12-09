@@ -256,6 +256,7 @@ import kotlin.math.roundToLong
 
 internal data class AccentPreset(val name: String, val hex: String)
 internal val ACCENT_PRESETS = listOf(
+    AccentPreset("Wine", "#8E2F45"),
     AccentPreset("Crimson", "#E03030"),
     AccentPreset("Violet", "#7C4DFF"),
     AccentPreset("Ocean", "#2196C6"),

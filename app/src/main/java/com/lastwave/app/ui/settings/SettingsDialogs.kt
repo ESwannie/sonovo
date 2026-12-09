@@ -1035,35 +1035,21 @@ internal fun NowPlayingMonetDialog(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ACCENT_PRESETS.take(3).forEach { preset ->
-                        ColorTile(
-                            label = preset.name,
-                            selected = currentMode == com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM &&
-                                currentHex.equals(preset.hex, ignoreCase = true),
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelectCustomHex(preset.hex) },
-                        ) {
-                            PaletteTilePreview(preset.hex)
-                        }
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    ACCENT_PRESETS.drop(3).forEach { preset ->
-                        ColorTile(
-                            label = preset.name,
-                            selected = currentMode == com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM &&
-                                currentHex.equals(preset.hex, ignoreCase = true),
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelectCustomHex(preset.hex) },
-                        ) {
-                            PaletteTilePreview(preset.hex)
+                ACCENT_PRESETS.chunked(4).forEach { row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        row.forEach { preset ->
+                            ColorTile(
+                                label = preset.name,
+                                selected = currentMode == com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM &&
+                                    currentHex.equals(preset.hex, ignoreCase = true),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSelectCustomHex(preset.hex) },
+                            ) {
+                                PaletteTilePreview(preset.hex)
+                            }
                         }
                     }
                 }

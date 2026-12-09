@@ -174,6 +174,13 @@ data class PlayableTrack(
     val trackNumber: Int? = null,
 )
 
+fun PlayableTrack.soundCloudTrackIdOrNull(): Long? =
+    com.lastwave.app.data.generate.parseSoundCloudTrackId(videoId)
+        ?: com.lastwave.app.data.generate.parseSoundCloudTrackId(internalTrackId)
+
+fun PlayableTrack.isSoundCloudTrack(): Boolean =
+    soundCloudTrackIdOrNull() != null || com.lastwave.app.data.generate.isSoundCloudUrl(playbackUrl)
+
 @Serializable
 internal data class PersistedPlaybackSession(
     val version: Int = 2,

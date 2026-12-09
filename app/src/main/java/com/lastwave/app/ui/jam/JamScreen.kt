@@ -141,12 +141,11 @@ fun JamScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
-    // High contrast adaptive theme colors: deep rich green in light mode, neon lime in dark mode
     val isDark = LocalIsDarkTheme.current
-    val jamAccent = if (isDark) Color(0xFFE8A36B) else Color(0xFF9A5A26)
-    val onJamAccent = if (isDark) Color(0xFF012226) else Color.White
-    val jamAccentContainer = if (isDark) Color(0xFFE8A36B).copy(alpha = 0.16f) else Color(0xFF9A5A26).copy(alpha = 0.12f)
-    val onJamAccentContainer = if (isDark) Color(0xFFE8A36B) else Color(0xFF9A5A26)
+    val jamAccent = if (isDark) Color(0xFFDA728A) else Color(0xFF8E2F45)
+    val onJamAccent = if (isDark) Color(0xFF2B0812) else Color.White
+    val jamAccentContainer = if (isDark) Color(0xFFDA728A).copy(alpha = 0.16f) else Color(0xFF8E2F45).copy(alpha = 0.12f)
+    val onJamAccentContainer = if (isDark) Color(0xFFDA728A) else Color(0xFF8E2F45)
     val liveGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }

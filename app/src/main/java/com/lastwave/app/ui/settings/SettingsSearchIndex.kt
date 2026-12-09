@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Watch
@@ -109,7 +110,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "services.connectors",
                     title = "Connectors",
-                    subtitle = "YouTube Music, Spotify & Scrobblers",
+                    subtitle = "YouTube Music, Spotify, SoundCloud & Scrobblers",
                     keywords = listOf("connectors", "accounts", "services", "youtube", "spotify", "scrobblers", "lastfm", "listenbrainz", "librefm"),
                     icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
@@ -500,10 +501,10 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.lastwave_theme",
                     title = "Sonovo Signature Theme",
-                    subtitle = "Bespoke logo palette with Electric Lime and Obsidian Teal",
+                    subtitle = "Wine on near-black",
                     keywords = listOf(
-                        "lastwave theme", "brand theme", "special theme", "logo theme", "lime",
-                        "teal", "obsidian", "electric lime", "iconic theme", "brand colors"
+                        "sonovo theme", "lastwave theme", "brand theme", "signature theme",
+                        "logo theme", "wine", "burgundy", "obsidian", "brand colors"
                     ),
                     icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
@@ -1153,6 +1154,23 @@ object SettingsSearchIndex {
                     iconTint = { MaterialTheme.colorScheme.primary },
                     parentTab = SettingsTab.SPOTIFY,
                     section = "Spotify",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "soundcloud.account",
+                    title = "Connect SoundCloud Account",
+                    subtitle = "Sign in to access your SoundCloud Stream, Likes, and Playlists",
+                    keywords = listOf(
+                        "soundcloud", "soundcloud account", "connect soundcloud", "oauth_token",
+                        "soundcloud login", "disconnect soundcloud", "stream", "likes"
+                    ),
+                    icon = Icons.Rounded.Cloud,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.SOUNDCLOUD,
+                    section = "SoundCloud",
                     type = EntryType.ACTION,
                 )
             )

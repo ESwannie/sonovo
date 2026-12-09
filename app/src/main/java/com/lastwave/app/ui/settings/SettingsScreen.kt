@@ -108,8 +108,10 @@ import androidx.compose.material.icons.rounded.SignalCellularAlt
 import com.lastwave.app.util.BatteryOptimizationHelper
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Delete
@@ -356,6 +358,13 @@ enum class SettingsTab(
         subtitle = "Account connection, Canvas, Playlist imports & Liked Songs sync",
         icon = QualityGlyphs.Spotify,
     ),
+    SOUNDCLOUD(
+        titleRes = R.string.set_cat_soundcloud,
+        subtitleRes = R.string.set_cat_soundcloud_sub,
+        title = "SoundCloud",
+        subtitle = "Account connection, Stream feed, Likes & Playlists",
+        icon = Icons.Rounded.Cloud,
+    ),
     SCROBBLERS(
         titleRes = R.string.set_cat_scrobblers,
         subtitleRes = R.string.set_cat_scrobblers_sub,
@@ -407,7 +416,7 @@ enum class SettingsTab(
     ),
 }
 
-internal val connectorSettingsTabs = listOf(SettingsTab.YOUTUBE, SettingsTab.SPOTIFY, SettingsTab.SCROBBLERS)
+internal val connectorSettingsTabs = listOf(SettingsTab.YOUTUBE, SettingsTab.SPOTIFY, SettingsTab.SOUNDCLOUD, SettingsTab.SCROBBLERS)
 
 private enum class ScrobblerSettingsPage(val title: String, val service: ExtraService?) {
     LIBREFM("Libre.fm", ExtraService.LIBREFM),
@@ -442,6 +451,8 @@ fun SettingsScreen(
     onOpenExternalImport: () -> Unit = {},
     onOpenSpotifyLogin: () -> Unit = {},
     onOpenSpotifyTokenImport: () -> Unit = {},
+    onOpenSoundCloudLogin: () -> Unit = {},
+    onOpenSoundCloud: () -> Unit = {},
     onOpenJam: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: LastWaveJamViewModel = hiltViewModel(),
@@ -457,6 +468,7 @@ fun SettingsScreen(
     val downloadCount by viewModel.downloadCount.collectAsStateWithLifecycle()
     val downloadTotalBytes by viewModel.downloadTotalBytes.collectAsStateWithLifecycle()
     val ytConnection by viewModel.ytConnection.collectAsStateWithLifecycle()
+    val soundCloudConnection by viewModel.soundCloudConnection.collectAsStateWithLifecycle()
     val ytSyncEnabled by viewModel.ytSyncEnabled.collectAsStateWithLifecycle()
     val ytHistorySyncEnabled by viewModel.ytHistorySyncEnabled.collectAsStateWithLifecycle()
     val ytSyncState by viewModel.ytSyncState.collectAsStateWithLifecycle()
@@ -889,12 +901,14 @@ fun SettingsScreen(
                                 containerColor = when (connector) {
                                     SettingsTab.YOUTUBE -> MaterialTheme.colorScheme.secondaryContainer
                                     SettingsTab.SPOTIFY -> MaterialTheme.colorScheme.primaryContainer
-                                    else -> MaterialTheme.colorScheme.tertiaryContainer
+                                    SettingsTab.SOUNDCLOUD -> MaterialTheme.colorScheme.tertiaryContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
                                 },
                                 contentColor = when (connector) {
                                     SettingsTab.YOUTUBE -> MaterialTheme.colorScheme.onSecondaryContainer
                                     SettingsTab.SPOTIFY -> MaterialTheme.colorScheme.onPrimaryContainer
-                                    else -> MaterialTheme.colorScheme.onTertiaryContainer
+                                    SettingsTab.SOUNDCLOUD -> MaterialTheme.colorScheme.onTertiaryContainer
+                                    else -> MaterialTheme.colorScheme.onSurface
                                 },
                                 onClick = { activeTab = connector },
                                 modifier = Modifier.heightIn(min = connectorBlockMinHeight),
@@ -1450,7 +1464,7 @@ fun SettingsScreen(
                                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         title = "Accent color",
-                                        subtitle = "${theme?.accentColorHex ?: "#006B58"} · presets and custom colors",
+                                        subtitle = "${theme?.accentColorHex ?: "#8E2F45"} · presets and custom colors",
                                         onClick = { activeTab = SettingsTab.ACCENT },
                                         position = position,
                                         isHighlighted = highlightedSettingId == "appearance.accent_preset",
@@ -1525,7 +1539,7 @@ fun SettingsScreen(
                         item {
                             AccentSettingsPage(
                                 currentMode = theme?.mode ?: AccentMode.DYNAMIC,
-                                currentHex = theme?.accentColorHex ?: "#006B58",
+                                currentHex = theme?.accentColorHex ?: "#8E2F45",
                                 savedPresets = savedAccentPresets,
                                 onApply = viewModel::setManualAccent,
                                 onPickMonochrome = { viewModel.setAccentMode(AccentMode.MONOCHROME) },
@@ -2174,6 +2188,56 @@ fun SettingsScreen(
                                         position = position,
                                         isHighlighted = (highlightedSettingId == "spotify.token"),
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsTab.SOUNDCLOUD -> {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel("SoundCloud")
+                                SettingsGroup(rowCount = if (soundCloudConnection.isConnected) 3 else 2) { index, position ->
+                                    when (index) {
+                                        0 -> SettingsActionCard(
+                                            icon = Icons.Rounded.Cloud,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            title = if (soundCloudConnection.isConnected) {
+                                                soundCloudConnection.username
+                                            } else {
+                                                "Connect SoundCloud Account"
+                                            },
+                                            subtitle = if (soundCloudConnection.isConnected) {
+                                                "Connected • Tap to manage session"
+                                            } else {
+                                                "Sign in to access your SoundCloud Stream, Likes, and Playlists"
+                                            },
+                                            onClick = onOpenSoundCloudLogin,
+                                            position = position,
+                                            isHighlighted = (highlightedSettingId == "soundcloud.account"),
+                                        )
+                                        1 -> SettingsActionCard(
+                                            icon = Icons.Rounded.LibraryMusic,
+                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            title = "Open SoundCloud Hub",
+                                            subtitle = "Browse your SoundCloud Stream, Liked tracks, and Playlists",
+                                            onClick = onOpenSoundCloud,
+                                            position = position,
+                                            isHighlighted = (highlightedSettingId == "soundcloud.hub"),
+                                        )
+                                        2 -> SettingsActionCard(
+                                            icon = Icons.Rounded.Logout,
+                                            iconContainer = MaterialTheme.colorScheme.errorContainer,
+                                            iconTint = MaterialTheme.colorScheme.onErrorContainer,
+                                            title = "Disconnect SoundCloud",
+                                            subtitle = "Sign out and clear stored SoundCloud session",
+                                            onClick = viewModel::disconnectSoundCloud,
+                                            position = position,
+                                            isHighlighted = false,
+                                        )
+                                    }
                                 }
                             }
                         }

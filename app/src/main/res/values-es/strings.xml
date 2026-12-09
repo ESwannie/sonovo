@@ -395,7 +395,6 @@
     <string name="settings_section_app_icon">Icono de la app</string>
     <string name="settings_app_icon_sub">Elige el logotipo de la pantalla de inicio y de la app</string>
     <string name="settings_lastwave_theme">Tema distintivo de Sonovo</string>
-    <string name="settings_lastwave_theme_sub">Paleta a medida del logotipo • Lima eléctrica y verde azulado obsidiana</string>
     <string name="settings_md3_nav_bar">Material 3 Barra de navegación</string>
     <string name="settings_md3_nav_bar_sub">Utilice la navegación inferior clásica de ancho completo en lugar del muelle flotante</string>
     <string name="settings_hide_nav_tabs">Ocultar pestañas de navegación</string>

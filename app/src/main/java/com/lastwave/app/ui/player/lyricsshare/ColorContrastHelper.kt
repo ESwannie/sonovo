@@ -36,7 +36,7 @@ data class DerivedCardColors(
 object ColorContrastHelper {
 
     const val SWATCH_COVER_ART: Int = 0x00C0BEA7 // Sentinel ARGB for Cover Art background swatch
-    const val BRAND_LIME: Int = 0xFFE8A36B.toInt()
+    const val BRAND_LIME: Int = 0xFF8E2F45.toInt()
     const val DEFAULT_DARK: Int = 0xFF12161A.toInt()
     const val PURE_WHITE: Int = 0xFFFFFFFF.toInt()
     const val PURE_BLACK: Int = 0xFF333333.toInt()
@@ -181,7 +181,7 @@ object ColorContrastHelper {
     fun getSelectScreenGradientColors(primaryColor: Int): Pair<Int, Int> {
         val hsv = FloatArray(3)
         AndroidColor.colorToHSV(primaryColor, hsv)
-        val hue = if (hsv[1] < 0.12f) 75f else hsv[0] // fallback to brand lime hue if input is grey
+        val hue = if (hsv[1] < 0.12f) 346f else hsv[0] // fallback to brand wine hue if input is grey
         val sat = (hsv[1] * 1.35f).coerceIn(0.70f, 1.0f)
         val topVal = 0.35f
         val bottomVal = 0.50f
@@ -196,7 +196,7 @@ object ColorContrastHelper {
     fun getSelectedPillTextColor(primaryColor: Int): Int {
         val hsv = FloatArray(3)
         AndroidColor.colorToHSV(primaryColor, hsv)
-        val hue = if (hsv[1] < 0.12f) 75f else hsv[0]
+        val hue = if (hsv[1] < 0.12f) 346f else hsv[0]
         val sat = 0.95f
         val value = 0.22f
         return AndroidColor.HSVToColor(0xFF, floatArrayOf(hue, sat, value))

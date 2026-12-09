@@ -25,7 +25,7 @@ data class WaveWidgetColors(
                 }.getOrNull()
                 if (accent != null && background != null) return derive(accent, dark, background)
             }
-            return derive(if (dark) 0xFFE8A36B.toInt() else 0xFF9A5A26.toInt(), dark)
+            return derive(if (dark) 0xFFDA728A.toInt() else 0xFF8E2F45.toInt(), dark)
         }
 
         fun derive(swatch: Int, dark: Boolean, preferredBackground: Int? = null): WaveWidgetColors {

@@ -99,7 +99,7 @@
     <string name="settings_downloads_empty">No offline songs downloaded</string>
 
     <string name="settings_connectors">Connectors</string>
-    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify, SoundCloud &amp; Scrobblers</string>
     <string name="settings_modules_title">Provider Modules</string>
     <string name="settings_modules_sub">Extra sources queried alongside the addon</string>
     <string name="settings_modules_query_title">Query modules during playback</string>
@@ -126,7 +126,7 @@
     <string name="app_icon_black">Obsidian</string>
     <string name="app_icon_black_sub">Cream clef on black</string>
     <string name="settings_lastwave_theme">Sonovo Signature Theme</string>
-    <string name="settings_lastwave_theme_sub">Warm amber on near-black</string>
+    <string name="settings_lastwave_theme_sub">Wine on near-black</string>
     <string name="settings_amoled">AMOLED Mode</string>
     <string name="settings_amoled_sub">Pure black background (Dark mode only)</string>
     <string name="settings_legacy_colors">Use legacy colours</string>
@@ -732,12 +732,12 @@
     <string name="menu_resolving_genre">Resolving genre…</string>
     <string name="menu_genre_value">Genre: %1$s</string>
     <string name="menu_genre_unknown">Unknown</string>
-    <string name="menu_start_mix">Start Mix with this Song</string>
+    <string name="menu_start_mix">Start Radio with this Song</string>
     <string name="menu_quick_play">Play</string>
     <string name="menu_quick_play_next">Play next</string>
     <string name="menu_quick_add_playlist">Add to playlist</string>
     <string name="menu_quick_jam">Jam</string>
-    <string name="menu_start_mix_short">Start a mix</string>
+    <string name="menu_start_mix_short">Start Radio</string>
     <string name="menu_audio_details">Audio details</string>
     <string name="menu_cast_short">Cast</string>
     <string name="settings_jam_title">Sonovo Jam</string>
@@ -963,6 +963,8 @@
     <string name="search_hint_yt">Search YouTube Music…</string>
     <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Tracks</string>
+    <string name="search_tab_soundcloud">SoundCloud</string>
+    <string name="search_hint_soundcloud">Search SoundCloud tracks…</string>
     <string name="search_tab_local">Local</string>
     <string name="search_tab_podcasts">Podcasts</string>
     <string name="search_tab_artists">Artists</string>
@@ -1186,6 +1188,8 @@
     <string name="set_cat_yt_sub">Account connection, 24/7 Library sync, Channels, History</string>
     <string name="set_cat_spotify">Spotify</string>
     <string name="set_cat_spotify_sub">Account connection, Canvas, Playlist imports &amp; Liked Songs sync</string>
+    <string name="set_cat_soundcloud">SoundCloud</string>
+    <string name="set_cat_soundcloud_sub">Account connection, Stream feed, Likes &amp; Playlists</string>
     <string name="set_cat_scrobblers">Scrobblers</string>
     <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
     <string name="set_scrobbler_lb_desc">Scrobble with your user token. A server address is optional for compatible services such as Maloja or Koito.</string>
@@ -1307,7 +1311,7 @@
     <string name="fr_badge_plays">%1$d plays</string>
     <string name="fr_badge_lfm">Last.fm Friend</string>
     <string name="fr_listen_along">Listen Along</string>
-    <string name="fr_start_mix">Start Mix</string>
+    <string name="fr_start_mix">Start Radio</string>
     <string name="fr_time_now">Just now</string>
     <string name="fr_time_min">%1$dm ago</string>
     <string name="fr_time_hour">%1$dh ago</string>

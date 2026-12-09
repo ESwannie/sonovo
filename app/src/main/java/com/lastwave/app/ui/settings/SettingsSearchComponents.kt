@@ -290,7 +290,7 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
             else -> 0
         }
         SettingsTab.YOUTUBE -> if (entry.section == "Liked Songs") 1 else 0
-        SettingsTab.SPOTIFY -> 0
+        SettingsTab.SPOTIFY, SettingsTab.SOUNDCLOUD -> 0
         SettingsTab.LIBRARY -> when (entry.section) {
             "Content" -> 1
             "Imports", "Imports & Addons", "Modules & Addons" -> 2

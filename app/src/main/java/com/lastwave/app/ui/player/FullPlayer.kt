@@ -1318,38 +1318,40 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
-                                // Cast is one tap from the player; the song menu moved to the bottom row.
-                                val castAvailable = remember(player) { player.initializeCast() }
-                                var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
-                                val castContext = androidx.compose.ui.platform.LocalContext.current
-                                LiquidGlassSurface(
-                                    onClick = hapticClick {
-                                        if (castAvailable) routeButton?.performClick()
-                                        else android.widget.Toast.makeText(castContext, castContext.getString(com.lastwave.app.R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
-                                    },
-                                    shape = CircleShape,
-                                    color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                    contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
-                                    glassModifier = Modifier.liquidGlassChrome(
-                                        CircleShape,
-                                        LocalLiquidGlass.current,
-                                        LiquidGlassPreset.FloatingControls,
-                                    ),
-                                    modifier = Modifier.size(44.dp),
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.Cast, "Cast to a TV or speaker", modifier = Modifier.size(22.dp))
-                                        if (castAvailable) {
-                                            // Invisible system button: owns the device picker the icon opens.
-                                            androidx.compose.ui.viewinterop.AndroidView(
-                                                modifier = Modifier.size(1.dp).graphicsLayer { alpha = 0f },
-                                                factory = { viewContext ->
-                                                    androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
-                                                        com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
-                                                        routeButton = this
-                                                    }
-                                                },
-                                            )
+                                if (currentTab != FullPlayerTab.QUEUE) {
+                                    // Cast is one tap from the player; hidden on Queue so Lock sits alone in the top-right.
+                                    val castAvailable = remember(player) { player.initializeCast() }
+                                    var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
+                                    val castContext = androidx.compose.ui.platform.LocalContext.current
+                                    LiquidGlassSurface(
+                                        onClick = hapticClick {
+                                            if (castAvailable) routeButton?.performClick()
+                                            else android.widget.Toast.makeText(castContext, castContext.getString(com.lastwave.app.R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
+                                        },
+                                        shape = CircleShape,
+                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
+                                        glassModifier = Modifier.liquidGlassChrome(
+                                            CircleShape,
+                                            LocalLiquidGlass.current,
+                                            LiquidGlassPreset.FloatingControls,
+                                        ),
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Rounded.Cast, "Cast to a TV or speaker", modifier = Modifier.size(22.dp))
+                                            if (castAvailable) {
+                                                // Invisible system button: owns the device picker the icon opens.
+                                                androidx.compose.ui.viewinterop.AndroidView(
+                                                    modifier = Modifier.size(1.dp).graphicsLayer { alpha = 0f },
+                                                    factory = { viewContext ->
+                                                        androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
+                                                            com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
+                                                            routeButton = this
+                                                        }
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
                                 }

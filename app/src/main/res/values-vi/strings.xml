@@ -108,7 +108,6 @@
     <string name="settings_section_app_icon">Biểu tượng ứng dụng</string>
     <string name="settings_app_icon_sub">Chọn logo trên màn hình chính &amp; trong ứng dụng</string>
     <string name="settings_lastwave_theme">Chủ đề đặc trưng Sonovo</string>
-    <string name="settings_lastwave_theme_sub">Bảng màu logo riêng • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">Chế độ AMOLED</string>
     <string name="settings_amoled_sub">Nền đen tuyền (chỉ ở chế độ tối)</string>
     <string name="settings_dynamic_color">Màu động</string>

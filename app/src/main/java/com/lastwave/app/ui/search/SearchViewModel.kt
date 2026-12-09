@@ -174,6 +174,17 @@ class SearchViewModel @Inject constructor(
                 // Start immediately. Similar song radio queue loads and extends infinitely.
                 musicPlayer.play(selected, sourceLabel = "Search", startRadio = true)
             }
+            SearchTab.SOUNDCLOUD -> {
+                val results = _uiState.value.results
+                val targetIdx = results.indexOfFirst { it.videoId == item.videoId && it.name == item.name }.coerceAtLeast(0)
+                val queue = if (results.isNotEmpty()) results else listOf(item)
+                musicPlayer.playQueue(
+                    tracks = queue.map { it.toPlayableTrack() },
+                    startIndex = targetIdx,
+                    sourceLabel = "SoundCloud",
+                    enableRadioContinuation = false,
+                )
+            }
             SearchTab.LOCAL -> {
                 val id = item.entityId
                 if (id != null && id.startsWith("offline_playlist:")) {
@@ -291,6 +302,7 @@ internal fun SearchResultItem.toPlayableTrack(podcast: Boolean = false): Playabl
         album = if (podcast) null else subtitle,
         artworkUrl = artworkUrl,
         videoId = videoId,
+        internalTrackId = videoId,
         playbackUrl = if (isLocal) url else null,
         playbackMimeType = if (isLocal) LocalAudioFormats.mimeFor(url) else null,
         durationMs = durationMs,

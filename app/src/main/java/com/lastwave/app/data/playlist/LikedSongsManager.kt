@@ -6,6 +6,7 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.StoredTrack
 import com.lastwave.app.data.generate.distinctSongs
 import com.lastwave.app.data.generate.isLocalFile
+import com.lastwave.app.data.generate.soundCloudTrackIdOrNull
 import com.lastwave.app.data.generate.sameSongAs
 import com.lastwave.app.data.generate.toGenerated
 import com.lastwave.app.data.generate.toStored
@@ -42,7 +43,11 @@ internal fun GeneratedTrack.likedMarkers(): List<String> =
         val normalizedUrl = url.trim().removePrefix("file://")
         listOfNotNull(normalizedUrl.takeIf { it.isNotBlank() }?.let { "local:$it" })
     } else {
-        listOfNotNull(key, youtubeVideoIdOrNull()?.let { "vid:$it" })
+        listOfNotNull(
+            key,
+            youtubeVideoIdOrNull()?.let { "vid:$it" },
+            soundCloudTrackIdOrNull()?.let { "sc:$it" },
+        )
     }
 
 /** Whether this track is liked according to a heart-state set. */

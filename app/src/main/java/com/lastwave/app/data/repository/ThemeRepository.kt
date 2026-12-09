@@ -63,7 +63,7 @@ data class ThemeUiState(
      *  (wallpaper) only takes over when no now-playing color is active:
      *  now-playing wins, wallpaper-dynamic is next, manual/mono last. */
     val isNowPlayingThemed: Boolean = false,
-    /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
+    /** Dedicated Sonovo Signature Theme matching the wine logo (#8E2F45). */
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
@@ -296,7 +296,7 @@ class ThemeRepository @Inject constructor(
             colorScheme = darkScheme,
             amoled = isAmoled,
             mode = prefs.accentMode,
-            accentColorHex = if (isLastWave) "#E8A36B" else prefs.accentColor,
+            accentColorHex = if (isLastWave) "#8E2F45" else prefs.accentColor,
             appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
@@ -312,17 +312,17 @@ class ThemeRepository @Inject constructor(
         applicationScope,
         SharingStarted.Eagerly,
         ThemeUiState(
-            darkColorScheme = Md3SchemeBuilder.buildDarkScheme("#E8A36B", false, false, useLegacyColors = true),
-            lightColorScheme = Md3SchemeBuilder.buildLightScheme("#E8A36B", false),
+            darkColorScheme = Md3SchemeBuilder.buildSonovoDarkScheme(false),
+            lightColorScheme = Md3SchemeBuilder.buildSonovoLightScheme(false),
             themeMode = ThemeMode.SYSTEM,
-            colorScheme = Md3SchemeBuilder.buildDarkScheme("#E8A36B", false, false, useLegacyColors = true),
+            colorScheme = Md3SchemeBuilder.buildSonovoDarkScheme(false),
             amoled = false,
             mode = AccentMode.DYNAMIC,
-            accentColorHex = "#E8A36B",
+            accentColorHex = "#8E2F45",
             liquidGlass = false,
             md3NavBar = false,
             hideNavTabs = false,
-            isLastWaveTheme = false,
+            isLastWaveTheme = true,
             useLegacyColors = true,
             appIcon = AppIcon.DEFAULT,
         ),

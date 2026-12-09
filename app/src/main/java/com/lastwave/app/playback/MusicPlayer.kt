@@ -199,6 +199,7 @@ class MusicPlayer @Inject constructor(
     private val ytMusicAuthManager: YtMusicAuthManager,
     private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,
+    internal val soundCloudApi: com.lastwave.app.data.soundcloud.SoundCloudApi,
 ) {
 
     private var localListenTrack: String? = null
@@ -6585,6 +6586,9 @@ class MusicPlayer @Inject constructor(
         miscSnapshot: MiscSettings,
         requestedQuality: Int,
     ): ResolvedStream = coroutineScope {
+        track.soundCloudTrackIdOrNull()?.let { scId ->
+            return@coroutineScope resolveSoundCloudTrackAudioStream(track, scId)
+        }
         if (allowLocalDownloads) {
             resolveLocalDownloadedAudioStream(track, deepScan = false)?.let { return@coroutineScope it }
         }
@@ -7136,12 +7140,33 @@ class MusicPlayer @Inject constructor(
         )
     }
 
+    internal suspend fun resolveSoundCloudTrackAudioStream(
+        track: PlayableTrack,
+        trackId: Long,
+    ): ResolvedStream {
+        val resolved = soundCloudApi.resolveStream(trackId)
+        return ResolvedStream(
+            url = resolved.url,
+            mimeType = resolved.mimeType,
+            bitrateKbps = resolved.bitrateKbps,
+            audioCodec = resolved.audioCodec,
+            cacheKey = "sc:$trackId",
+            durationMs = track.durationMs,
+            expiresAtEpochMs = System.currentTimeMillis() + 20 * 60 * 1000L,
+        )
+    }
+
     internal suspend fun resolveYoutubeTrackAudioStream(
         track: PlayableTrack,
         videoId: String?,
         claimPlayback: Boolean = true,
         requestedQuality: Int = selectedStreamingQuality(latestPlaybackSettings),
     ): ResolvedStream {
+        val scId = track.soundCloudTrackIdOrNull()
+            ?: com.lastwave.app.data.generate.parseSoundCloudTrackId(videoId)
+        if (scId != null) {
+            return resolveSoundCloudTrackAudioStream(track, scId)
+        }
         vpnYoutubeLoginRequiredExceptionOrNull()?.let { throw it }
         val directId = videoId?.takeIf { it.isNotBlank() } ?: track.videoId?.takeIf { it.isNotBlank() }
         if (directId != null) {
@@ -9626,6 +9651,20 @@ fun GeneratedTrack.toPlayableTrack(): PlayableTrack {
             artworkUrl = artworkUrl,
             playbackUrl = url,
             playbackMimeType = com.lastwave.app.data.generate.LocalAudioFormats.mimeFor(url),
+            durationMs = durationMs,
+            trackNumber = trackNumber,
+        )
+    }
+    val scId = com.lastwave.app.data.generate.parseSoundCloudTrackId(url)
+    if (scId != null) {
+        val scKey = "${com.lastwave.app.data.soundcloud.SOUNDCLOUD_ID_PREFIX}$scId"
+        return PlayableTrack(
+            title = name,
+            artist = artist,
+            album = album ?: "SoundCloud",
+            artworkUrl = artworkUrl,
+            videoId = scKey,
+            internalTrackId = scKey,
             durationMs = durationMs,
             trackNumber = trackNumber,
         )

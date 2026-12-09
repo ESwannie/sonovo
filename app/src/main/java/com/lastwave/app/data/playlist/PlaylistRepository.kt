@@ -6,6 +6,7 @@ import com.lastwave.app.data.local.db.SavedPlaylistDao
 import com.lastwave.app.data.local.db.SavedPlaylistEntity
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.isLocalFile
+import com.lastwave.app.data.generate.isSoundCloudTrack
 import com.lastwave.app.data.generate.StoredTrack
 import com.lastwave.app.data.generate.pinnedWithVideoIdsPreserving
 import com.lastwave.app.data.generate.sameSongAs
@@ -154,7 +155,7 @@ class PlaylistRepository @Inject constructor(
     private val videoIdBackfillOnce = AtomicBoolean(false)
 
     private fun GeneratedTrack.needsVideoIdBackfill(): Boolean =
-        !isLocalFile() && youtubeVideoIdOrNull() == null && name.isNotBlank()
+        !isLocalFile() && !isSoundCloudTrack() && youtubeVideoIdOrNull() == null && name.isNotBlank()
 
     /** One-shot per process: pins ids for rows saved before list-time pinning
      *  existed, then persists them so the work never repeats. Fire-and-forget
@@ -395,7 +396,7 @@ class PlaylistRepository @Inject constructor(
             if (playlist.mode != "custom" && playlist.mode != LIKED_SONGS_MODE) return@withLock playlist
             if ((playlist.mode == LIKED_SONGS_MODE || !allowDuplicate) && playlist.tracks.any { it.sameSongAs(track) }) return@withLock playlist
             // An imported file is playable by definition (it is on disk). If unpinned, try to resolve YouTube ID, but always keep the track.
-            val trackToAdd = if (!track.isLocalFile() && track.youtubeVideoIdOrNull() == null) {
+            val trackToAdd = if (!track.isLocalFile() && !track.isSoundCloudTrack() && track.youtubeVideoIdOrNull() == null) {
                 runCatching {
                     innerTube.findBestMatchOrNull(track.name, track.artist, prefetchStreams = false)?.let { match ->
                         track.copy(
@@ -580,7 +581,7 @@ class PlaylistRepository @Inject constructor(
                 val domain = runCatching { entity.toDomain() }.getOrNull() ?: continue
                 val pinned = domain.tracks.map { track ->
                     val existingId = track.youtubeVideoIdOrNull()
-                    val eligible = !track.isLocalFile() && track.sameSongAs(song) &&
+                    val eligible = !track.isLocalFile() && !track.isSoundCloudTrack() && track.sameSongAs(song) &&
                         (existingId == null || (replaceVideoId != null && existingId == replaceVideoId))
                     if (eligible) {
                         track.copy(url = "https://music.youtube.com/watch?v=$videoId")

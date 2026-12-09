@@ -286,29 +286,29 @@ object Md3SchemeBuilder {
     fun buildMonochromeLightScheme(liquidGlass: Boolean = false): ColorScheme =
         buildLightScheme("#777777", liquidGlass)
 
-    /** Sonovo signature dark scheme: warm near-black, cream text, amber accent (from the mockups). */
+    /** Sonovo signature dark scheme: warm near-black, cream text, wine accent matching the logo (#8E2F45). */
     fun buildSonovoDarkScheme(
         amoled: Boolean,
         @Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false,
         @Suppress("UNUSED_PARAMETER") useLegacyColors: Boolean = false,
     ): ColorScheme {
-        val amber = Color(0xFFE8A36B)
+        val wine = Color(0xFFDA728A)
         val cream = Color(0xFFF2EFEA)
         val ink = Color(0xFF0D0D0F)
         val scheme = darkColorScheme(
-            primary = amber,
-            onPrimary = Color(0xFF2A1608),
-            primaryContainer = Color(0xFF4A301E),
-            onPrimaryContainer = Color(0xFFF3C7A0),
-            inversePrimary = Color(0xFF9A5A26),
-            secondary = Color(0xFFCDB9A6),
-            onSecondary = Color(0xFF2A2018),
-            secondaryContainer = Color(0xFF3A2E25),
-            onSecondaryContainer = Color(0xFFEADBCB),
-            tertiary = Color(0xFF7CC6C0),
-            onTertiary = Color(0xFF0D2624),
-            tertiaryContainer = Color(0xFF1E3B38),
-            onTertiaryContainer = Color(0xFFB4ECE6),
+            primary = wine,
+            onPrimary = Color(0xFF2B0812),
+            primaryContainer = Color(0xFF5E1F2F),
+            onPrimaryContainer = Color(0xFFFAD4DC),
+            inversePrimary = Color(0xFF8E2F45),
+            secondary = Color(0xFFD6B5BC),
+            onSecondary = Color(0xFF301A20),
+            secondaryContainer = Color(0xFF3B272C),
+            onSecondaryContainer = Color(0xFFEED6DB),
+            tertiary = Color(0xFFDFBA98),
+            onTertiary = Color(0xFF2E1B0B),
+            tertiaryContainer = Color(0xFF422D1C),
+            onTertiaryContainer = Color(0xFFF5DFCA),
             error = Color(0xFFFFB4AB),
             onError = Color(0xFF690005),
             errorContainer = Color(0xFF93000A),
@@ -326,7 +326,7 @@ object Md3SchemeBuilder {
             surfaceContainerHighest = Color(0xFF26262A),
             surfaceVariant = Color(0xFF1E1E21),
             onSurfaceVariant = Color(0xFF9B968F),
-            surfaceTint = amber,
+            surfaceTint = wine,
             outline = Color(0xFF6F6A64),
             outlineVariant = Color(0xFF2C2B2E),
             inverseSurface = cream,
@@ -336,24 +336,25 @@ object Md3SchemeBuilder {
         return if (amoled) applyAmoledTheme(scheme) else scheme
     }
 
-    /** Sonovo signature light scheme: warm paper, deep ink text, darker amber for contrast. */
+    /** Sonovo signature light scheme: warm paper, deep ink text, logo wine (#8E2F45) primary. */
     fun buildSonovoLightScheme(@Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false): ColorScheme {
+        val wine = Color(0xFF8E2F45)
         val paper = Color(0xFFF6F3EE)
         val ink = Color(0xFF17140F)
         return lightColorScheme(
-            primary = Color(0xFF9A5A26),
+            primary = wine,
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFFFDCC0),
-            onPrimaryContainer = Color(0xFF351800),
-            inversePrimary = Color(0xFFE8A36B),
-            secondary = Color(0xFF6E5B4B),
+            primaryContainer = Color(0xFFFBD6DE),
+            onPrimaryContainer = Color(0xFF3A0917),
+            inversePrimary = Color(0xFFDA728A),
+            secondary = Color(0xFF6D4F56),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFFF2E1D1),
-            onSecondaryContainer = Color(0xFF27190E),
-            tertiary = Color(0xFF2F6E68),
+            secondaryContainer = Color(0xFFF1DDE1),
+            onSecondaryContainer = Color(0xFF29151A),
+            tertiary = Color(0xFF7D5836),
             onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFBEEDE7),
-            onTertiaryContainer = Color(0xFF00201E),
+            tertiaryContainer = Color(0xFFF6DEC8),
+            onTertiaryContainer = Color(0xFF2C1704),
             error = Color(0xFFBA1A1A),
             onError = Color.White,
             errorContainer = Color(0xFFFFDAD6),
@@ -371,7 +372,7 @@ object Md3SchemeBuilder {
             surfaceContainerHighest = Color(0xFFDFD7CC),
             surfaceVariant = Color(0xFFEBE5DC),
             onSurfaceVariant = Color(0xFF6B645B),
-            surfaceTint = Color(0xFF9A5A26),
+            surfaceTint = wine,
             outline = Color(0xFF8E857B),
             outlineVariant = Color(0xFFD5CCC1),
             inverseSurface = Color(0xFF2E2A25),

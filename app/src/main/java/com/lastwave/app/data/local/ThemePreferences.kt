@@ -41,8 +41,8 @@ enum class ThemeMode(val storageValue: String) {
 
 data class ThemePrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: String = "#E8A36B",
-    val accentLight: String = "#5ADBBC",
+    val accentColor: String = "#8E2F45",
+    val accentLight: String = "#8E2F45",
     val accentMode: AccentMode = AccentMode.DYNAMIC,
     val amoled: Boolean = false,
     /** Optional translucent glass chrome. Off by default for clean Material You Expressive surfaces. */
@@ -53,7 +53,7 @@ data class ThemePrefs(
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
     val uiHaptics: Boolean = true,
-    /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
+    /** Dedicated Sonovo Signature Theme matching the wine logo (#8E2F45). */
     val lastWaveTheme: Boolean = true,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
@@ -85,8 +85,8 @@ class ThemePreferences @Inject constructor(
         .map { p ->
             ThemePrefs(
                 themeMode = ThemeMode.fromStorage(p.readSafely(Keys.THEME_MODE)),
-                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#E8A36B",
-                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#5ADBBC",
+                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#8E2F45",
+                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#8E2F45",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
                 liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: false,
@@ -180,8 +180,8 @@ class ThemePreferences @Inject constructor(
         dataStore.edit {
             it[Keys.LASTWAVE_THEME] = enabled
             if (enabled) {
-                it[Keys.ACCENT_COLOR] = "#E8A36B"
-                it[Keys.ACCENT_LIGHT] = "#E8A36B"
+                it[Keys.ACCENT_COLOR] = "#8E2F45"
+                it[Keys.ACCENT_LIGHT] = "#8E2F45"
                 it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
             }
         }

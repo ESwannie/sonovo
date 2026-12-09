@@ -134,6 +134,7 @@ class SettingsViewModel @Inject constructor(
     val appUpdateManager: com.lastwave.app.data.update.AppUpdateManager,
     private val phoneWearableBridge: dagger.Lazy<com.lastwave.app.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
+    private val soundCloudAuthManager: com.lastwave.app.data.soundcloud.SoundCloudAuthManager,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
@@ -176,6 +177,16 @@ class SettingsViewModel @Inject constructor(
     val spotifyConnected: StateFlow<Boolean> = spotifyPreferences.isConnected
         .withSettingsFallback("Spotify connection", false)
         .stateIn(viewModelScope, SettingsSharing, false)
+
+    val soundCloudConnection: StateFlow<com.lastwave.app.data.soundcloud.SoundCloudConnection> =
+        soundCloudAuthManager.connection
+
+    fun disconnectSoundCloud() {
+        viewModelScope.launch {
+            soundCloudAuthManager.signOut()
+            showToast("SoundCloud disconnected")
+        }
+    }
 
     val spotifyCanvasEnabled: StateFlow<Boolean> = spotifyPreferences.canvasEnabled
         .withSettingsFallback("Spotify canvas preference", true)

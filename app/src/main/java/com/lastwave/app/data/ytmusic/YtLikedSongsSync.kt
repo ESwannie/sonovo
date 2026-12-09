@@ -8,6 +8,7 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.StoredTrack
 import com.lastwave.app.data.generate.distinctSongs
 import com.lastwave.app.data.generate.isLocalFile
+import com.lastwave.app.data.generate.isSoundCloudTrack
 import com.lastwave.app.data.generate.toGenerated
 import com.lastwave.app.data.generate.toStored
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
@@ -59,7 +60,7 @@ internal data class LikeSyncJournal(
     private fun withIntents(intents: List<Pair<GeneratedTrack, Boolean>>, account: String): LikeSyncJournal {
         val existing = pending.filter { it.account == account }
             .flatMap { change -> change.track.toGenerated().likedMarkers().map { it to change } }.toMap()
-        val changes = intents.filterNot { it.first.isLocalFile() }.mapIndexed { index, (track, liked) ->
+        val changes = intents.filterNot { it.first.isLocalFile() || it.first.isSoundCloudTrack() }.mapIndexed { index, (track, liked) ->
             val previous = track.likedMarkers().firstNotNullOfOrNull(existing::get)?.track?.toGenerated()
             val resolved = if (track.youtubeVideoIdOrNull() == null && previous?.youtubeVideoIdOrNull() != null) {
                 track.copy(url = previous.url)

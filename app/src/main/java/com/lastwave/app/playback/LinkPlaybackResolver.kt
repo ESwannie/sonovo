@@ -4,9 +4,12 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import com.lastwave.app.data.generate.isLocalAudioPath
+import com.lastwave.app.data.generate.isSoundCloudUrl
 import com.lastwave.app.data.localmusic.LocalMusicLibrary
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.soundcloud.SoundCloudApi
+import com.lastwave.app.data.soundcloud.SoundCloudResolvedEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +31,7 @@ class LinkPlaybackResolver @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
     private val http: OkHttpClient,
     private val localMusicLibrary: LocalMusicLibrary,
+    private val soundCloudApi: SoundCloudApi,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true }
@@ -74,7 +78,10 @@ class LinkPlaybackResolver @Inject constructor(
                 // 2. Spotify URLs
                 isSpotifyUrl(clean) -> resolveSpotify(clean)
 
-                // 3. Plain search query shared to app
+                // 3. SoundCloud URLs
+                isSoundCloudUrl(clean) -> resolveSoundCloud(clean)
+
+                // 4. Plain search query shared to app
                 clean.isNotBlank() -> resolveGenericQuery(clean)
 
                 else -> Unit
@@ -105,6 +112,44 @@ class LinkPlaybackResolver @Inject constructor(
     private fun isSpotifyUrl(url: String): Boolean {
         val lower = url.lowercase()
         return lower.contains("spotify.com") || lower.contains("spotify.link")
+    }
+
+    private suspend fun resolveSoundCloud(url: String) {
+        when (val entity = soundCloudApi.resolveUrl(url)) {
+            is SoundCloudResolvedEntity.Track -> {
+                val playable = entity.track.toPlayableTrack()
+                withContext(Dispatchers.Main) {
+                    musicPlayer.play(playable, sourceLabel = "SoundCloud", startRadio = false)
+                }
+            }
+            is SoundCloudResolvedEntity.Playlist -> {
+                val tracks = entity.playlist.tracks.map { it.toPlayableTrack() }
+                if (tracks.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        musicPlayer.playQueue(
+                            tracks = tracks,
+                            startIndex = 0,
+                            sourceLabel = entity.playlist.title,
+                            enableRadioContinuation = false,
+                        )
+                    }
+                }
+            }
+            is SoundCloudResolvedEntity.User -> {
+                val tracks = entity.tracks.map { it.toPlayableTrack() }
+                if (tracks.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        musicPlayer.playQueue(
+                            tracks = tracks,
+                            startIndex = 0,
+                            sourceLabel = entity.username,
+                            enableRadioContinuation = false,
+                        )
+                    }
+                }
+            }
+            null -> Log.w(TAG, "SoundCloud URL could not be resolved: $url")
+        }
     }
 
     private suspend fun resolveYouTube(url: String) {

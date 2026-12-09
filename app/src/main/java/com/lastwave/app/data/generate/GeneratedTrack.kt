@@ -92,6 +92,9 @@ private fun Char.isRegexWhitespace(): Boolean =
  * plus a trimmed case-insensitive name+artist comparison.
  */
 fun GeneratedTrack.sameSongAs(other: GeneratedTrack): Boolean {
+    val mineSc = soundCloudTrackIdOrNull()
+    val theirsSc = other.soundCloudTrackIdOrNull()
+    if (mineSc != null && mineSc == theirsSc) return true
     val mine = youtubeVideoIdOrNull()
     val theirs = other.youtubeVideoIdOrNull()
     if (mine != null && mine == theirs) return true
@@ -114,9 +117,12 @@ fun List<GeneratedTrack>.distinctSongs(): List<GeneratedTrack> {
     if (size < 2) return this
     val out = ArrayList<GeneratedTrack>(size)
     val videoIds = HashSet<String>(size * 2)
+    val scIds = HashSet<Long>(size)
     val keys = HashSet<String>(size * 2)
     val namePairs = HashSet<Pair<String, String>>(size * 2)
     for (track in this) {
+        val scId = track.soundCloudTrackIdOrNull()
+        if (scId != null && scId in scIds) continue
         val videoId = track.youtubeVideoIdOrNull()
         if (videoId != null && videoId in videoIds) continue
         // sameSongAs never matches two blank-named tracks past the videoId test.
@@ -125,6 +131,7 @@ fun List<GeneratedTrack>.distinctSongs(): List<GeneratedTrack> {
         val key = track.key // read once: key normalizes both fields on every access
         if (named && (key in keys || namePair in namePairs)) continue
         out.add(track)
+        scId?.let(scIds::add)
         videoId?.let(videoIds::add)
         if (named) {
             keys.add(key)
@@ -162,8 +169,8 @@ suspend fun List<GeneratedTrack>.pinnedWithVideoIds(
     map { track ->
         async {
             if (track.youtubeVideoIdOrNull() != null) return@async track
-            // Imported files play from disk; never swap them for a YouTube match.
-            if (track.isLocalFile()) return@async track
+            // Imported files and SoundCloud tracks play from their native source; never swap for YouTube.
+            if (track.isLocalFile() || track.isSoundCloudTrack()) return@async track
             if (track.name.isBlank()) return@async null
             limiter.withPermit {
                 try {
@@ -199,8 +206,8 @@ suspend fun List<GeneratedTrack>.pinnedWithVideoIdsPreserving(
     map { track ->
         async {
             if (track.youtubeVideoIdOrNull() != null) return@async track
-            // Imported files play from disk; never swap them for a YouTube match.
-            if (track.isLocalFile()) return@async track
+            // Imported files and SoundCloud tracks play from their native source; never swap for YouTube.
+            if (track.isLocalFile() || track.isSoundCloudTrack()) return@async track
             if (track.name.isBlank()) return@async track
             limiter.withPermit {
                 try {
@@ -294,6 +301,32 @@ fun GeneratedTrack.isLocalFile(): Boolean = isLocalAudioPath(url)
 
 fun isLocalAudioPath(url: String?): Boolean =
     url != null && (url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://"))
+
+fun GeneratedTrack.soundCloudTrackIdOrNull(): Long? = parseSoundCloudTrackId(url)
+
+fun GeneratedTrack.isSoundCloudTrack(): Boolean = isSoundCloudUrl(url)
+
+fun parseSoundCloudTrackId(raw: String?): Long? {
+    val trimmed = raw?.trim().orEmpty()
+    if (!trimmed.startsWith(com.lastwave.app.data.soundcloud.SOUNDCLOUD_ID_PREFIX)) return null
+    return trimmed.removePrefix(com.lastwave.app.data.soundcloud.SOUNDCLOUD_ID_PREFIX)
+        .toLongOrNull()
+        ?.takeIf { it > 0L }
+}
+
+fun isSoundCloudUrl(url: String?): Boolean {
+    val clean = url?.trim().orEmpty()
+    if (clean.isEmpty()) return false
+    if (parseSoundCloudTrackId(clean) != null) return true
+    val lower = clean.lowercase()
+    return lower.startsWith("https://soundcloud.com/") ||
+        lower.startsWith("http://soundcloud.com/") ||
+        lower.startsWith("https://www.soundcloud.com/") ||
+        lower.startsWith("https://m.soundcloud.com/") ||
+        lower.startsWith("http://m.soundcloud.com/") ||
+        lower.startsWith("https://on.soundcloud.com/") ||
+        lower.startsWith("http://on.soundcloud.com/")
+}
 
 /**
  * Formats Media3 1.2.1 (+ bundled FFmpeg audio decoder, custom AIFF/AIFC PCM
