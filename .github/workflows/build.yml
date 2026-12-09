@@ -96,7 +96,13 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            ./gradlew :app:assembleRelease --stacktrace
+          else
+            echo "No SIGNING_KEY secret configured; building debug APK"
+            ./gradlew :app:assembleDebug --stacktrace
+          fi
 
       - name: Stage Final APK
         id: prep_apk
@@ -111,8 +117,10 @@ jobs:
           echo "Building APK for LastWave v$VERSION"
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
             cp app/build/outputs/apk/release/app-release-signed.apk final_apk/LastWave-v${VERSION}-release.apk
-          else
+          elif [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
             cp app/build/outputs/apk/release/app-release.apk final_apk/LastWave-v${VERSION}-release.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk final_apk/Sonovo-v${VERSION}-debug.apk
           fi
           ls -lh final_apk/
 
