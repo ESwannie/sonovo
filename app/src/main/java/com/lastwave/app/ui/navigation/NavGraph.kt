@@ -1,11 +1,5 @@
 package com.lastwave.app.ui.navigation
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -301,47 +295,15 @@ private fun KeptShell(
     }
 }
 
-// Keep the pre-095c7db4 page motion scoped to these screens.
-private val restoredMotionRoutes = setOf(
-    Screen.Settings.route, Screen.ListeningStats.route, Screen.Friends.route,
-    Screen.FriendProfile.route, Screen.Search.route, Screen.Storage.route,
-    Screen.Downloads.route, Screen.ProviderModules.route, Screen.HomeSections.route,
-    Screen.ExcludedSongs.route, Screen.YouTubeImport.route, Screen.YouTubeLogin.route,
-    Screen.SpotifyLogin.route, Screen.SpotifyTokenImport.route, Screen.ExternalPlaylistImport.route,
-    Screen.SoundCloud.route, Screen.SoundCloudLogin.route,
-)
-
 @Composable
 private fun RootNavHost(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = {
-            if (targetState.destination.route in restoredMotionRoutes) {
-                fadeIn(ExpressiveMotion.effectsDefault()) +
-                    scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.92f) +
-                    slideInHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
-            } else ExpressiveMotion.forwardEnter()
-        },
-        exitTransition = {
-            if (targetState.destination.route in restoredMotionRoutes) {
-                fadeOut(ExpressiveMotion.effectsDefault()) +
-                    scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.95f)
-            } else ExpressiveMotion.forwardExit()
-        },
-        popEnterTransition = {
-            if (initialState.destination.route in restoredMotionRoutes) {
-                fadeIn(ExpressiveMotion.effectsDefault()) +
-                    scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.95f)
-            } else ExpressiveMotion.backEnter()
-        },
-        popExitTransition = {
-            if (initialState.destination.route in restoredMotionRoutes) {
-                fadeOut(ExpressiveMotion.effectsFast()) +
-                    scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.92f) +
-                    slideOutHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
-            } else ExpressiveMotion.backExit()
-        },
+        enterTransition = { ExpressiveMotion.forwardEnter() },
+        exitTransition = { ExpressiveMotion.forwardExit() },
+        popEnterTransition = { ExpressiveMotion.backEnter() },
+        popExitTransition = { ExpressiveMotion.backExit() },
     ) {
 
         // Wait for stored account and addon settings to avoid flashing Login.
@@ -407,7 +369,9 @@ private fun RootNavHost(navController: NavHostController) {
         // nav controller, so they can pop back cleanly and (on log out /
         // clear session) return all the way to Login.
         // Drawn by LastWaveNavHost underneath, so it survives pushes.
-        composable(Screen.MainShell.route) {}
+        // Fills the screen: an empty (0x0) page made every push animate its size up from the
+        // top-left corner, clipped, because AnimatedContent animates size between pages.
+        composable(Screen.MainShell.route) { Box(Modifier.fillMaxSize()) }
 
         composable(Screen.Create.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {

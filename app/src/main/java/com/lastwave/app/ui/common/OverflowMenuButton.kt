@@ -1,7 +1,7 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,9 +12,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.R
 
 
 /**
@@ -23,14 +26,9 @@ import androidx.compose.ui.unit.dp
  * same composable instead of each screen styling its own IconButton, so
  * the container looks and behaves identically everywhere.
  *
- * Narrower than tall (26dp x 32dp, not a 32dp square) — the left/right
- * padding around the 18dp icon is what shrank, height and corner radius
- * are unchanged from the previous pass. The leading padding below is the
- * real fix for the collision reports: none of the 5 call sites had a
- * Spacer between the preceding chip/badge and this button (checked all of
- * them directly — Home's "x2/x3" badge Surface sat flush against the old
- * IconButton with zero gap), so the gap needs to live here, once, rather
- * than be added at each call site and risk drifting out of sync.
+ * The visible button is 26dp x 32dp, but it sits in a 48dp box so the touch
+ * target meets the minimum. The box's own margin also keeps the gap to the
+ * chip/badge before it, so call sites need no Spacer.
  */
 @Composable
 fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -39,6 +37,7 @@ fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         MaterialTheme.colorScheme.primaryContainer,
         0.55f,
     )
+    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(
@@ -49,11 +48,9 @@ fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             containerColor = darkThemeTone,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = modifier
-            .padding(start = 10.dp)
-            .width(26.dp)
-            .height(32.dp),
+        modifier = Modifier.width(26.dp).height(32.dp),
     ) {
-        Icon(Icons.Rounded.MoreVert, contentDescription = "More options", modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.common_more_options), modifier = Modifier.size(18.dp))
+    }
     }
 }

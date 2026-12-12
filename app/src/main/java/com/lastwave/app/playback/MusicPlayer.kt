@@ -936,7 +936,7 @@ class MusicPlayer @Inject constructor(
     }
 
     /** Headers for one media request, scoped to the stream that owns the URL. */
-    private fun mediaRequestHeaders(stream: ResolvedStream?): Map<String, String> = buildMap {
+    internal fun mediaRequestHeaders(stream: ResolvedStream?): Map<String, String> = buildMap {
         putAll(NEUTRAL_MEDIA_HEADERS)
         stream?.requestHeaders?.forEach { (name, value) ->
             if (!name.equals("User-Agent", ignoreCase = true)) put(name, value)

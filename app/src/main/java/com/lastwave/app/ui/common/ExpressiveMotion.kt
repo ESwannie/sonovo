@@ -6,6 +6,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 
@@ -17,6 +21,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
@@ -67,6 +72,14 @@ object ExpressiveMotion {
     // Pages slide over each other, no fade or scale: an animated alpha on a
     // full-screen page made HWUI copy it offscreen on every frame of the push.
     // No bounce, or the overshoot uncovers the page underneath at the edge.
+    // In-place reveal for inline sections. AnimatedVisibility's default expandIn
+    // grows from a bottom corner, which reads as a diagonal slide.
+    fun revealEnter(): EnterTransition =
+        expandVertically(spatialDefault(), expandFrom = Alignment.Top) + fadeIn(effectsDefault())
+
+    fun revealExit(): ExitTransition =
+        shrinkVertically(effectsDefault(), shrinkTowards = Alignment.Top) + fadeOut(effectsFast())
+
     fun forwardEnter(): EnterTransition = slideInHorizontally(effectsDefault()) { it }
 
     fun forwardExit(): ExitTransition = slideOutHorizontally(effectsDefault()) { -it / 4 }

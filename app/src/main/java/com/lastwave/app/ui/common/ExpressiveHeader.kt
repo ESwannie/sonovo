@@ -35,7 +35,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.R
 import androidx.compose.ui.zIndex
 import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -140,7 +142,7 @@ fun ExpressiveHeader(
                             shapes = IconButtonDefaults.shapes(),
                             colors = headerButtonColors(),
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                         Spacer(Modifier.width(12.dp))
                     }

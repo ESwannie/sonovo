@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.jam
 
 import android.widget.Toast
+import com.lastwave.app.ui.common.ExpressiveMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -458,7 +459,11 @@ fun LastWaveJamSheet(
                     )
                 }
 
-                AnimatedVisibility(visible = showAdvancedServer) {
+                AnimatedVisibility(
+                    visible = showAdvancedServer,
+                    enter = ExpressiveMotion.revealEnter(),
+                    exit = ExpressiveMotion.revealExit(),
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

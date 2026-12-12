@@ -609,7 +609,7 @@ fun AlbumDetailScreen(
                         onBack()
                     },
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(48.dp)
                         .background(
                             if (showScrolledHeader || uiState !is AlbumUiState.Success) Color.Transparent else Color.Black.copy(alpha = 0.38f),
                             CircleShape,
@@ -659,8 +659,8 @@ fun AlbumDetailScreen(
                 // Quick Play Button on Scroll
                 AnimatedVisibility(
                     visible = showScrolledHeader && albumData?.tracks?.isNotEmpty() == true,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut(),
+                    enter = fadeIn() + scaleIn(initialScale = 0.9f),
+                    exit = fadeOut() + scaleOut(targetScale = 0.9f),
                 ) {
                     FilledTonalIconButton(
                         onClick = {
@@ -670,7 +670,7 @@ fun AlbumDetailScreen(
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         ),
-                        modifier = Modifier.size(38.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.dl_play_cd), modifier = Modifier.size(22.dp))
                     }

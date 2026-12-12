@@ -370,6 +370,23 @@
         </receiver>
 
         <receiver
+            android:name=".widget.wave.WaveQueueWidgetProvider"
+            android:exported="false"
+            android:label="@string/wave_widget_queue_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wave_queue_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".widget.wave.WaveQueueService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <receiver
             android:name=".widget.wave.WaveWidgetActionReceiver"
             android:exported="false" />
 

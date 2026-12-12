@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -10,6 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -29,6 +31,8 @@ fun ExpressiveHeaderIconButton(
 ) {
     val haptics = LocalHapticFeedback.current
 
+    // The 38dp button sits in a 48dp box so its touch target meets the minimum.
+    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
     FilledTonalIconButton(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -39,13 +43,14 @@ fun ExpressiveHeaderIconButton(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = modifier.size(38.dp),
+        modifier = Modifier.size(38.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(18.dp),
         )
+    }
     }
 }
 

@@ -62,8 +62,8 @@ fun DraggableSleepTimerOverlay(
 ) {
     AnimatedVisibility(
         visible = sleepTimerRemainingMs != null,
-        enter = fadeIn(tween(250)) + scaleIn(tween(250)),
-        exit = fadeOut(tween(250)) + scaleOut(tween(250)),
+        enter = fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.8f),
+        exit = fadeOut(tween(250)) + scaleOut(tween(250), targetScale = 0.8f),
         modifier = modifier.fillMaxSize(),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -237,8 +237,8 @@ fun DraggableSleepTimerOverlay(
             // Drop the pill here to cancel the sleep timer.
             AnimatedVisibility(
                 visible = isDragging,
-                enter = fadeIn(tween(180)) + scaleIn(tween(180)),
-                exit = fadeOut(tween(180)) + scaleOut(tween(180)),
+                enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.8f),
+                exit = fadeOut(tween(180)) + scaleOut(tween(180), targetScale = 0.8f),
             ) {
                 Box(
                     modifier = Modifier

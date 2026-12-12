@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,14 +43,20 @@ import com.lastwave.app.data.local.NowPlayingDesign
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.theme.LiquidGlassPreset
+import com.lastwave.app.ui.theme.LiquidGlassSurface
+import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.liquidGlassChrome
+import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicPlayerState, player: MusicPlayer) {
+internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false) {
+    val glass = design == NowPlayingDesign.GLASS
     val shape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
         NowPlayingDesign.MOSAIC -> RoundedCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
-        NowPlayingDesign.FOCUS -> RoundedCornerShape(50)
+        NowPlayingDesign.FOCUS, NowPlayingDesign.GLASS -> RoundedCornerShape(50)
         else -> RoundedCornerShape(24.dp)
     }
     val scope = rememberCoroutineScope()
@@ -87,8 +92,24 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
     val nextScale by animateFloatAsState(if (nextPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "nextPress")
     val nextNudge = remember { Animatable(0f) }
     val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        Surface(
+    val foreground = if (isTranslucent) LocalPlayerForeground.current else scheme.onSurface
+    val skipColor = if (glass) liquidGlassContainerColor(foreground.copy(alpha = 0.14f)) else scheme.secondaryContainer
+    val skipContent = if (glass) foreground else scheme.onSecondaryContainer
+    val playColor = if (glass) liquidGlassContainerColor(foreground.copy(alpha = 0.24f)) else scheme.primary
+    val playContent = if (glass) foreground else scheme.onPrimary
+    val liquidGlass = LocalLiquidGlass.current
+    // Glass blurs the artwork behind each button; the other designs stay plain tonal surfaces.
+    @Composable
+    fun glassFor(buttonShape: Shape, source: MutableInteractionSource) = if (glass) {
+        Modifier.liquidGlassChrome(buttonShape, liquidGlass, LiquidGlassPreset.PlayerControls, interactionSource = source)
+    } else {
+        Modifier
+    }
+    // Shuffle and repeat flank the transport in every design, as they do in Classic.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+        ShuffleModeButton(state, player, foreground, Modifier.size(44.dp))
+        LiquidGlassSurface(
+            glassModifier = glassFor(shape, previousInteraction),
             onClick = hapticClick {
                 scope.launch {
                     prevNudge.snapTo(-10f)
@@ -97,8 +118,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 player.previous()
             },
             shape = shape,
-            color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer,
+            color = skipColor,
+            contentColor = skipContent,
             interactionSource = previousInteraction,
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale },
         ) {
@@ -106,7 +127,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp).graphicsLayer { translationX = prevNudge.value })
             }
         }
-        Surface(
+        LiquidGlassSurface(
+            glassModifier = glassFor(playShape, interaction),
             onClick = hapticClick {
                 scope.launch {
                     playPulse.snapTo(1.07f)
@@ -116,8 +138,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
             },
             interactionSource = interaction,
             shape = playShape,
-            color = scheme.primary,
-            contentColor = scheme.onPrimary,
+            color = playColor,
+            contentColor = playContent,
             modifier = Modifier.weight(1f, fill = false)
                 .widthIn(min = 64.dp, max = if (design == NowPlayingDesign.ORBIT) 80.dp else if (design == NowPlayingDesign.FOCUS) 112.dp else 160.dp)
                 .height(if (design == NowPlayingDesign.FOCUS) 64.dp else 72.dp)
@@ -128,7 +150,7 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = scheme.onPrimary)
+                if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = playContent)
                 else AnimatedContent(
                     targetState = state.isPlaying,
                     transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.82f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.82f)) },
@@ -142,7 +164,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 }
             }
         }
-        Surface(
+        LiquidGlassSurface(
+            glassModifier = glassFor(shape, nextInteraction),
             onClick = hapticClick {
                 scope.launch {
                     nextNudge.snapTo(10f)
@@ -151,8 +174,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 player.next()
             },
             shape = shape,
-            color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer,
+            color = skipColor,
+            contentColor = skipContent,
             interactionSource = nextInteraction,
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = nextScale; scaleY = nextScale },
         ) {
@@ -160,5 +183,6 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp).graphicsLayer { translationX = nextNudge.value })
             }
         }
+        RepeatModeButton(state, player, foreground, Modifier.size(44.dp))
     }
 }

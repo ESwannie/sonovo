@@ -162,7 +162,8 @@ enum class NowPlayingDesign(val id: String, val title: String, val subtitle: Str
     ORBIT("orbit", "Orbit", "Circular playback buttons with a bold center"),
     MOSAIC("mosaic", "Mosaic", "Asymmetric rounded playback buttons"),
     FOCUS("focus", "Focus", "Compact tonal playback buttons"),
-    GALLERY("gallery", "Gallery", "Soft square playback buttons");
+    GALLERY("gallery", "Gallery", "Soft square playback buttons"),
+    GLASS("glass", "Glass", "Frosted glass playback buttons");
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC

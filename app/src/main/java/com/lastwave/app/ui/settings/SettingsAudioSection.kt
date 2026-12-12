@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.ExpressiveMotion
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -477,7 +478,11 @@ internal fun AutoMixControlsCard(
                 }
             }
 
-            AnimatedVisibility(visible = isExpanded) {
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = ExpressiveMotion.revealEnter(),
+                exit = ExpressiveMotion.revealExit(),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Slider(
                         value = sliderValue,

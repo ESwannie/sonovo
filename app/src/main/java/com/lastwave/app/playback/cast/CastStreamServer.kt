@@ -5,21 +5,32 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.PowerManager
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import com.lastwave.app.playback.MusicPlayer
 import fi.iki.elonen.NanoHTTPD
 import java.net.Inet4Address
 import java.util.UUID
 
-/** Shares only the selected stream, through an unguessable URL on the local network. */
+private const val TAG = "SonovoCast"
+
+/**
+ * Shares only the selected stream, through an unguessable URL on the local network.
+ * Reads through the player's own data source: a single open-ended googlevideo request
+ * gets a 403 mid-song, so casting needs the same 512 KB chunks, URL refresh and headers.
+ */
 @OptIn(UnstableApi::class)
-internal class CastStreamServer(private val context: Context, private val address: String) : NanoHTTPD(address, 0) {
+internal class CastStreamServer(
+    context: Context,
+    private val address: String,
+    private val dataSourceFactory: DataSource.Factory,
+    private val headersFor: (MusicPlayer.ResolvedStream) -> Map<String, String>,
+) : NanoHTTPD(address, 0) {
     private val wakeLock = context.getSystemService(PowerManager::class.java)
         .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Sonovo:CastStream")
     private val wifiLock = context.getSystemService(WifiManager::class.java)
@@ -46,6 +57,7 @@ internal class CastStreamServer(private val context: Context, private val addres
     override fun serve(session: IHTTPSession): Response {
         val selected = stream
         if (selected == null || session.uri != selected.path) {
+            Log.w(TAG, "unknown path ${session.uri} from ${session.remoteIpAddress}")
             return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found")
         }
         if (session.method == Method.OPTIONS) return cors(newFixedLengthResponse(""))
@@ -53,12 +65,12 @@ internal class CastStreamServer(private val context: Context, private val addres
             return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, MIME_PLAINTEXT, "Method not allowed")
         }
         val source = selected.source
-        val factory = DefaultDataSource.Factory(context, DefaultHttpDataSource.Factory()
-            .setDefaultRequestProperties(source.requestHeaders))
-        val dataSource = factory.createDataSource()
+        Log.i(TAG, "${session.method} from ${session.remoteIpAddress} range=${session.headers["range"]}")
+        val dataSource = dataSourceFactory.createDataSource()
         var input: DataSourceInputStream? = null
         try {
-            val spec = DataSpec.Builder().setUri(source.url).build()
+            val spec = DataSpec.Builder().setUri(source.url).setKey(source.cacheKey)
+                .setHttpRequestHeaders(headersFor(source)).build()
             val total = dataSource.open(spec)
             dataSource.close()
             if (total == 0L) return cors(newFixedLengthResponse(Response.Status.OK, source.mimeType, ""))
@@ -80,7 +92,7 @@ internal class CastStreamServer(private val context: Context, private val addres
                 if (start >= total || end < start) return rangeError(total)
             }
             val length = if (total >= 0) end - start + 1 else C.LENGTH_UNSET.toLong()
-            input = DataSourceInputStream(factory.createDataSource(), spec.buildUpon()
+            input = DataSourceInputStream(dataSourceFactory.createDataSource(), spec.buildUpon()
                 .setPosition(start).setLength(length).build())
             val status = if (range == null) Response.Status.OK else Response.Status.PARTIAL_CONTENT
             val response = if (length >= 0) {
@@ -92,6 +104,7 @@ internal class CastStreamServer(private val context: Context, private val addres
             if (range != null) response.addHeader("Content-Range", "bytes $start-$end/$total")
             return cors(response)
         } catch (error: Exception) {
+            Log.w(TAG, "serving the stream failed", error)
             input?.close()
             return cors(newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Stream unavailable"))
         } finally {
@@ -111,16 +124,23 @@ internal class CastStreamServer(private val context: Context, private val addres
     }
 
     companion object {
-        fun create(context: Context): CastStreamServer {
+        fun create(
+            context: Context,
+            dataSourceFactory: DataSource.Factory,
+            headersFor: (MusicPlayer.ResolvedStream) -> Map<String, String>,
+        ): CastStreamServer {
             val manager = context.getSystemService(ConnectivityManager::class.java)
+            // A VPN also reports its underlying Wi-Fi transport: picking it handed the receiver
+            // a 100.64.x.x tunnel address it could never reach, so nothing played.
             val address = manager.allNetworks.asSequence().filter { network ->
-                val caps = manager.getNetworkCapabilities(network)
-                caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
-                    caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+                val caps = manager.getNetworkCapabilities(network) ?: return@filter false
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                    (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
             }.flatMap { manager.getLinkProperties(it)?.linkAddresses.orEmpty().asSequence() }
                 .map { it.address }.filterIsInstance<Inet4Address>().firstOrNull { !it.isLoopbackAddress }
                 ?.hostAddress ?: error("Connect your phone and Chromecast to the same Wi-Fi network")
-            val server = CastStreamServer(context, address)
+            val server = CastStreamServer(context, address, dataSourceFactory, headersFor)
             try {
                 server.start(SOCKET_READ_TIMEOUT, true)
                 server.wakeLock.acquire()

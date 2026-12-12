@@ -2153,9 +2153,9 @@ internal fun FullPlayer(
                             }
                             IconButton(
                                 onClick = hapticClick(action = player::clearError),
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
-                                Icon(Icons.Rounded.Close, "Dismiss error", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Close, stringResource(com.lastwave.app.R.string.common_dismiss_error), modifier = Modifier.size(18.dp))
                             }
                         }
                     }

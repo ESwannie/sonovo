@@ -353,7 +353,7 @@ internal fun hapticClick(
 @Composable
 internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false, design: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
     if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
-        ExpressiveTransportControls(design, state, player)
+        ExpressiveTransportControls(design, state, player, isTranslucent)
         return
     }
     // Shuffle · previous · play · next · repeat: the modes flank the transport so one thumb reaches all five.
@@ -363,39 +363,47 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerModeButton(
-            active = state.shuffleEnabled,
-            description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-            icon = Icons.Rounded.Shuffle,
-            onClick = player::toggleShuffle,
-            background = Color.Transparent,
-            foreground = foreground,
-            iconSize = 22.dp,
-            useGlass = false,
-            modifier = Modifier.size(48.dp),
-        )
+        ShuffleModeButton(state, player, foreground)
         SkipButton(Icons.Rounded.SkipPrevious, "Previous", foreground, nudgeFrom = -10f, onClick = player::previous)
         PlayButton(state, player, if (isTranslucent) foreground else MaterialTheme.colorScheme.primary)
         SkipButton(Icons.Rounded.SkipNext, "Next", foreground, nudgeFrom = 10f, onClick = player::next)
-        PlayerModeButton(
-            active = state.repeatMode != Player.REPEAT_MODE_OFF,
-            description = when (state.repeatMode) {
-                Player.REPEAT_MODE_ONE -> "Repeat one"
-                Player.REPEAT_MODE_ALL -> "Repeat all"
-                else -> "Repeat off"
-            },
-            icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-            onClick = player::cycleRepeatMode,
-            background = Color.Transparent,
-            foreground = foreground,
-            iconSize = 22.dp,
-            useGlass = false,
-            modifier = Modifier.size(48.dp),
-            // Repeat one is the last stop before off.
-            haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
-        )
+        RepeatModeButton(state, player, foreground)
     }
 }
+
+@Composable
+internal fun ShuffleModeButton(state: MusicPlayerState, player: MusicPlayer, foreground: Color, modifier: Modifier = Modifier.size(48.dp)) =
+    PlayerModeButton(
+        active = state.shuffleEnabled,
+        description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
+        icon = Icons.Rounded.Shuffle,
+        onClick = player::toggleShuffle,
+        background = Color.Transparent,
+        foreground = foreground,
+        iconSize = 22.dp,
+        useGlass = false,
+        modifier = modifier,
+    )
+
+@Composable
+internal fun RepeatModeButton(state: MusicPlayerState, player: MusicPlayer, foreground: Color, modifier: Modifier = Modifier.size(48.dp)) =
+    PlayerModeButton(
+        active = state.repeatMode != Player.REPEAT_MODE_OFF,
+        description = when (state.repeatMode) {
+            Player.REPEAT_MODE_ONE -> "Repeat one"
+            Player.REPEAT_MODE_ALL -> "Repeat all"
+            else -> "Repeat off"
+        },
+        icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+        onClick = player::cycleRepeatMode,
+        background = Color.Transparent,
+        foreground = foreground,
+        iconSize = 22.dp,
+        useGlass = false,
+        modifier = modifier,
+        // Repeat one is the last stop before off.
+        haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+    )
 
 @Composable
 private fun SkipButton(icon: ImageVector, description: String, tint: Color, nudgeFrom: Float, onClick: () -> Unit) {

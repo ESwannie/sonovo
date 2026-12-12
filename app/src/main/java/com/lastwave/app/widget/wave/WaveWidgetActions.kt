@@ -70,6 +70,14 @@ object WaveWidgetActions {
         )
     }
 
+    /** Queue rows fill in the target index; the template must stay mutable for that. */
+    fun jumpTemplate(context: Context, widgetId: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        stableRequestCode("$widgetId|jump-template"),
+        Intent(context, WaveWidgetActionReceiver::class.java).setAction(ACTION_JUMP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+    )
+
     fun openPending(context: Context, widgetId: Int): PendingIntent = PendingIntent.getActivity(
         context,
         OPEN_REQUEST + widgetId,

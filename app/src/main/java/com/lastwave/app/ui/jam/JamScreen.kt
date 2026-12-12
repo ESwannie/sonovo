@@ -2,6 +2,7 @@ package com.lastwave.app.ui.jam
 
 import android.content.Intent
 import android.widget.Toast
+import com.lastwave.app.ui.common.ExpressiveMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -465,7 +466,11 @@ fun JamScreen(
                         }
 
                         // Advanced Server URL Settings (Collapsed by default)
-                        AnimatedVisibility(visible = showAdvancedServer) {
+                        AnimatedVisibility(
+                            visible = showAdvancedServer,
+                            enter = ExpressiveMotion.revealEnter(),
+                            exit = ExpressiveMotion.revealExit(),
+                        ) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),

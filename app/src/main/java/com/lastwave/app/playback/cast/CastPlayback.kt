@@ -2,6 +2,7 @@ package com.lastwave.app.playback.cast
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
@@ -22,6 +23,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val TAG = "SonovoCast"
 
 internal class CastPlayback(
     private val context: Context,
@@ -56,6 +59,7 @@ internal class CastPlayback(
         override fun onSessionEnded(session: CastSession, error: Int) = detach()
         override fun onSessionResumeFailed(session: CastSession, error: Int) = detach()
         override fun onSessionStartFailed(session: CastSession, error: Int) {
+            Log.w(TAG, "session start failed: $error")
             owner.castError("Could not connect to Chromecast ($error)")
         }
         override fun onSessionSuspended(session: CastSession, reason: Int) {
@@ -96,15 +100,16 @@ internal class CastPlayback(
         loading = true
         requestedPlaying = autoplay
         owner.castBuffering(autoplay)
-        // After a natural end the receiver is already IDLE/FINISHED: a stop() there gets no
-        // reply, and the load queued right behind it could hang with the spinner forever.
-        client?.takeIf { it.playerState != MediaStatus.PLAYER_STATE_IDLE }?.stop()
+        // Only stop media the receiver actually has: a fresh receiver reports UNKNOWN, not IDLE,
+        // and answers a stop() without a media session with "Invalid Request".
+        client?.takeIf { it.hasMediaSession() && it.playerState != MediaStatus.PLAYER_STATE_IDLE }?.stop()
         loadJob = scope.launch(Dispatchers.Main.immediate) {
             try {
                 val resolved = owner.resolveCastStream(track)
                 val streamServer = server ?: createServer()
                 val url = streamServer.publish(resolved)
                 contentId = url
+                Log.i(TAG, "load ${track.title} as ${resolved.mimeType} from $url at ${snapshot.positionMs}ms")
                 val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
                     putString(MediaMetadata.KEY_TITLE, track.title)
                     putString(MediaMetadata.KEY_ARTIST, track.artist)
@@ -122,6 +127,7 @@ internal class CastPlayback(
                     .setAutoplay(requestedPlaying).setCurrentTime(snapshot.positionMs)
                     .setPlaybackRate(snapshot.speed.toDouble()).build())
                     .setResultCallback { result ->
+                        Log.i(TAG, "load result ${result.status.statusCode} ${result.status.statusMessage}")
                         if (contentId == url) {
                             loading = false
                             if (!result.status.isSuccess) {
@@ -135,6 +141,7 @@ internal class CastPlayback(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                Log.w(TAG, "load failed", error)
                 loading = false
                 owner.castError(error.message ?: "Could not cast this track")
             }
@@ -189,6 +196,7 @@ internal class CastPlayback(
                     owner.castTrackEnded()
                 }
                 MediaStatus.IDLE_REASON_ERROR -> {
+                    Log.w(TAG, "receiver reported a playback error")
                     contentId = null
                     owner.castError("This audio could not be played on Chromecast")
                 }
@@ -214,7 +222,7 @@ internal class CastPlayback(
     private suspend fun createServer(): CastStreamServer {
         var created: CastStreamServer? = null
         try {
-            return withContext(Dispatchers.IO) { CastStreamServer.create(context).also { created = it } }
+            return withContext(Dispatchers.IO) { CastStreamServer.create(context, owner.cacheDataSourceFactory, owner::mediaRequestHeaders).also { created = it } }
                 .also { server = it }
         } catch (error: Exception) {
             withContext(NonCancellable + Dispatchers.IO) { created?.stop() }

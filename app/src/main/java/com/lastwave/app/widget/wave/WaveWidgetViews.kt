@@ -2,6 +2,8 @@ package com.lastwave.app.widget.wave
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.util.SizeF
 import android.util.TypedValue
@@ -23,6 +25,7 @@ object WaveWidgetViews {
             WaveWidgetKind.STRIP -> SizeF(300f, 72f)
             WaveWidgetKind.GLASS, WaveWidgetKind.CIRCULAR -> SizeF(160f, 160f)
             WaveWidgetKind.LIBRARY -> SizeF(288f, 144f)
+            WaveWidgetKind.QUEUE -> SizeF(288f, 220f)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
@@ -138,6 +141,7 @@ object WaveWidgetViews {
                 views.setViewVisibility(R.id.wave_play_background, View.GONE)
             }
             WaveWidgetKind.LIBRARY -> bindLibrary(context, views, widgetId, state, art, size, layout)
+            WaveWidgetKind.QUEUE -> bindQueue(context, views, widgetId, state, art)
         }
         return views
     }
@@ -183,6 +187,19 @@ object WaveWidgetViews {
             views.setImageViewBitmap(R.id.wave_play_background, WaveWidgetGraphics.playButton())
             views.setInt(R.id.wave_play_icon, "setColorFilter", 0xFF171629.toInt())
         }
+    }
+
+    private fun bindQueue(
+        context: Context, views: RemoteViews, widgetId: Int, state: WaveWidgetState, art: WaveWidgetArt.Result,
+    ) {
+        art.art?.let { views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.rounded(it)) }
+            ?: views.setImageViewResource(R.id.wave_art, R.drawable.wave_widget_preview_art)
+        views.setRemoteAdapter(R.id.wave_queue_list,
+            Intent(context, WaveQueueService::class.java)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                .apply { data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME)) })
+        views.setEmptyView(R.id.wave_queue_list, R.id.wave_queue_empty)
+        views.setPendingIntentTemplate(R.id.wave_queue_list, WaveWidgetActions.jumpTemplate(context, widgetId))
     }
 
     private fun bindLibrary(

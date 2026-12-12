@@ -60,6 +60,8 @@ data class WaveWidgetState(
     }
 
     companion object {
+        /** The queue widget scrolls this many; grid widgets show the first four. */
+        const val MAX_UPCOMING = 20
         internal const val STORE = "lastwave_wave_widget"
         private const val STATE_KEY = "state_v1"
         private val json = Json {
@@ -102,7 +104,7 @@ data class WaveWidgetState(
             val currentIndex = playerState.currentIndex.takeIf { it in playerState.queue.indices }
                 ?: playerState.queue.indexOf(current)
             val next = if (currentIndex >= 0) {
-                (currentIndex + 1..currentIndex + 4).mapNotNull { index ->
+                (currentIndex + 1..currentIndex + MAX_UPCOMING).mapNotNull { index ->
                     playerState.queue.getOrNull(index)?.toWaveQueueTrack(index)
                 }
             } else {
@@ -236,7 +238,7 @@ private fun WaveWidgetState.sanitized(): WaveWidgetState = copy(
     nextTracks = nextTracks
         .filter { it.queueIndex >= 0 && it.title.isNotBlank() }
         .distinctBy { it.queueIndex }
-        .take(4),
+        .take(WaveWidgetState.MAX_UPCOMING),
     recentTracks = recentTracks.sanitizedRecentTracks(),
     playlists = playlists.withDefaults(),
 )

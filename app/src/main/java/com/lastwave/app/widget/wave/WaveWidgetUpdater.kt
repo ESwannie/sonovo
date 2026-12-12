@@ -306,6 +306,9 @@ object WaveWidgetUpdater {
                     art = art,
                 )
                 manager.updateAppWidget(target.appWidgetId, views)
+                if (target.kind == WaveWidgetKind.QUEUE) {
+                    manager.notifyAppWidgetViewDataChanged(target.appWidgetId, com.lastwave.app.R.id.wave_queue_list)
+                }
             }.onFailure { error ->
                 Log.w(TAG, "Wave widget ${target.appWidgetId} update failed", error)
             }

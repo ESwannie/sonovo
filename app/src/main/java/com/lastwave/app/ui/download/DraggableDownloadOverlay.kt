@@ -63,8 +63,8 @@ fun DraggableDownloadOverlay(
 ) {
     AnimatedVisibility(
         visible = activeDownloadsCount > 0,
-        enter = fadeIn(tween(250)) + scaleIn(tween(250)),
-        exit = fadeOut(tween(250)) + scaleOut(tween(250)),
+        enter = fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.8f),
+        exit = fadeOut(tween(250)) + scaleOut(tween(250), targetScale = 0.8f),
         modifier = modifier.fillMaxSize(),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

@@ -16,6 +16,8 @@
     <string name="wave_widget_library_name">Sonovo Library Grid</string>
     <string name="wave_widget_library_description">Now playing, four recent tracks and quick access; resize between 3×2 and 4×2</string>
     <string name="wave_widget_recently_played">Recently played</string>
+    <string name="wave_widget_queue_name">Sonovo Queue</string>
+    <string name="wave_widget_queue_description">Now playing with controls and a scrollable up-next list. Tap a track to jump to it.</string>
     <string name="wave_widget_coming_next">Coming next</string>
     <string name="wave_widget_no_up_next">Queue is empty</string>
     <string name="wave_widget_quick_access">Quick access</string>
@@ -250,6 +252,11 @@
     <string name="settings_section_storage">Storage</string>
     <string name="settings_storage_title">Storage</string>
     <string name="settings_storage_sub">View cached media and manage offline music</string>
+    <string name="common_back">Back</string>
+    <string name="common_more_options">More options</string>
+    <string name="common_dismiss_error">Dismiss error</string>
+    <string name="artist_sort_songs">Sort songs</string>
+    <string name="artist_expand_fullscreen">Expand fullscreen</string>
     <string name="storage_back">Back</string>
     <string name="settings_excluded_songs">Excluded Songs</string>
     <string name="settings_clear_all">Clear All Saved Data</string>

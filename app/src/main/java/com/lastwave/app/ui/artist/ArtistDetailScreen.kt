@@ -611,7 +611,7 @@ fun ArtistDetailScreen(
                                         ) {
                                             Icon(
                                                 Icons.AutoMirrored.Rounded.Sort,
-                                                contentDescription = "Sort songs",
+                                                contentDescription = stringResource(R.string.artist_sort_songs),
                                                 modifier = Modifier.size(16.dp),
                                                 tint = MaterialTheme.colorScheme.primary,
                                             )
@@ -940,7 +940,7 @@ fun ArtistDetailScreen(
                         onBack()
                     },
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(48.dp)
                         .background(
                             if (showScrolledHeader || uiState !is ArtistUiState.Success) Color.Transparent else Color.Black.copy(alpha = 0.38f),
                             CircleShape,
@@ -1012,11 +1012,11 @@ fun ArtistDetailScreen(
                                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                             showFullscreenMotion = true
                                         },
-                                        modifier = Modifier.size(42.dp),
+                                        modifier = Modifier.size(48.dp),
                                     ) {
                                         Icon(
                                             Icons.Rounded.Fullscreen,
-                                            contentDescription = "Expand Fullscreen",
+                                            contentDescription = stringResource(R.string.artist_expand_fullscreen),
                                             tint = if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                                             modifier = Modifier.size(22.dp),
                                         )
@@ -1027,7 +1027,7 @@ fun ArtistDetailScreen(
                                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         showHeaderVideo = !showHeaderVideo
                                     },
-                                    modifier = Modifier.size(42.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     Icon(
                                         imageVector = if (showHeaderVideo) Icons.Rounded.SmartDisplay else Icons.Rounded.Image,
@@ -1043,8 +1043,8 @@ fun ArtistDetailScreen(
                     // Quick Play Button on Scroll
                     AnimatedVisibility(
                         visible = showScrolledHeader && artistData?.topSongs?.isNotEmpty() == true,
-                        enter = fadeIn() + scaleIn(),
-                        exit = fadeOut() + scaleOut(),
+                        enter = fadeIn() + scaleIn(initialScale = 0.9f),
+                        exit = fadeOut() + scaleOut(targetScale = 0.9f),
                     ) {
                         FilledTonalIconButton(
                             onClick = {
@@ -1054,7 +1054,7 @@ fun ArtistDetailScreen(
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             ),
-                            modifier = Modifier.size(38.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.dl_play_cd), modifier = Modifier.size(22.dp))
                         }
@@ -1114,11 +1114,11 @@ fun ArtistDetailScreen(
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = Color.Black.copy(alpha = 0.5f),
                         ),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.common_back),
                             tint = Color.White,
                             modifier = Modifier.size(24.dp),
                         )
