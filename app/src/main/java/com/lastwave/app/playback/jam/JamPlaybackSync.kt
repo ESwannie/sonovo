@@ -120,6 +120,20 @@ class JamPlaybackSync @Inject constructor(
                 }
         }
 
+        // 1d. A new room starts with no song, and the outbound collector below only fires on a
+        // change: announce what the host is already playing, or joiners keep their own music.
+        scope.launch {
+            jamRepository.sessionState
+                .map { (it as? JamSessionState.Active)?.takeIf { a -> a.isMainHost }?.roomCode }
+                .distinctUntilChanged()
+                .collect { code ->
+                    val current = musicPlayer.state.value.current
+                    if (code != null && current != null) {
+                        announceTrack(current, musicPlayer.state.value.isPlaying, musicPlayer.progressState.value.positionMs)
+                    }
+                }
+        }
+
         // 2. Inbound: Listen for remote playback events and apply to MusicPlayer
         scope.launch {
             jamRepository.remotePlaybackEvents.collect { event ->
@@ -167,20 +181,7 @@ class JamPlaybackSync @Inject constructor(
                         val playStateChanged = isPlaying != lastBroadcastIsPlaying
 
                         if (trackChanged) {
-                            lastBroadcastTrackId = trackId
-                            lastBroadcastIsPlaying = isPlaying
-                            lastBroadcastPositionMs = pos
-                            quietUntilMs = SystemClock.elapsedRealtime() + 1000L
-
-                            val payload = TrackInfoPayload(
-                                id = trackId,
-                                title = current.title,
-                                artist = current.artist,
-                                album = current.album,
-                                artworkUrl = current.artworkUrl,
-                                durationMs = current.durationMs,
-                            )
-                            jamRepository.broadcastChangeTrack(payload, positionMs = pos, isPlaying = isPlaying)
+                            announceTrack(current, isPlaying, pos)
                         } else if (playStateChanged) {
                             // Do not broadcast pause if the player is simply buffering or resolving a stream
                             if (!isPlaying && musicPlayer.state.value.isBuffering) {
@@ -213,6 +214,23 @@ class JamPlaybackSync @Inject constructor(
                     }
                 }
         }
+    }
+
+    private fun announceTrack(current: PlayableTrack, isPlaying: Boolean, positionMs: Long) {
+        val trackId = current.videoId?.takeIf { it.isNotBlank() } ?: current.title
+        lastBroadcastTrackId = trackId
+        lastBroadcastIsPlaying = isPlaying
+        lastBroadcastPositionMs = positionMs
+        quietUntilMs = SystemClock.elapsedRealtime() + 1000L
+        val payload = TrackInfoPayload(
+            id = trackId,
+            title = current.title,
+            artist = current.artist,
+            album = current.album,
+            artworkUrl = current.artworkUrl,
+            durationMs = current.durationMs,
+        )
+        jamRepository.broadcastChangeTrack(payload, positionMs = positionMs, isPlaying = isPlaying)
     }
 
     /** Remembers where the live station is, from every server playback event. */
@@ -280,9 +298,10 @@ class JamPlaybackSync @Inject constructor(
                 } else 0L
                 val targetPos = (event.positionMs + latency).coerceAtLeast(0L)
 
-                val localCurrent = musicPlayer.state.value.current
-                if (localCurrent == null && session.currentTrack != null) {
-                    applyTrackChange(session.currentTrack, targetPos, isPlaying = true)
+                // Resuming whatever this phone had loaded played a different song than the room's.
+                val roomTrack = session.currentTrack
+                if (roomTrack != null && !isSameTrack(musicPlayer.state.value.current, roomTrack)) {
+                    applyTrackChange(roomTrack, targetPos, isPlaying = true)
                 } else {
                     quietUntilMs = SystemClock.elapsedRealtime() + 800L
                     val currentPos = musicPlayer.progressState.value.positionMs
