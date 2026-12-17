@@ -2,12 +2,12 @@
 
 package com.lastwave.app.ui.player
 
-import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.combinedClickable
 import android.content.Context
 import android.content.Intent
@@ -56,6 +56,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.foundation.layout.defaultMinSize
@@ -122,7 +123,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -142,6 +142,8 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
@@ -208,6 +210,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
@@ -247,6 +250,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.text.font.FontWeight
@@ -299,6 +303,7 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
+import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -347,197 +352,120 @@ internal fun hapticClick(
 
 @Composable
 internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false, design: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
-    val textContext = LocalContext.current
-
     if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
-        ExpressiveTransportControls(design, state, player, isTranslucent = isTranslucent)
+        ExpressiveTransportControls(design, state, player, isTranslucent)
         return
     }
-    val playerForeground = LocalPlayerForeground.current
-    val solidContainer = LocalPlayerButtonContainer.current
-    val solidContent = LocalPlayerButtonContent.current
-    // The player background can be dark even while the app uses a light surface scheme.
-    val sideContainer = liquidGlassContainerColor(
-        if (!isTranslucent && solidContainer != null) solidContainer else playerForeground.copy(alpha = 0.14f),
-    )
-    val sideContent = if (!isTranslucent && solidContent != null) solidContent else playerForeground
-    val scope = rememberCoroutineScope()
-    val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isPrevPressed by prevInteraction.collectIsPressedAsState()
-    val prevScale by animateFloatAsState(if (isPrevPressed) 0.85f else 1.0f, ExpressiveMotion.spatialSpring(), label = "prevScale")
-    val prevNudge = remember { Animatable(0f) }
-
-    val playInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isPlayPressed by playInteraction.collectIsPressedAsState()
-    val playScale by animateFloatAsState(
-        targetValue = if (isPlayPressed) 0.88f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
-        label = "playScale",
-    )
-    val playPulse = remember { Animatable(1f) }
-
-    val nextInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val isNextPressed by nextInteraction.collectIsPressedAsState()
-    val nextScale by animateFloatAsState(if (isNextPressed) 0.85f else 1.0f, ExpressiveMotion.spatialSpring(), label = "nextScale")
-    val nextNudge = remember { Animatable(0f) }
-
-    // Adaptive transport row: fixed 58+188+58dp used to overflow narrow
-    // screens (320dp class + parent padding), clipping the side buttons so
-    // Next looked crushed against the edge. The pill now flexes between a
-    // legible floor and its design width; prev/next never clip on any
-    // screen size or Android version.
-    val sideSize = if (isTranslucent) 54.dp else 58.dp
-    val gapSize = if (isTranslucent) 18.dp else 16.dp
-    androidx.compose.foundation.layout.BoxWithConstraints(
+    // Shuffle · previous · play · next · repeat: the modes flank the transport so one thumb reaches all five.
+    val foreground = if (isTranslucent) LocalPlayerForeground.current else MaterialTheme.colorScheme.onSurface
+    Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShuffleModeButton(state, player, foreground)
+        SkipButton(Icons.Rounded.SkipPrevious, "Previous", foreground, nudgeFrom = -10f, onClick = player::previous)
+        PlayButton(state, player, if (isTranslucent) foreground else MaterialTheme.colorScheme.primary)
+        SkipButton(Icons.Rounded.SkipNext, "Next", foreground, nudgeFrom = 10f, onClick = player::next)
+        RepeatModeButton(state, player, foreground)
+    }
+}
+
+@Composable
+internal fun ShuffleModeButton(state: MusicPlayerState, player: MusicPlayer, foreground: Color, modifier: Modifier = Modifier.size(48.dp)) =
+    PlayerModeButton(
+        active = state.shuffleEnabled,
+        description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
+        icon = Icons.Rounded.Shuffle,
+        onClick = player::toggleShuffle,
+        background = Color.Transparent,
+        foreground = foreground,
+        iconSize = 22.dp,
+        useGlass = false,
+        modifier = modifier,
+    )
+
+@Composable
+internal fun RepeatModeButton(state: MusicPlayerState, player: MusicPlayer, foreground: Color, modifier: Modifier = Modifier.size(48.dp)) =
+    PlayerModeButton(
+        active = state.repeatMode != Player.REPEAT_MODE_OFF,
+        description = when (state.repeatMode) {
+            Player.REPEAT_MODE_ONE -> "Repeat one"
+            Player.REPEAT_MODE_ALL -> "Repeat all"
+            else -> "Repeat off"
+        },
+        icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+        onClick = player::cycleRepeatMode,
+        background = Color.Transparent,
+        foreground = foreground,
+        iconSize = 22.dp,
+        useGlass = false,
+        modifier = modifier,
+        // Repeat one is the last stop before off.
+        haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+    )
+
+@Composable
+private fun SkipButton(icon: ImageVector, description: String, tint: Color, nudgeFrom: Float, onClick: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.85f else 1f, ExpressiveMotion.spatialSpring(), label = "skipScale")
+    val nudge = remember { Animatable(0f) }
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(),
+                onClick = hapticClick {
+                    scope.launch { nudge.snapTo(nudgeFrom); nudge.animateTo(0f, ExpressiveMotion.spatialFast()) }
+                    onClick()
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        val pillWidth = (maxWidth - sideSize * 2 - gapSize * 2)
-            .coerceIn(112.dp, if (isTranslucent) 180.dp else 188.dp)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(gapSize, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-        LiquidGlassSurface(
-            glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = prevInteraction),
-            onClick = hapticClick {
-                scope.launch {
-                    prevNudge.snapTo(-10f)
-                    prevNudge.animateTo(0f, ExpressiveMotion.spatialFast())
-                }
-                player.previous()
-            },
-            interactionSource = prevInteraction,
-            shape = CircleShape,
-            color = sideContainer,
-            contentColor = sideContent,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .size(sideSize)
-                .playerLikeNextTarget()
-                .graphicsLayer {
-                    scaleX = prevScale
-                    scaleY = prevScale
-                },
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Rounded.SkipPrevious,
-                    textContext.getString(R.string.desc_previous),
-                    Modifier.size(if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = prevNudge.value },
-                )
+        Icon(icon, description, tint = tint, modifier = Modifier.size(32.dp).graphicsLayer { translationX = nudge.value })
+    }
+}
+
+@Composable
+private fun PlayButton(state: MusicPlayerState, player: MusicPlayer, fill: Color) {
+    val scope = rememberCoroutineScope()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.88f else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "playScale",
+    )
+    val pulse = remember { Animatable(1f) }
+    // The one solid shape in the row: it carries the focus, everything else is a bare glyph.
+    val content = if (fill.luminance() > 0.5f) Color(0xFF14100C) else Color.White
+    Surface(
+        onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
+            scope.launch {
+                pulse.snapTo(1.07f)
+                pulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
             }
-        }
-        val pillCorner by animateDpAsState(
-            targetValue = if (state.isPlaying) 18.dp else 30.dp,
-            animationSpec = ExpressiveMotion.spatialSpring(),
-            label = "classicPlayCorner",
-        )
-        val pillShape = RoundedCornerShape(pillCorner)
-        // Single source of truth for "glass is actually refracting": the
-        // container helper returns Transparent only when setting + device
-        // capability + backdrop all hold. The old contentColor checked only
-        // the *setting*, so setting-ON with an inactive effect (incapable
-        // device, missing backdrop) rendered a white icon on the solid-white
-        // fallback below â€” the "whole white" play button. Gating content on
-        // the same active flag closes that mismatch for every path.
-        val isPillGlassActive = LocalLiquidGlass.current &&
-            isLiquidGlassBackdropSupported() &&
-            LocalLiquidGlassBackdrop.current != null
-        LiquidGlassSurface(
-            glassModifier = Modifier.liquidGlassChrome(pillShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction),
-            onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
-                scope.launch {
-                    playPulse.snapTo(1.07f)
-                    playPulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
-                }
-                player.togglePlayPause()
-            },
-            interactionSource = playInteraction,
-            shape = pillShape,
-            // Fallback matches the sibling prev/next buttons (14% white veil,
-            // never solid white): on the full player's dark scrim the white
-            // icon stays readable with or without refraction.
-            color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary),
-            contentColor = if (isPillGlassActive) {
-                if (isTranslucent) playerForeground else MaterialTheme.colorScheme.primary
-            } else if (isTranslucent) playerForeground.copy(alpha = 0.94f) else MaterialTheme.colorScheme.onPrimary,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .width(pillWidth)
-                .height(if (isTranslucent) 56.dp else 60.dp)
-                .playerLikePauseTarget()
-                .graphicsLayer {
-                    val s = playScale * playPulse.value
-                    scaleX = s
-                    scaleY = s
-                },
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (state.isBuffering) {
-                    ExpressiveInlineLoadingIndicator(
-                        size = if (isTranslucent) 28.dp else 30.dp,
-                        color = androidx.compose.material3.LocalContentColor.current,
-                        strokeWidth = 3.dp,
-                    )
-                } else {
-                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(if (isTranslucent) 28.dp else 30.dp))
-                    Spacer(Modifier.width(8.dp))
-                    AnimatedContent(
-                        targetState = state.isPlaying,
-                        transitionSpec = { (fadeIn(tween(140)) + scaleIn(initialScale = 0.90f)) togetherWith (fadeOut(tween(110)) + scaleOut(targetScale = 0.90f)) },
-                        label = "classicPlayLabel",
-                    ) { isPlaying ->
-                        Text(
-                            text = if (isPlaying) textContext.getString(R.string.wave_widget_pause) else textContext.getString(R.string.wave_widget_play),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = androidx.compose.material3.LocalContentColor.current,
-                        )
-                    }
-                }
+            player.togglePlayPause()
+        },
+        interactionSource = interaction,
+        shape = CircleShape,
+        color = fill,
+        contentColor = content,
+        modifier = Modifier
+            .size(72.dp)
+            .graphicsLayer { val s = scale * pulse.value; scaleX = s; scaleY = s },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (state.isBuffering) {
+                ExpressiveInlineLoadingIndicator(size = 30.dp, color = content, strokeWidth = 3.dp)
+            } else {
+                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(32.dp))
             }
-        }
-        LiquidGlassSurface(
-            glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = nextInteraction),
-            onClick = hapticClick {
-                scope.launch {
-                    nextNudge.snapTo(10f)
-                    nextNudge.animateTo(0f, ExpressiveMotion.spatialFast())
-                }
-                player.next()
-            },
-            interactionSource = nextInteraction,
-            shape = CircleShape,
-            color = sideContainer,
-            contentColor = sideContent,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            modifier = Modifier
-                .size(sideSize)
-                .playerLikeNextTarget()
-                .graphicsLayer {
-                    scaleX = nextScale
-                    scaleY = nextScale
-                },
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Rounded.SkipNext,
-                    textContext.getString(R.string.desc_next),
-                    Modifier.size(if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = nextNudge.value },
-                )
-            }
-        }
         }
     }
 }
@@ -554,7 +482,6 @@ internal fun PlayerModeButton(
     shape: Shape = CircleShape,
     modifier: Modifier = Modifier,
     useGlass: Boolean = true,
-    isTranslucent: Boolean = false,
     haptic: HapticFeedbackType = if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -562,18 +489,15 @@ internal fun PlayerModeButton(
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f, ExpressiveMotion.spatialSpring(), label = "modePress",
     )
-    val glassActive = useGlass && isLiquidGlassBackdropSupported() && LocalLiquidGlassBackdrop.current != null
-    val translucent = isTranslucent || glassActive
+    // The bar sits on the artwork scrim, so "on" is drawn from the same foreground, not the theme's light container.
     val container by animateColorAsState(
-        if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-        else if (active) MaterialTheme.colorScheme.primaryContainer
+        if (active) foreground.copy(alpha = 0.2f)
         else if (useGlass) liquidGlassContainerColor(background)
         else background,
         label = "modeContainer",
     )
     val content by animateColorAsState(
-        if (active && translucent) MaterialTheme.colorScheme.primary
-        else if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
+        if (active) foreground else foreground.copy(alpha = 0.72f), label = "modeContent",
     )
     val glassModifier = if (useGlass) {
         Modifier.liquidGlassChrome(shape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction)
@@ -617,26 +541,21 @@ internal fun PlayerUtilityControls(
     player: MusicPlayer,
     isTranslucent: Boolean = false,
     onOpenAudioControls: () -> Unit = {},
+    onOpenQueue: (() -> Unit)? = null,
+    onOpenLyrics: (() -> Unit)? = null,
+    onOpenJam: (() -> Unit)? = null,
+    onOpenMore: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val textContext = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val glass = LocalLiquidGlass.current
-    val translucent = isTranslucent || glass
-    val solidContainer = LocalPlayerButtonContainer.current
-    val solidContent = LocalPlayerButtonContent.current
-    val pillForeground = if (translucent) LocalPlayerForeground.current else (solidContent ?: colors.onSecondaryContainer)
-    val railColor = if (translucent) Color.Transparent else colors.surfaceContainerLow
-    val segmentColor = if (translucent) pillForeground.copy(alpha = 0.14f) else (solidContainer ?: colors.secondaryContainer)
+    val pillForeground = LocalPlayerForeground.current
     val iconSize = if (isTranslucent) 19.dp else 20.dp
-    val pillHeight = if (isTranslucent) 58.dp else 62.dp
+    val pillHeight = if (isTranslucent) 50.dp else 54.dp
 
     Surface(
         shape = CircleShape,
-        color = railColor,
+        // Same glass as previous/next: a cream pill was the brightest thing over dark covers.
+        color = pillForeground.copy(alpha = 0.14f),
         contentColor = pillForeground,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
             .height(pillHeight),
@@ -644,26 +563,27 @@ internal fun PlayerUtilityControls(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 6.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PlayerModeButton(
-                active = state.shuffleEnabled,
-                description = if (state.shuffleEnabled) textContext.getString(R.string.player_shuffle_on) else textContext.getString(R.string.player_shuffle_off),
-                icon = Icons.Rounded.Shuffle,
-                onClick = player::toggleShuffle,
-                background = segmentColor,
+            // Queue, lyrics, sound, Jam and the song menu: one row of destinations under the transport.
+            @Composable
+            fun action(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) = PlayerModeButton(
+                active = false,
+                description = description,
+                icon = icon,
+                onClick = onClick,
+                background = Color.Transparent,
                 foreground = pillForeground,
-                shape = RoundedCornerShape(
-                    topStart = CornerSize(50), bottomStart = CornerSize(50),
-                    topEnd = CornerSize(8.dp), bottomEnd = CornerSize(8.dp),
-                ),
+                shape = CircleShape,
                 iconSize = iconSize,
-                useGlass = glass,
-                isTranslucent = translucent,
+                useGlass = false,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
+                haptic = HapticFeedbackType.ContextClick,
             )
+            onOpenQueue?.let { action(Icons.Rounded.QueueMusic, "Queue", it) }
+            onOpenLyrics?.let { action(Icons.Rounded.Lyrics, "Lyrics", it) }
             val eqEnabled by remember(player) { player.isEqualizerEnabled }
                 .collectAsStateWithLifecycle(initialValue = false)
             val autoEqEnabled by player.isAutoEqEnabled.collectAsStateWithLifecycle()
@@ -673,44 +593,23 @@ internal fun PlayerUtilityControls(
                 eqEnabled -> "Equalizer active"
                 autoEqEnabled -> "Auto EQ active"
                 isCustomAudio -> "Audio controls active"
-                else -> textContext.getString(R.string.player_audio_controls)
+                else -> "Audio controls"
             }
             PlayerModeButton(
                 active = isCustomAudio,
                 description = audioDescription,
                 icon = if (isCustomAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
                 onClick = onOpenAudioControls,
-                background = segmentColor,
+                background = Color.Transparent,
                 foreground = pillForeground,
-                shape = RoundedCornerShape(8.dp),
+                shape = CircleShape,
                 iconSize = iconSize,
-                useGlass = glass,
-                isTranslucent = translucent,
+                useGlass = false,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 haptic = HapticFeedbackType.ContextClick,
             )
-            PlayerModeButton(
-                active = state.repeatMode != Player.REPEAT_MODE_OFF,
-                description = when (state.repeatMode) {
-                    Player.REPEAT_MODE_ONE -> textContext.getString(R.string.player_repeat_one)
-                    Player.REPEAT_MODE_ALL -> textContext.getString(R.string.player_repeat_all)
-                    else -> textContext.getString(R.string.player_repeat_off)
-                },
-                icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                onClick = player::cycleRepeatMode,
-                background = segmentColor,
-                foreground = pillForeground,
-                shape = RoundedCornerShape(
-                    topStart = CornerSize(8.dp), bottomStart = CornerSize(8.dp),
-                    topEnd = CornerSize(50), bottomEnd = CornerSize(50),
-                ),
-                iconSize = iconSize,
-                useGlass = glass,
-                isTranslucent = translucent,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                // Repeat one is the last stop before off.
-                haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
-            )
+            onOpenJam?.let { action(Icons.Rounded.Groups, "Jam: listen with friends", it) }
+            onOpenMore?.let { action(Icons.Rounded.MoreHoriz, "More song options", it) }
         }
     }
 }
@@ -730,8 +629,6 @@ internal fun DeckWaveform(
     cueMs: Long? = null,
     modifier: Modifier = Modifier,
 ) {
-    val textContext = LocalContext.current
-
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f),
@@ -769,7 +666,7 @@ internal fun DeckWaveform(
                         )
                     }
                     Text(
-                        text = if (trackTitle.isNotBlank()) textContext.getString(R.string.set_clarity_row, (trackTitle).toString(), (trackArtist).toString()) else textContext.getString(R.string.player_standby_deck_empty),
+                        text = if (trackTitle.isNotBlank()) "$trackTitle \u2022 $trackArtist" else "Standby Deck Empty",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -784,7 +681,7 @@ internal fun DeckWaveform(
                         color = Color(0xFFDDD6FE).copy(alpha = 0.25f),
                     ) {
                         Text(
-                            text = textContext.getString(R.string.player_echo_freeze_tail),
+                            text = "ECHO FREEZE TAIL",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFFDDD6FE),
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
@@ -796,7 +693,7 @@ internal fun DeckWaveform(
                         color = Color(0xFFFDE68A).copy(alpha = 0.25f),
                     ) {
                         Text(
-                            text = textContext.getString(R.string.player_kick_cue_value_ms, (cueMs).toString()),
+                            text = "KICK CUE +${cueMs}ms",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFFFDE68A),
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
@@ -949,18 +846,18 @@ internal fun DeckWaveform(
                         (30.0 * Math.pow(30.0, progress.toDouble())).roundToInt()
                     } else 30
                     Text(
-                        text = textContext.getString(R.string.player_hpf_value_hz_q_1_35, (hpfHz).toString()),
+                        text = "HPF: ${hpfHz}Hz (Q=1.35)",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = if (isBlending && progress >= 0.50f) textContext.getString(R.string.player_bass_18db_cut) else textContext.getString(R.string.player_bass_0db_unity),
+                        text = if (isBlending && progress >= 0.50f) "Bass: -18dB Cut" else "Bass: 0dB Unity",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isBlending && progress >= 0.50f) Color(0xFFF87171) else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (isBlending && progress >= 0.50f) FontWeight.Bold else FontWeight.Normal,
                     )
                     Text(
-                        text = if (isBlending && progress >= 0.65f) textContext.getString(R.string.player_tail_55_freeze) else textContext.getString(R.string.player_tail_dry),
+                        text = if (isBlending && progress >= 0.65f) "Tail: 55% Freeze" else "Tail: Dry",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isBlending && progress >= 0.65f) Color(0xFFC084FC) else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (isBlending && progress >= 0.65f) FontWeight.Bold else FontWeight.Normal,
@@ -972,18 +869,18 @@ internal fun DeckWaveform(
                         } else 20000
                     } else 20000
                     Text(
-                        text = if (isBlending && progress <= 0.40f) textContext.getString(R.string.player_lpf_value_hz, (lpfHz).toString()) else textContext.getString(R.string.player_lpf_20khz_open),
+                        text = if (isBlending && progress <= 0.40f) "LPF: ${lpfHz}Hz" else "LPF: 20kHz Open",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = if (isBlending) (if (progress < 0.50f) textContext.getString(R.string.player_bass_18db_duck) else textContext.getString(R.string.player_bass_0db_punch)) else textContext.getString(R.string.player_bass_ducked),
+                        text = if (isBlending) (if (progress < 0.50f) "Bass: -18dB Duck" else "Bass: 0dB Punch!") else "Bass: Ducked",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isBlending && progress >= 0.50f) Color(0xFF34D399) else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (isBlending && progress >= 0.50f) FontWeight.Bold else FontWeight.Normal,
                     )
                     Text(
-                        text = if ((cueMs ?: 0L) > 0L) textContext.getString(R.string.player_cue_value_ms, (cueMs).toString()) else textContext.getString(R.string.player_cue_beat_1),
+                        text = if ((cueMs ?: 0L) > 0L) "Cue: +${cueMs}ms" else "Cue: Beat 1",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFFDE68A),
                     )
@@ -1001,20 +898,16 @@ internal fun DeckWaveform(
  */
 @Composable
 internal fun YouTubeLikeButton(liked: Boolean?, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp) {
-    val textContext = LocalContext.current
-
     if (liked == null) return
     val playerForeground = LocalPlayerForeground.current
-    val solidContainer = LocalPlayerButtonContainer.current
-    val solidContent = LocalPlayerButtonContent.current
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     LiquidGlassSurface(
         glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction),
         onClick = onClick,
         interactionSource = interaction,
         shape = CircleShape,
-        color = liquidGlassContainerColor(solidContainer ?: playerForeground.copy(alpha = 0.14f)),
-        contentColor = (solidContent ?: playerForeground).copy(alpha = if (liked) 1f else 0.85f),
+        color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
+        contentColor = playerForeground.copy(alpha = if (liked) 1f else 0.85f),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.size(size),
@@ -1023,7 +916,7 @@ internal fun YouTubeLikeButton(liked: Boolean?, onClick: () -> Unit, size: andro
             Icon(
                 if (liked) androidx.compose.material.icons.Icons.Rounded.CheckCircle
                 else androidx.compose.material.icons.Icons.Rounded.AddCircleOutline,
-                contentDescription = if (liked) textContext.getString(R.string.player_remove_from_youtube_liked) else textContext.getString(R.string.player_add_to_youtube_liked),
+                contentDescription = if (liked) "Remove from YouTube Liked" else "Add to YouTube Liked",
                 modifier = Modifier.size(size * 0.5f),
             )
         }

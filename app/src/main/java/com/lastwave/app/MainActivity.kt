@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -24,8 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkCellular
-import com.lastwave.app.ui.common.LaunchBrandHost
-import com.lastwave.app.ui.common.launchBrandVisible
 import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -67,7 +64,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
 
-    private var launchSplash by mutableStateOf<SplashScreenViewProvider?>(null)
     private val launchIcon by lazy { AppIconManager.currentIcon(this) }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -155,8 +151,15 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         }
         if (restoredState == null) {
             runCatching {
+                // Plain fade out of the system splash: no logo overlay or hand-off animation.
                 splashScreen?.setOnExitAnimationListener { provider ->
-                    launchSplash = provider
+                    runCatching {
+                        provider.view.animate()
+                            .alpha(0f)
+                            .setDuration(200L)
+                            .withEndAction { runCatching { provider.remove() } }
+                            .start()
+                    }.onFailure { runCatching { provider.remove() } }
                 }
             }.onFailure {
                 android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it)
@@ -241,24 +244,15 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
                     ) {
-                        LaunchBrandHost(
-                            splash = launchSplash,
-                            appIcon = launchIcon,
-                            hasHeader = currentRoute == Screen.MainShell.route,
+                        PlayerHost(
+                            hasBottomNavigation = hasBottomNavigation,
+                            material3NavigationEnabled = themeState.md3NavBar,
+                            hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
+                            webContentScreen = isWebLoginScreen,
                         ) {
-                            PlayerHost(
-                                hasBottomNavigation = hasBottomNavigation,
-                                material3NavigationEnabled = themeState.md3NavBar,
-                                hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
-                                webContentScreen = isWebLoginScreen,
-                            ) {
-                                LastWaveNavHost(navController)
-                            }
-                            // Dialog windows would cover the splash even above the overlay.
-                            if (!launchBrandVisible()) {
-                                com.lastwave.app.ui.update.AppUpdateDialogHost()
-                            }
+                            LastWaveNavHost(navController)
                         }
+                        com.lastwave.app.ui.update.AppUpdateDialogHost()
                     }
                 }
             }
