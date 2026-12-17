@@ -813,7 +813,7 @@
     <string name="set_usb_old">需要 Android 10 或更高版本</string>
     <string name="set_usb_on">将usbdevfs 直接连接到DAC • Bit-Perfect 自动启用此功能</string>
     <string name="set_usb_off">关 • 需要 USB DAC 和 Bit-Perfect（或此切换）</string>
-    <string name="set_yt_hist_on">• 您在LastWave 中收听的歌曲（包括无损歌曲和下载歌曲）会出现在您的YouTube Music 历史记录中</string>
+    <string name="set_yt_hist_on">• 您在Sonovo 中收听的歌曲（包括无损歌曲和下载歌曲）会出现在您的YouTube Music 历史记录中</string>
     <string name="set_yt_hist_off">关闭 • 在 Sonovo 中收听不会出现在您的 YouTube Music 历史记录中</string>
     <string name="set_discord_title">不和谐丰富的存在</string>
     <string name="set_discord_on">• 您的曲目、质量和封面显示在您的 Discord 个人资料上</string>

@@ -22,20 +22,20 @@ class NowPlayingComplicationService : SuspendingComplicationDataSourceService() 
         val icon = MonochromaticImage.Builder(Icon.createWithResource(this, R.drawable.ic_tile_music)).build()
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
-                text = PlainComplicationText.Builder("LastWave").build(),
-                contentDescription = PlainComplicationText.Builder("LastWave Now Playing").build(),
+                text = PlainComplicationText.Builder("Sonovo").build(),
+                contentDescription = PlainComplicationText.Builder("Sonovo Now Playing").build(),
             ).setMonochromaticImage(icon).build()
 
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
-                text = PlainComplicationText.Builder("LastWave").build(),
-                contentDescription = PlainComplicationText.Builder("LastWave Now Playing").build(),
+                text = PlainComplicationText.Builder("Sonovo").build(),
+                contentDescription = PlainComplicationText.Builder("Sonovo Now Playing").build(),
             ).setTitle(PlainComplicationText.Builder("Now Playing").build())
                 .setMonochromaticImage(icon)
                 .build()
 
             ComplicationType.MONOCHROMATIC_IMAGE -> MonochromaticImageComplicationData.Builder(
                 monochromaticImage = icon,
-                contentDescription = PlainComplicationText.Builder("LastWave").build(),
+                contentDescription = PlainComplicationText.Builder("Sonovo").build(),
             ).build()
 
             else -> null

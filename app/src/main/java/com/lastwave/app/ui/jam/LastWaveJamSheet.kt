@@ -172,7 +172,7 @@ fun LastWaveJamSheet(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.ic_lastwave_logo_mono),
+                            painter = painterResource(id = R.drawable.ic_launcher_monochrome),
                             contentDescription = null,
                             tint = DarkTeal,
                             modifier = Modifier.size(18.dp),

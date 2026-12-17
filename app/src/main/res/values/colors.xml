@@ -5,9 +5,7 @@
          never flashes a mismatched color. -->
     <color name="splash_background">#FF100F0F</color>
 
-    <!-- LastWave app icon (Aug 2026 restore): the lime circle behind the
-         four bars in the official logo. Used as the adaptive icon's
-         background layer, paired with ic_launcher_foreground for the bars. -->
+    <!-- Sonovo app icon: the ink tile behind the wine record (ic_launcher_foreground). -->
     <color name="ic_launcher_background">#FF0D0D0F</color>
     <color name="ic_launcher_background_desktop">#FF8E2F45</color>
     <color name="ic_launcher_background_white">#FFF2EFEA</color>

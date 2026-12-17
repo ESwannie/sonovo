@@ -1,47 +1,22 @@
 <div align="center">
 
-<img src="assets/LastWave_banner_v2_1440p.png" alt="LastWave Banner" width="100%" style="border-radius: 16px;" />
+<h1>Sonovo</h1>
 
-<h1>LastWave</h1>
+**A fast, native YouTube Music client for Android, with Material 3 Expressive and Liquid Glass UI, Bit-Perfect playback, Automix, Lossless addons and advanced audiophile features.**
 
-**Simple Android YouTube Music client with Material UI, Liquid Glass, Bit-Perfect playback, Automix, Lossless addons & advanced audiophile features.**
+<sub>Sonovo is a fork of <a href="https://github.com/Clash-Projects/LastWave-native">LastWave</a> by Clash-Projects, licensed under GPL-3.0.</sub>
 
-<br/>
-
-<p align="center">
-  <a href="https://t.me/clashprojects" target="_blank"><img src="docs/badges/btn_telegram_support.svg" alt="Telegram Support" height="42" /></a>
-  <a href="https://t.me/MaterialYouApp" target="_blank"><img src="docs/badges/btn_telegram_channel.svg" alt="Telegram Channel" height="42" /></a>
-  <a href="https://discord.gg/DmyM2p2fMe" target="_blank"><img src="docs/badges/btn_discord.svg" alt="Discord Community" height="42" /></a>
-</p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/daily?language=Kotlin" alt="Clash-Projects%2FLastWave-Native | Trendshift" width="250" height="55" />
-  </a>
-  &nbsp;
-  <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/weekly?language=Kotlin" alt="Clash-Projects%2FLastWave-Native | Trendshift" width="250" height="55" />
-  </a>
-  &nbsp;
-  <a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer">
-    <img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Clash-Projects%2FLastWave-Native | FMHY" height="55" />
-  </a>
-</p>
 </div>
 
 ---
 
-
-
-
 ## Overview
 
-LastWave is a fast, native YouTube Music client for Android that looks great and sounds even better. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
+Sonovo is a native YouTube Music client for Android that looks great and sounds even better. It gives you a clean, fluid design that adapts to your music.
 
-For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
+For audio lovers, it packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
 
 ---
-
 
 ## Features
 
@@ -120,81 +95,31 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 
 
-## Getting Started
+## Installation
 
-### Installation
-
-| Channel | Source | Compatibility |
-|:---|:---|:---|
-| **Stable Release** | [GitHub Releases](https://github.com/Clash-Projects/LastWave-native/releases) | Recommended for all users • Android 7.0+ (API 24+) |
-| **Nightly Builds** | [GitHub Actions](https://github.com/Clash-Projects/LastWave-native/actions) | Latest automated builds with bleeding-edge features |
-| **Desktop App** | [LastWave-Desktop](https://github.com/Clash-Projects/LastWave-Desktop) | Official desktop client for Windows, macOS & Linux |
-
-### Quick Setup
-
-1. Install the APK on your Android device.
-2. *(Optional)* Navigate to **Settings → Audio** to configure:
-   - **Bit-Perfect Output:** Enable exclusive USB DAC mode for bit-perfect audio.
-   - **AutoEQ Presets:** Search for your headphones/IEMs to apply calibrated parametric EQ curves.
-   - **Lossless Addons:** Enable the modular addon service for 24-bit Hi-Res FLAC playback.
-3. Start streaming music, listening to customized radios, and enjoying synced lyrics!
-
----
+Download the APK for the latest version and install it on an Android 7.0+ (API 24+) device. Optional audio features (Bit-Perfect output, AutoEQ presets, Lossless addons) are under **Settings → Audio**.
 
 ## Building from Source
 
-### Prerequisites
-- **JDK:** OpenJDK 17 or higher
-- **Android SDK:** API Level 34+ with CMake & Android NDK installed (for native audio C++ engine & USB driver)
-
-### Build Instructions
+**Prerequisites:** OpenJDK 17+, and the Android SDK (API 34+) with CMake and the NDK for the native audio engine and USB driver.
 
 ```bash
-# Clone the repository
-git clone https://github.com/Clash-Projects/LastWave-native.git
-cd LastWave-native
-
-# Build the release APK
-./gradlew assembleRelease
-
-# The generated APK will be at:
-# app/build/outputs/apk/release/app-release-unsigned.apk
+git clone https://github.com/ESwannie/sonovo.git
+cd sonovo
+./gradlew assembleDebug   # APK: app/build/outputs/apk/debug/
 ```
 
-> [!TIP]
-> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`.
-
 ---
 
-## Support the Project
+## About LastWave
 
-If LastWave has been useful to you, consider supporting its development.
-
-<div align="left">
-  <table style="margin: 0 auto; border-collapse: collapse; border: none;">
-    <tr>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://buymeacoffee.com/ajisth" target="_blank" style="text-decoration:none;"><img src="docs/badges/bmac.png" alt="Buy Me A Coffee" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://buymeachai.ezee.li/ajisth69" target="_blank" style="text-decoration:none;"><img src="docs/badges/upi.png" alt="UPI (Buy Me A Chai)" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://github.com/sponsors/ajisth69" target="_blank" style="text-decoration:none;"><img src="docs/badges/github_sponsors.svg" alt="GitHub Sponsors" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-    </tr>
-  </table>
-</div>
-
-
-
----
-
+Sonovo is built on [LastWave](https://github.com/Clash-Projects/LastWave-native), created by Clash-Projects and contributors. If you like this app, consider supporting the original author.
 
 ## Acknowledgements
 
-LastWave is made possible thanks to these open-source projects:
+Sonovo is made possible thanks to these open-source projects:
 
+- **[LastWave](https://github.com/Clash-Projects/LastWave-native)** — the app Sonovo is forked from; most of the code is theirs
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** — InnerTubeX & stream resolving
 - **[SimpMusic](https://github.com/maxrave-dev/SimpMusic)** — Canvas extraction & Liquid Glass inspiration
 - **[InnerTune](https://github.com/z-huang/InnerTune)** — InnerTube extraction architecture
@@ -206,26 +131,16 @@ LastWave is made possible thanks to these open-source projects:
 
 ---
 
-## Contributors
-
-LastWave wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
-
-<p align="center">
-  <a href="https://github.com/Clash-Projects/LastWave-Native/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=Clash-Projects/LastWave-Native" alt="Contributors" />
-  </a>
-</p>
-
 ---
 
+## License
+
+Sonovo is free software under the [GNU General Public License v3.0](LICENSE). Copyright belongs to the LastWave authors for their code and to the Sonovo contributors for their changes.
 
 ## Disclaimer
 
-LastWave is an open-source, non-commercial application developed strictly for educational and research purposes.
+Sonovo is an open-source, non-commercial application developed strictly for educational and research purposes.
 
 - **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or any of their subsidiaries.
-- **Content Delivery:** LastWave does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
+- **Content Delivery:** Sonovo does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
 - **Trademarks:** All product names, logos, trademarks, and registered trademarks belong to their respective owners.
-
-<!-- [![GitGem](https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg)](https://gitgem.org/github/Clash-Projects/LastWave-Native) -->
-<a href="https://gitgem.org/github/Clash-Projects/LastWave-Native"><img src="https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg" width="0" height="0" alt="" /></a>

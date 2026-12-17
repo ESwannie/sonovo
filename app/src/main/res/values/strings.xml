@@ -300,6 +300,7 @@
     <string name="settings_source_code">Source Code</string>
     <string name="settings_desktop_app">Download Desktop App</string>
     <string name="about_made_by">Made by Sonovo Team</string>
+    <string name="about_based_on">Based on LastWave by Clash-Projects · GPL-3.0</string>
 
     <!-- Common dialog buttons -->
     <string name="common_cancel">Cancel</string>

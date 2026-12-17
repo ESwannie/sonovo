@@ -276,7 +276,7 @@ private fun SupportHero(
             }
         }
         Icon(
-            painterResource(R.drawable.ic_lastwave_logo_mono), null,
+            painterResource(R.drawable.ic_launcher_monochrome), null,
             Modifier.fillMaxSize(0.60f).graphicsLayer {
                 rotationZ = breath.value * 5f
                 scaleX = 1f + breath.value * 0.045f
