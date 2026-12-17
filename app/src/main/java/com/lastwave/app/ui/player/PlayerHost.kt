@@ -296,7 +296,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -342,6 +341,9 @@ val LocalMusicPlayer = staticCompositionLocalOf<MusicPlayer> {
 val LocalAddToPlaylist = staticCompositionLocalOf<(PlayableTrack) -> Unit> {
     error("Add-to-playlist is only available inside PlayerHost")
 }
+
+/** The queue's swipe-to-add needs the view model's playlist state; null outside PlayerHost. */
+val LocalPlayerViewModel = staticCompositionLocalOf<PlayerViewModel?> { null }
 
 /**
  * Extra list-end clearance needed while the collapsed player overlays a
@@ -519,6 +521,7 @@ fun PlayerHost(
 
     var isPlayerDragging by remember { mutableStateOf(false) }
     val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
+    val playerSettled by remember { derivedStateOf { playerExpansion.value >= 1f } }
     val contentCovered by remember { derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging } }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
     val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
@@ -544,9 +547,9 @@ fun PlayerHost(
         }
     }
     LaunchedEffect(viewModel) {
-        viewModel.snackbarEvent.collect { msg ->
+        viewModel.snackbarEvent.collect {
             snackbarHostState.showSnackbar(
-                message = msg,
+                message = context.getString(com.lastwave.app.R.string.zero_volume_play_blocked),
                 duration = androidx.compose.material3.SnackbarDuration.Short,
             )
         }
@@ -564,6 +567,7 @@ fun PlayerHost(
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalAddToPlaylist provides requestAddToPlaylist,
+        LocalPlayerViewModel provides viewModel,
         LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {
             // Keep snackbars clear of the tray: its bottom lift plus its ~80dp card.
@@ -585,13 +589,8 @@ fun PlayerHost(
                     .fillMaxSize()
                     .drawWithContent {
                         // Under the opaque full player the shell is invisible, but drawing it anyway
-                        // re-rendered the whole feed (and its path clip, masked on the CPU) every frame.
-                        if (contentCovered) return@drawWithContent
-                        drawContent()
-                        val p = playerExpansion.value.coerceIn(0f, 1f)
-                        if (p > 0f) {
-                            drawRect(Color.Black.copy(alpha = 0.45f * p))
-                        }
+                        // re-rendered the whole feed every frame.
+                        if (!contentCovered) drawContent()
                     },
             ) {
                 Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
@@ -600,6 +599,16 @@ fun PlayerHost(
                     }
                 }
             }
+            // Scrim alpha as a layer property: a per-frame draw read would re-record its parent.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = if (contentCovered) 0f else 0.45f * playerExpansion.value.coerceIn(0f, 1f)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .background(Color.Black),
+            )
             if (miniPlayerInUse && showMiniPlayer) {
                 MiniPlayer(
                     state = state,
@@ -611,6 +620,7 @@ fun PlayerHost(
                     onClose = viewModel.player::stopAndClear,
                     bottomPadding = miniBottomPadding,
                     edgeToEdge = !hasBottomNavigation,
+                    timelineEnabled = settings.miniPlayerTimelineEnabled && !LocalLiquidGlass.current,
                     backdrop = if (miniGlass) miniBackdrop else null,
                     onCardBounds = { rootBounds ->
                         if (playerExpansion.value == 0f) {
@@ -684,7 +694,7 @@ fun PlayerHost(
                         }
                         .drawBehind {
                             // Solid card surface visible until the full player fades in.
-                            if (playerExpansion.value < 1f) drawRect(morphCardColor)
+                            if (!playerSettled) drawRect(morphCardColor)
                         },
                 ) {
                     Box(
@@ -755,7 +765,10 @@ fun PlayerHost(
                 AddToPlaylistDialogHost(
                     viewModel = viewModel,
                     track = track,
-                    onDismiss = { playlistTrack = null },
+                    onDismiss = {
+                        viewModel.cancelQuickPlaylistChange()
+                        playlistTrack = null
+                    },
                     onAdd = { playlistIds, duplicatePlaylistIds ->
                         viewModel.addToPlaylists(playlistIds, duplicatePlaylistIds, track)
                         playlistTrack = null
@@ -821,6 +834,7 @@ internal fun ExpandedPlayer(
         seekbarStyle = settings.seekbarStyle,
         wavySeekbarEnabled = settings.wavySeekbarEnabled,
         nowPlayingBackgroundStyle = settings.nowPlayingBackgroundStyle,
+        nowPlayingMediaGlassEnabled = settings.nowPlayingMediaGlassEnabled,
         nowPlayingDesign = settings.nowPlayingDesign,
         musicVideoFullBleed = settings.musicVideoFullBleed,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,

@@ -14,6 +14,7 @@ import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.playback.usb.UsbBitPerfectDriver
 import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -101,6 +102,7 @@ data class ScrobblerConnectionState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val lastFmKeyHealth: com.lastwave.app.data.network.LastFmKeyHealth,
     private val authCallback: com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator,
     private val homeRepository: com.lastwave.app.data.repository.HomeRepository,
     private val sessionPreferences: SessionPreferences,
@@ -144,6 +146,9 @@ class SettingsViewModel @Inject constructor(
     val connectedWatches get() = phoneWearableBridge.get().connectedWatches
     val watchSyncedPlaylistIds by lazy {
         settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }
+    val watchSyncedPlaylistIdsSelection by lazy {
+        settingsPreferences.watchSyncedPlaylistIdsSelection.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
     private val _availableWatchPlaylists = MutableStateFlow<List<com.lastwave.core.sync.WearPlaylistItem>>(emptyList())
     val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
@@ -391,8 +396,16 @@ class SettingsViewModel @Inject constructor(
 
     /** Prevent DataStore/Room/runtime write failures from escaping as an
      * uncaught root coroutine and terminating the app. */
-    private fun launchSettingsAction(action: String, block: suspend () -> Unit) =
-        viewModelScope.launch {
+    /**
+     * [durable] keeps the action alive past the screen: a save clears the form
+     * before it runs, so a cancelled write would lose what the user typed.
+     */
+    private fun launchSettingsAction(
+        action: String,
+        durable: Boolean = false,
+        block: suspend () -> Unit,
+    ) =
+        viewModelScope.launch(if (durable) kotlinx.coroutines.NonCancellable else kotlin.coroutines.EmptyCoroutineContext) {
             try {
                 block()
             } catch (cancellation: CancellationException) {
@@ -530,6 +543,22 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SettingsSharing, false)
 
     /**
+     * Bumped by every path that removes the saved Last.fm credentials. A save
+     * that outlives the screen compares it before writing, so clearing data or
+     * logging out cannot be undone by a check that was still in flight.
+     */
+    private val credentialEpoch = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /**
+     * True while the *saved* Last.fm key is one Last.fm refused. Derived, so a
+     * refused replacement never relabels the valid key still stored, and removing
+     * the key clears the warning.
+     */
+    val lastFmKeyRejected: StateFlow<Boolean> = combine(session, lastFmKeyHealth.rejectedKey) { state, rejected ->
+        rejected != null && rejected == state.apiKey
+    }.stateIn(viewModelScope, SettingsSharing, false)
+
+    /**
      * True when the user pasted their own API key + secret. There is no
      * shared key: web auth and every Last.fm call require this.
      */
@@ -544,7 +573,22 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_short)) }
             return
         }
-        launchSettingsAction("save API credentials") {
+        val epoch = credentialEpoch.get()
+        launchSettingsAction("save API credentials", durable = true) {
+            // Checked while the user is looking at the field: a key Last.fm refuses
+            // used to be saved silently, and every Last.fm-backed feature then
+            // failed without saying why.
+            val rejected = authRepository.verifyApiKey(key)
+            if (rejected != null) {
+                _uiState.update { it.copy(toastMessage = rejected) }
+                return@launchSettingsAction
+            }
+            // The credentials were removed while this check was running: the
+            // reset wins, or the save would put back what the user just cleared.
+            if (epoch != credentialEpoch.get()) {
+                android.util.Log.i(SETTINGS_TAG, "Dropped a Last.fm credential save: the credentials were reset")
+                return@launchSettingsAction
+            }
             authRepository.saveApiCredentials(key, secret)
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_saved)) }
         }
@@ -552,6 +596,7 @@ class SettingsViewModel @Inject constructor(
 
     /** Forgets the saved key (e.g. it was revoked). Reconnecting needs a key again. */
     fun clearApiKey() {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("remove the API key") {
             sessionPreferences.setApiCredentials("", "")
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_removed)) }
@@ -626,6 +671,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun logOut(onComplete: () -> Unit) {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("log out") {
             sessionPreferences.logOutApiCredentials()
             onComplete()
@@ -633,6 +679,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun clearSession(onComplete: () -> Unit) {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("clear the session") {
             sessionPreferences.clearAll()
             onComplete()
@@ -678,7 +725,6 @@ class SettingsViewModel @Inject constructor(
                 // Enabling DSP clarity disables Bit-Perfect mode
                 settingsPreferences.setBitPerfectEnabled(false)
                 applyNativeAudio { it.setBitPerfect(false) }
-                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
@@ -686,9 +732,9 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update Bit-Perfect mode") {
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
-            UsbExclusivePrefs.setEnabled(context, enabled)
             if (enabled) {
-                // When Bit-Perfect is turned on, automatically turn off Studio Master Clarity
+                // Keep the selected USB driver preference intact; usbdevfs is the default
+                // and Android 14+ Bit-Perfect Mixer stays available as an explicit choice.
                 settingsPreferences.setStudioMasterClarity(false)
                 applyNativeAudio { it.setStudioMasterClarity(false) }
             }
@@ -726,6 +772,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setButtonNowPlayingEnabled(enabled: Boolean) = launchSettingsAction("update button now playing setting") {
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
+    }
+
+    fun setMiniPlayerTimelineEnabled(enabled: Boolean) = launchSettingsAction("update mini player timeline setting") {
+        settingsPreferences.setMiniPlayerTimelineEnabled(enabled)
     }
 
     fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
@@ -771,18 +821,56 @@ class SettingsViewModel @Inject constructor(
         musicPlayer.hapticsController.triggerPreviewPulse(intensity)
     }
 
-    // ── USB exclusive output (direct DAC, default OFF) ──
+    // ── Bit-Perfect USB driver (Direct USB usbdevfs by default, or Android 14+ Mixer) ──
+
+    val bitPerfectDriver: StateFlow<UsbBitPerfectDriver> =
+        UsbExclusivePrefs.driverFlow(context)
+            .withSettingsFallback("Bit-Perfect USB driver", UsbBitPerfectDriver.USB_DEVFS)
+            .stateIn(viewModelScope, SettingsSharing, UsbBitPerfectDriver.USB_DEVFS)
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
         UsbExclusivePrefs.enabledFlow(context)
-            .withSettingsFallback("USB exclusive output", false)
-            .stateIn(viewModelScope, SettingsSharing, false)
+            .withSettingsFallback("USB exclusive output", true)
+            .stateIn(viewModelScope, SettingsSharing, true)
 
     val usbBufferDurationMs = UsbExclusivePrefs.bufferDurationFlow(context)
         .stateIn(viewModelScope, SettingsSharing, UsbExclusivePrefs.DEFAULT_BUFFER_MS)
 
     fun setUsbBufferDuration(durationMs: Int) = launchSettingsAction("update USB buffer duration") {
         UsbExclusivePrefs.setBufferDuration(context, durationMs)
+    }
+
+    fun setBitPerfectDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("update Bit-Perfect USB driver") {
+        if (driver == UsbBitPerfectDriver.USB_DEVFS &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+        ) {
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
+            return@launchSettingsAction
+        }
+        if (driver == UsbBitPerfectDriver.ANDROID_MIXER &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ) {
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_android_mixer_old)) }
+            return@launchSettingsAction
+        }
+        UsbExclusivePrefs.setDriver(context, driver)
+    }
+
+    fun enableBitPerfectWithDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("enable Bit-Perfect with driver") {
+        val selected = when {
+            driver == UsbBitPerfectDriver.ANDROID_MIXER &&
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                UsbBitPerfectDriver.USB_DEVFS
+            driver == UsbBitPerfectDriver.USB_DEVFS &&
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
+                UsbBitPerfectDriver.ANDROID_MIXER
+            else -> driver
+        }
+        UsbExclusivePrefs.setDriver(context, selected)
+        applyNativeAudio { it.setBitPerfect(true) }
+        settingsPreferences.setBitPerfectEnabled(true)
+        settingsPreferences.setStudioMasterClarity(false)
+        applyNativeAudio { it.setStudioMasterClarity(false) }
     }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {
@@ -833,11 +921,6 @@ class SettingsViewModel @Inject constructor(
     fun setInternalDirectEnabled(enabled: Boolean) = launchSettingsAction("update internal direct output") {
         com.lastwave.app.playback.usb.InternalDirectPrefs.setEnabled(context, enabled)
         if (enabled) {
-            // Same contract as USB exclusive: Bit-Perfect is what turns the DSP off.
-            applyNativeAudio { it.setBitPerfect(true) }
-            settingsPreferences.setBitPerfectEnabled(true)
-            settingsPreferences.setStudioMasterClarity(false)
-            applyNativeAudio { it.setStudioMasterClarity(false) }
             _uiState.update {
                 it.copy(toastMessage = context.getString(com.lastwave.app.R.string.settings_internal_direct_enabled_toast))
             }
@@ -893,7 +976,28 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update pause on zero volume setting") {
             settingsPreferences.setPauseOnZeroVolume(enabled)
         }
+    val persistentShuffle: StateFlow<Boolean> = settingsPreferences.settings
+        .map { it.persistentShuffle }
+        .withSettingsFallback("persistent shuffle", false)
+        .stateIn(viewModelScope, SettingsSharing, false)
+
+    fun setPersistentShuffle(enabled: Boolean) =
+        launchSettingsAction("update persistent shuffle setting") {
+            settingsPreferences.setPersistentShuffle(enabled)
+        }
+
+    fun setAutoSaveLikedOnPlay(enabled: Boolean) =
+        launchSettingsAction("update auto-save liked songs setting") {
+            settingsPreferences.setAutoSaveLikedOnPlay(enabled)
+        }
+
+    fun setAutoSaveLikedQuality(quality: Int) =
+        launchSettingsAction("update auto-save liked songs quality") {
+            settingsPreferences.setAutoSaveLikedQuality(quality)
+        }
+
     fun setWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update word-by-word lyrics") { settingsPreferences.setWordByWordLyrics(enabled) }
+    fun setContributeLyrics(enabled: Boolean) = launchSettingsAction("update contribute lyrics") { settingsPreferences.setContributeLyrics(enabled) }
     fun setLyricsProvider(provider: com.lastwave.app.data.local.LyricsProvider) = launchSettingsAction("update lyrics provider") { settingsPreferences.setLyricsProvider(provider) }
     fun setLyricsOffsetMs(offsetMs: Long) = launchSettingsAction("update lyrics sync offset") {
         settingsPreferences.setLyricsOffsetMs(offsetMs.coerceIn(-10000L, 10000L))
@@ -960,6 +1064,9 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update now playing monet color") {
             settingsPreferences.setNowPlayingMonetMode(mode)
         }
+    fun setNowPlayingMediaGlassEnabled(enabled: Boolean) = launchSettingsAction("update now playing media glass") {
+        settingsPreferences.setNowPlayingMediaGlassEnabled(enabled)
+    }
     fun setNowPlayingMonetColorHex(hex: String) =
         launchSettingsAction("update now playing custom monet color") {
             settingsPreferences.setNowPlayingMonetColorHex(hex)
@@ -1075,6 +1182,7 @@ class SettingsViewModel @Inject constructor(
     fun requestClearAllData() = _uiState.update { it.copy(showClearAllConfirm = true) }
     fun dismissClearAllConfirm() = _uiState.update { it.copy(showClearAllConfirm = false) }
     fun confirmClearAllData(onComplete: () -> Unit) {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("clear saved data") {
             // MusicPlayer.stopAndClear posts through Dispatchers.Main.immediate.
             // Invoke it on the main dispatcher before any suspension so queue,
@@ -1309,8 +1417,24 @@ class SettingsViewModel @Inject constructor(
         sb.appendLine(readCrashReports())
         sb.appendLine("---- startup trail (how far the last launches got) ----")
         sb.appendLine(runCatching { com.lastwave.app.StartupTrail.readTail(context) }.getOrDefault("(startup trail unavailable)"))
-        sb.appendLine("---- logcat (this process) ----")
-        sb.append(readOwnLogcat())
+        // Kept in memory for the whole process, unlike the phone's small logcat buffer,
+        // so a mid-song stop/reload still shows here minutes later.
+        sb.appendLine("---- playback journal (stalls, errors, re-resolves, stream swaps) ----")
+        sb.appendLine(
+            com.lastwave.app.playback.PlaybackDiagnostics.snapshot().joinToString("\n").ifBlank { "(no playback events)" },
+        )
+        val recorded = com.lastwave.app.diagnostics.LogcatRecorder.files(context)
+        if (recorded.isEmpty()) {
+            sb.appendLine("---- logcat (this process) ----")
+            sb.append(readOwnLogcat())
+        } else {
+            // Recorded continuously, so nothing has rotated out of the phone's small buffer.
+            sb.appendLine("---- logcat (recorded continuously, oldest first, earlier launches included) ----")
+            recorded.forEach { file ->
+                sb.appendLine("=== ${file.name} ===")
+                sb.appendLine(runCatching { file.readText(Charsets.UTF_8) }.getOrElse { "(unreadable: ${it.message})" })
+            }
+        }
         sb.appendLine("---- end ----")
         sb.toString()
     }

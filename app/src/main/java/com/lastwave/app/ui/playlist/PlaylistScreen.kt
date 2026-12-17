@@ -121,7 +121,6 @@ import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.PlaylistCover
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -141,14 +140,14 @@ import java.util.Locale
  * capability set, matching the original's playlist.js menu exactly).
  */
 
-private enum class PlaylistFilter(val label: String) {
-    ALL("All"),
-    LIKED("Liked"),
-    GENERATED("Generated"),
-    YTMUSIC("YT Music"),
-    SPOTIFY("Spotify"),
-    IMPORTED("Imported"),
-    PINNED("Pinned"),
+private enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: Int) {
+    ALL(R.string.pl_filter_all),
+    LIKED(R.string.wave_widget_playlist_liked),
+    GENERATED(R.string.pl_filter_generated),
+    YTMUSIC(R.string.pl_filter_ytmusic),
+    SPOTIFY(R.string.pl_filter_spotify),
+    IMPORTED(R.string.pl_filter_imported),
+    PINNED(R.string.pl_filter_pinned),
 }
 
 private val GENERATED_MODES = setOf(
@@ -199,6 +198,8 @@ fun PlaylistScreen(
     onOpenImport: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
@@ -380,7 +381,7 @@ fun PlaylistScreen(
                         modifier = Modifier.height(38.dp),
                     ) {
                         Text(
-                            text = filter.label,
+                            text = stringResource(filter.labelRes),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
@@ -402,18 +403,18 @@ fun PlaylistScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            "Search playlists...",
+                            textContext.getString(R.string.pl_search_playlists),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                         )
                     },
                     leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search", modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.wave_widget_search), modifier = Modifier.size(20.dp))
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Clear, contentDescription = textContext.getString(R.string.search_clear_cd), modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -438,13 +439,13 @@ fun PlaylistScreen(
                 ) {
                     Icon(
                         Icons.Rounded.AutoAwesome,
-                        contentDescription = "Generator",
+                        contentDescription = textContext.getString(R.string.nav_generator),
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "Generator",
+                        textContext.getString(R.string.nav_generator),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -465,7 +466,7 @@ fun PlaylistScreen(
                     .filter { pl ->
                         when (selectedFilter) {
                             PlaylistFilter.ALL -> true
-                            PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals("Liked Songs", ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
+                            PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals(textContext.getString(R.string.spotify_liked_songs_title), ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
                             PlaylistFilter.GENERATED -> pl.mode in GENERATED_MODES || pl.discoverSignature != null
                             PlaylistFilter.YTMUSIC -> pl.isYouTubeOnly || pl.remotePlaylistId != null
                             PlaylistFilter.SPOTIFY -> false
@@ -513,11 +514,14 @@ fun PlaylistScreen(
                     !hasHeroRow && filteredPlaylists.isEmpty() && !state.isGenerating &&
                         effectiveSpotify.isEmpty() -> EmptyState()
                     else -> LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = FloatingNavDefaults.contentBottomPadding()),
+                        // Keep the header gap fixed instead of scrolling extra top padding away.
+                        contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(TopCurvedSectionClipShape(horizontalInset = 16.dp, cornerRadius = 28.dp)),
+                            .padding(horizontal = 16.dp)
+                            // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
+                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {
@@ -586,7 +590,7 @@ fun PlaylistScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
-                                        "Playlist saved!",
+                                        textContext.getString(R.string.pl_playlist_saved),
                                         modifier = Modifier.padding(14.dp),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         fontWeight = FontWeight.Medium,
@@ -830,7 +834,7 @@ fun PlaylistScreen(
                         onClick = {
                             coverPickerPlaylistId = playlist.id
                             coverEditorPlaylistId = null
-                            coverPicker.launch(arrayOf("image/*"))
+                            com.lastwave.app.ui.common.launchSafely(coverPicker, arrayOf("image/*"), context)
                         },
                     ) {
                         Text(if (playlist.customCoverUri.isNullOrBlank()) stringResource(R.string.pl_choose_image) else stringResource(R.string.pl_change_image))

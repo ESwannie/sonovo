@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,30 +30,49 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.lastwave.app.R
 import androidx.compose.ui.zIndex
 import com.lastwave.app.ui.theme.Backdrop
+import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.headerLiquidGlass
+import com.lastwave.app.ui.theme.GlassEdge
+import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 
-/** What the glass blurs where nothing sits under the bar: the page itself, so the bar stays invisible. */
-@Composable
-internal fun headerGlassWash(): Brush = SolidColor(MaterialTheme.colorScheme.background)
+/** Only the bottom corners are rounded (24dp) for smooth full-bleed top alignment. */
+private val HeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
 /**
- * The unified top bar for all major screens: a flat title on the page colour.
- * With Liquid Glass it frosts whatever scrolls under it; otherwise it is the plain page colour.
+ * Theme-tinted wash for the glass to blur when no content sits under the
+ * header. Over the flat page colour the glass had nothing to refract and
+ * read as a black bar.
+ */
+@Composable
+internal fun headerGlassWash(): Brush {
+    val scheme = MaterialTheme.colorScheme
+    return Brush.horizontalGradient(
+        listOf(
+            scheme.primary.copy(alpha = 0.20f),
+            scheme.tertiary.copy(alpha = 0.08f),
+            scheme.secondary.copy(alpha = 0.16f),
+        ),
+    )
+}
+
+/**
+ * The unified top container for all major screens.
+ * Uses exact pure Kyant liquid glass chrome matching the navigation bar and player bar.
  * Window-inset aware: content pads for the status bar while the glass extends behind it.
  */
 @Composable
@@ -66,12 +86,15 @@ fun ExpressiveHeader(
     /** Extra row drawn inside the same glass pane, under the title row
      *  (e.g. Home's chip strip), full width with no side padding. */
     bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val isGlass = liquidGlass && isLiquidGlassBackdropSupported()
+    val isDark = LocalIsDarkTheme.current
     val backgroundColor = MaterialTheme.colorScheme.background
     val isCustomColor = containerColor != Color.Unspecified
+    val isTransparent = isCustomColor && containerColor == Color.Transparent
 
     // Local sibling backdrop so ExpressiveHeader is completely decoupled from
     // parent captures and never triggers HWUI render recursion.
@@ -86,7 +109,7 @@ fun ExpressiveHeader(
     val resolvedContainerColor = when {
         isCustomColor -> containerColor
         useGlass -> Color.Transparent
-        else -> backgroundColor
+        else -> MaterialTheme.colorScheme.surfaceContainer
     }
 
     Box(modifier.fillMaxWidth().zIndex(1f)) {
@@ -94,6 +117,7 @@ fun ExpressiveHeader(
             Box(
                 Modifier
                     .matchParentSize()
+                    .clip(HeaderShape)
                     .liquidGlassSource(headerBackdrop),
             ) {
                 Box(Modifier.fillMaxSize().background(headerGlassWash()))
@@ -101,18 +125,27 @@ fun ExpressiveHeader(
         }
 
         Surface(
-            shape = RectangleShape,
+            shape = if (isTransparent) RectangleShape else HeaderShape,
             color = resolvedContainerColor,
             tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
+            shadowElevation = if (useGlass || isTransparent) 0.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                // Let the glass side rails paint into the screen, beyond the header bounds.
+                .graphicsLayer { clip = false }
                 .then(
                     if (useGlass && effectiveBackdrop != null) {
                         Modifier.headerLiquidGlass(
                             backdrop = effectiveBackdrop,
-                            shape = RectangleShape,
+                            shape = HeaderShape,
                         )
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(
+                    if (useGlass && !isTransparent) {
+                        Modifier.hideGlassEdgeRim(GlassEdge.Top, backgroundColor)
                     } else {
                         Modifier
                     }
@@ -140,27 +173,39 @@ fun ExpressiveHeader(
                         FilledTonalIconButton(
                             onClick = onBack,
                             shapes = IconButtonDefaults.shapes(),
-                            colors = headerButtonColors(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = if (useGlass) Color.White.copy(alpha = if (isDark) 0.12f else 0.20f)
+                                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = if (useGlass) (if (isDark) Color.White else Color.Black)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                         }
                         Spacer(Modifier.width(12.dp))
                     }
 
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (titleContent != null) {
+                            titleContent()
+                        } else {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (useGlass) (if (isDark) Color.White else Color.Black)
+                                else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         subtitle?.let {
                             Text(
                                 it,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (useGlass) (if (isDark) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.7f))
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -188,18 +233,18 @@ fun HeaderActionIcon(
     contentDescription: String?,
     onClick: () -> Unit,
 ) {
+    val isGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
+    val isDark = LocalIsDarkTheme.current
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),
-        colors = headerButtonColors(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = if (isGlass) Color.White.copy(alpha = if (isDark) 0.12f else 0.20f)
+            else MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = if (isGlass) (if (isDark) Color.White else Color.Black)
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
     ) {
         Icon(icon, contentDescription = contentDescription)
     }
 }
-
-// Solid on the page colour: the old white-on-glass circles vanished once the bar went flat.
-@Composable
-private fun headerButtonColors() = IconButtonDefaults.filledTonalIconButtonColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)

@@ -10,6 +10,9 @@ import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.network.LastFmApiService
+import com.lastwave.app.data.network.LastFmErrors
+import com.lastwave.app.data.network.LastFmException
+import com.lastwave.app.data.network.LastFmKeyHealth
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
@@ -54,11 +57,11 @@ const val MIN_TASTE_MIX_SIZE = 20
 @Singleton
 class GenerateRepository @Inject constructor(
     private val api: LastFmApiService,
+    private val lastFmKeyHealth: LastFmKeyHealth,
     private val sessionPreferences: SessionPreferences,
     private val recommendationExclusionDao: RecommendationExclusionDao,
     private val tasteProfileProvider: TasteProfileProvider,
     private val playlistRepository: PlaylistRepository,
-    private val viewingProfileState: com.lastwave.app.data.repository.ViewingProfileState,
     private val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
     private val recommendationRepository: RecommendationRepository,
     private val songPlayStatsDao: SongPlayStatsDao,
@@ -96,6 +99,11 @@ class GenerateRepository @Inject constructor(
         // rather than a silent anonymous call.
         val apiKey = session.apiKey
         if (apiKey.isBlank()) throw IllegalStateException("Add your Last.fm API key in Settings → Integrations")
+        // Last.fm already refused this exact key: asking again only repeats the
+        // 403, so say what is wrong once and let the caller degrade.
+        if (lastFmKeyHealth.isRejected(apiKey)) {
+            throw LastFmException(LastFmKeyHealth.KEY_REJECTED_MESSAGE, 10)
+        }
         val requestParams = params + ("api_key" to apiKey) + ("format" to "json")
         // Keep the in-flight key deterministic without retaining the private
         // API key in memory longer than the request itself.
@@ -113,13 +121,22 @@ class GenerateRepository @Inject constructor(
                 val response = withTimeout(GENERATE_REQUEST_TIMEOUT_MS) {
                     lastFmRequestGate.withPermit { api.get(requestParams) }
                 }
-                val body = response.body()?.string()
-                if (!response.isSuccessful || body.isNullOrBlank()) {
-                    throw IllegalStateException("Last.fm request failed (${response.code()})")
+                // Last.fm answers a rejected key with a JSON error body, not just a
+                // status code, so the body is read either way: "Last.fm request
+                // failed (403)" told nobody which field to fix. Retrofit keeps a
+                // failed response's body in errorBody(), so reading only body()
+                // left every 403 without a reason and without marking the key.
+                val body = (if (response.isSuccessful) response.body() else response.errorBody())?.string()
+                val parsed = body?.takeIf { it.isNotBlank() }?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
+                val errorCode = parsed?.get("error")?.let { runCatching { it.toString().toInt() }.getOrNull() }
+                if (errorCode != null) {
+                    if (errorCode in LastFmKeyHealth.KEY_ERROR_CODES || response.code() == 401 || response.code() == 403) {
+                        lastFmKeyHealth.markRejected(apiKey)
+                    }
+                    throw LastFmException(LastFmErrors.friendlyMessage(errorCode, parsed["message"]?.toString()), errorCode)
                 }
-                val parsed = json.parseToJsonElement(body).jsonObject
-                parsed["error"]?.let {
-                    throw IllegalStateException(parsed["message"]?.toString() ?: "Last.fm error")
+                if (!response.isSuccessful || parsed == null) {
+                    throw IllegalStateException("Last.fm request failed (${response.code()})")
                 }
                 parsed
             }.also { request ->
@@ -135,11 +152,8 @@ class GenerateRepository @Inject constructor(
 
 
 
-    /** Whichever profile is currently being viewed on Home (see
-     *  ViewingProfileState) — a friend's username if the friend-switcher is
-     *  active there, otherwise the signed-in session's own username. */
-    private suspend fun username(): String =
-        viewingProfileState.viewingUsername.value ?: sessionPreferences.awaitLoadedSession().username
+    /** The signed-in Last.fm username. */
+    private suspend fun username(): String = sessionPreferences.awaitLoadedSession().username
 
     // ── Shared helpers — exact ports of shuffleArray / deduplicateTracks / _precheckTracks ──
 
@@ -574,18 +588,8 @@ class GenerateRepository @Inject constructor(
 
     // ── Fetch modes ──
 
+    /** Global chart from YouTube Music (its home songs when charts are empty). */
     suspend fun fetchChartTracks(limit: Int = 30): List<GeneratedTrack> {
-        val page = (1..3).random()
-        val lastFm = try {
-            val result = call(mapOf("method" to "chart.gettoptracks", "limit" to (limit * 2).coerceAtLeast(limit).toString(), "page" to page.toString()))
-            val tracks = GenerateJson.normalise(result["tracks"]?.jsonObject?.get("track"))
-            filterPlayable(shuffle(filterRecommendationExclusions(tracks))).take(limit)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            emptyList()
-        }
-        if (lastFm.isNotEmpty()) return lastFm
         val charts = innerTube.fetchCharts()
         val fallback = if (charts.isNotEmpty()) charts else innerTube.fetchHomeSongs()
         return filterRecommendationExclusions(fallback.map { it.toGeneratedTrack() }).take(limit)
@@ -1130,7 +1134,7 @@ class GenerateRepository @Inject constructor(
                 onProgress("Blending ListenBrainz taste & discoveries\u2026")
                 coroutineScope {
                     val lbStatsDeferred = async(Dispatchers.IO) {
-                        runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, lbAccount).getOrNull() }.getOrNull()
+                        runCatching { extraStatsRepository.fetchBrainzTaste(lbAccount).getOrNull() }.getOrNull()
                     }
                     val cfRecsDeferred = async(Dispatchers.IO) {
                         runCatching { listenBrainzClient.userRecommendations(lbAccount, maxOf(25, total)) }.getOrDefault(emptyList())
@@ -1491,8 +1495,7 @@ class GenerateRepository @Inject constructor(
         precheck(shuffle(allowed)).take(count).ifEmpty { deduplicate(allowed).take(count) }
     }
 
-    // ── My Recommendations — delegates the heavy scoring/pipeline logic to
-    //    RecommendationEngine, kept as a separate file given its size. ──
+    // ── My Recommendations — YouTube Music first, ListenBrainz and local taste behind. ──
 
     suspend fun fetchRecommendations(
         total: Int,
@@ -1500,8 +1503,8 @@ class GenerateRepository @Inject constructor(
     ): List<GeneratedTrack> = kotlinx.coroutines.supervisorScope {
         onProgress("Building your taste profile\u2026")
         val profile = tasteProfileProvider.get()
-        val lastFmAvailable = runCatching { isLastFmAvailable() }.getOrDefault(false)
-        // Primary: YouTube Music discovery from full taste (YT + local seeds).
+        // YouTube Music discovery from full taste (YT + local seeds), filled by
+        // ListenBrainz recommendations and local listening; Last.fm is not used.
         val youtubeDeferred = async(Dispatchers.IO) {
             try {
                 val seeds = profile.recentTracksRaw + profile.topTracksRaw +
@@ -1532,65 +1535,24 @@ class GenerateRepository @Inject constructor(
                 runCatching { listenBrainzClient.userLovedTracks(lbAccount, 150) }.getOrDefault(emptyList())
             } else emptyList()
         }
-        if (lastFmAvailable) {
-            try {
-                val lovedRes = call(mapOf("method" to "user.getlovedtracks", "user" to username(), "limit" to "200"))
-                GenerateJson.normalise(lovedRes["lovedtracks"]?.jsonObject?.get("track")).forEach { blacklist.add(it.key) }
-            } catch (e: Exception) { Log.d(TAG, "fetchRecommendations loved-tracks miss", e) }
-        }
         lbLovedDeferred.await().forEach { (title, artist) -> blacklist.add(GeneratedTrack(title, artist).key) }
-        val savedPlaylistKeys = savedPlaylistTrackKeys()
 
-        // Supplementary: Last.fm scoring engine only when connected. Guest /
-        // offline skips it entirely and relies on YouTube + ListenBrainz + local.
-        val recommended: List<GeneratedTrack> = if (lastFmAvailable) {
-            val engine = RecommendationEngine(
-                rawCall = { params -> call(params) },
-                isFresh = { tracks -> filterRecommendationExclusions(tracks) },
-                onProgress = onProgress,
-            )
-            try {
-                engine.run(
-                    total,
-                    profile,
-                    blacklist,
-                    savedPlaylistKeys,
-                    youtubeCandidates = youtubeDeferred.await().filterNot { it.key in blacklist },
-                )
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: Exception) {
-                Log.d(TAG, "Last.fm recommendation engine unavailable", error)
-                emptyList()
-            }
-        } else {
-            emptyList()
-        }
-        onProgress("Curating YouTube Music recommendations\u2026")
-        val youtube = if (lastFmAvailable) youtubeDeferred.await() else {
-            // Already awaited inside engine.run above when connected; for
-            // guest we await here (deferred is complete, no extra cost).
-            runCatching { youtubeDeferred.await() }.getOrDefault(emptyList())
-        }
+        onProgress("Curating YouTube Music recommendations…")
+        val youtubeFresh = runCatching { youtubeDeferred.await() }.getOrDefault(emptyList()).filterNot { it.key in blacklist }
         val lbCfFresh = lbCfDeferred.await().filterNot { it.key in blacklist }
-        val youtubeFresh = youtube.filterNot { it.key in blacklist }
-        // YouTube-first: YT leads, Last.fm / ListenBrainz CF fills when connected.
-        val blended = if (lastFmAvailable) {
-            youtubeFirstBlend(youtube = youtubeFresh, lastFm = recommended)
-        } else {
-            val localEngine = LocalTasteSuggestionEngine(
-                songPlayStatsDao,
-                recommendationExclusionDao,
-                playlistRepository,
-                innerTube,
-                recommendationRepository,
-            )
-            val tasteSuggestions = runCatching { localEngine.run(total) }.getOrDefault(emptyList()).filterNot { it.key in blacklist }
-            val fallback = if (youtubeFresh.size + tasteSuggestions.size + lbCfFresh.size < total) {
-                fetchLocalFallbackMix(total).filterNot { it.key in blacklist }
-            } else emptyList()
-            deduplicate(lbCfFresh + tasteSuggestions + youtubeFresh + fallback)
-        }
+        val localEngine = LocalTasteSuggestionEngine(
+            songPlayStatsDao,
+            recommendationExclusionDao,
+            playlistRepository,
+            innerTube,
+            recommendationRepository,
+        )
+        val tasteSuggestions = runCatching { localEngine.run(total) }.getOrDefault(emptyList()).filterNot { it.key in blacklist }
+        val fallback = if (youtubeFresh.size + tasteSuggestions.size + lbCfFresh.size < total) {
+            fetchLocalFallbackMix(total).filterNot { it.key in blacklist }
+        } else emptyList()
+        // YouTube leads; ListenBrainz and local taste fill behind it.
+        val blended = deduplicate(youtubeFresh + lbCfFresh + tasteSuggestions + fallback)
         val result = filterPlayable(filterRecommendationExclusions(blended)).take(total)
         if (result.size < total) {
             val pad = fetchLocalFallbackMix(total * 2)

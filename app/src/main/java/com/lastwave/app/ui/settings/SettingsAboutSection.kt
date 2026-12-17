@@ -278,6 +278,8 @@ internal fun AppIconSelectorCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
+    val textContext = LocalContext.current
+
     val shape = groupShape(position)
     var isExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val arrowRotation by androidx.compose.animation.core.animateFloatAsState(
@@ -305,11 +307,10 @@ internal fun AppIconSelectorCard(
                     .clickable { isExpanded = !isExpanded },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Apps,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+                IconBadge(
+                    icon = Icons.Rounded.Apps,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
@@ -322,12 +323,14 @@ internal fun AppIconSelectorCard(
                         stringResource(currentIcon.subtitleRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = { isExpanded = !isExpanded }) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse app icons" else "Expand app icons",
+                        contentDescription = if (isExpanded) textContext.getString(R.string.set_collapse_app_icons) else textContext.getString(R.string.set_expand_app_icons),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
                     )
@@ -351,7 +354,10 @@ internal fun AppIconSelectorCard(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(14.dp))
-                                    .clickable { onSelectAppIcon(icon) }
+                                    .clickable {
+                                        com.lastwave.app.data.local.AppIconManager.updateSplashTheme(textContext, icon)
+                                        onSelectAppIcon(icon)
+                                    }
                                     .padding(vertical = 6.dp, horizontal = 4.dp),
                             ) {
                                 Box(
@@ -591,6 +597,8 @@ internal fun AboutCard(
     versionName: String,
     appIcon: AppIcon = AppIcon.DEFAULT,
 ) {
+    val textContext = LocalContext.current
+
     val context = LocalContext.current
     Card(
         shape = CardOuterShape,
@@ -632,7 +640,7 @@ internal fun AboutCard(
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Text(
-                    "Version $versionName",
+                    textContext.getString(R.string.set_version_value, (versionName).toString()),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontWeight = FontWeight.Medium,

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.R
+import androidx.compose.ui.platform.LocalContext
 import com.lastwave.app.data.local.SeekbarStyle
 import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
@@ -81,11 +83,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
@@ -194,87 +196,10 @@ internal fun SyncedLyricsProgressHost(
     )
 }
 
-/**
-
- * Leaf host for transport controls: owns the 60ms seekbar clock so the panel
- * above stays static. No behavior change, strictly fewer recompositions.
- */
-@Composable
-internal fun ModernLyricsControlsHost(
-    state: MusicPlayerState,
-    progressFlow: StateFlow<PlaybackProgressState>,
-    progressInitial: PlaybackProgressState,
-    player: MusicPlayer,
-    seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
-    wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
-    onToggleFullscreen: (() -> Unit)? = null,
-    isFullscreen: Boolean = false,
-    lyricsOffsetMs: Long = 0L,
-    onOpenLyricsOffset: (() -> Unit)? = null,
-    controlsVisible: Boolean = true,
-    displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
-    translationLoading: Boolean = false,
-    romanizationLoading: Boolean = false,
-    translationAvailable: Boolean = false,
-    onToggleTranslation: () -> Unit = {},
-    onToggleRomanization: () -> Unit = {},
-    showFontSlider: Boolean = false,
-    onShowFontSliderChange: (Boolean) -> Unit = {},
-    onOpenLyricsSource: (() -> Unit)? = null,
-    lyricsFontScale: Float = 1f,
-    onLyricsFontScaleChange: (Float) -> Unit = {},
-    onLyricsFontScalePreview: (Float) -> Unit = {},
-    primaryColor: Color = MaterialTheme.colorScheme.primary,
-    secondaryColor: Color = MaterialTheme.colorScheme.secondary,
-    tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
-    canShareLyrics: Boolean = false,
-    onShareLyrics: () -> Unit = {},
-    lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
-    onLyricsStyleChange: (LyricsStyle) -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val progress by progressFlow.collectAsStateWithLifecycle(initialValue = progressInitial)
-    ModernLyricsControls(
-        state = state,
-        currentPositionMs = progress.positionMs,
-        totalDurationMs = if (progress.durationMs > 0) progress.durationMs else state.durationMs,
-        player = player,
-        seekbarStyle = seekbarStyle,
-        wavySeekbarEnabled = wavySeekbarEnabled,
-        onToggleFullscreen = onToggleFullscreen,
-        isFullscreen = isFullscreen,
-        lyricsOffsetMs = lyricsOffsetMs,
-        onOpenLyricsOffset = onOpenLyricsOffset,
-        controlsVisible = controlsVisible,
-        displayMode = displayMode,
-        translationLoading = translationLoading,
-        romanizationLoading = romanizationLoading,
-        translationAvailable = translationAvailable,
-        onToggleTranslation = onToggleTranslation,
-        onToggleRomanization = onToggleRomanization,
-        showFontSlider = showFontSlider,
-        onShowFontSliderChange = onShowFontSliderChange,
-        onOpenLyricsSource = onOpenLyricsSource,
-        lyricsFontScale = lyricsFontScale,
-        onLyricsFontScaleChange = onLyricsFontScaleChange,
-        onLyricsFontScalePreview = onLyricsFontScalePreview,
-        primaryColor = primaryColor,
-        secondaryColor = secondaryColor,
-        tertiaryColor = tertiaryColor,
-        canShareLyrics = canShareLyrics,
-        onShareLyrics = onShareLyrics,
-        lyricsStyle = lyricsStyle,
-        onLyricsStyleChange = onLyricsStyleChange,
-        modifier = modifier,
-    )
-}
-
-
 @Composable
 internal fun ModernLyricsControls(
     state: MusicPlayerState,
-    currentPositionMs: Long,
-    totalDurationMs: Long,
+    progressFlow: StateFlow<PlaybackProgressState>,
     player: MusicPlayer,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -304,6 +229,8 @@ internal fun ModernLyricsControls(
     onLyricsStyleChange: (LyricsStyle) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val textContext = LocalContext.current
+
     val playerForeground = LocalPlayerForeground.current
     var sliderPosition by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
     var isDragging by remember { mutableStateOf(false) }
@@ -346,7 +273,7 @@ internal fun ModernLyricsControls(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Lyrics size: ${(currentDisplayScale * 100).roundToInt()}%",
+                            text = textContext.getString(R.string.player_lyrics_size_value_percent, ((currentDisplayScale * 100).roundToInt()).toString()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = playerForeground.copy(alpha = 0.90f),
@@ -363,7 +290,7 @@ internal fun ModernLyricsControls(
                                 modifier = Modifier.height(26.dp),
                             ) {
                                 Text(
-                                    "Reset",
+                                    textContext.getString(R.string.common_reset),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
@@ -442,7 +369,7 @@ internal fun ModernLyricsControls(
                 ) {
                     Icon(
                         if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                        contentDescription = if (isFullscreen) "Exit fullscreen lyrics" else "Fullscreen lyrics",
+                        contentDescription = if (isFullscreen) textContext.getString(R.string.player_exit_fullscreen_lyrics) else textContext.getString(R.string.player_fullscreen_lyrics),
                         modifier = Modifier.size(24.dp),
                         tint = playerForeground.copy(alpha = 0.90f),
                     )
@@ -477,7 +404,7 @@ internal fun ModernLyricsControls(
             ) {
                 Icon(
                     Icons.Rounded.MoreVert,
-                    contentDescription = "Lyrics options",
+                    contentDescription = textContext.getString(R.string.player_lyrics_options),
                     modifier = Modifier.size(24.dp),
                     tint = playerForeground.copy(alpha = 0.90f),
                 )
@@ -542,15 +469,14 @@ internal fun ModernLyricsControls(
                 lastSeekValue = null
             }
         }
+        // Bar moves per pixel inside the slider; this scope reads only the 1 s labels.
+        val progress = rememberThrottledProgress(progressFlow, state.durationMs)
+        val totalDurationMs = progress.durationMs.longValue
         val end = totalDurationMs.coerceAtLeast(1).toFloat()
-        val shown = dragValue ?: if (totalDurationMs > 0L) {
-            currentPositionMs.coerceIn(0L, totalDurationMs).toFloat()
-        } else {
-            currentPositionMs.coerceAtLeast(0L).toFloat()
-        }
+        val shown = dragValue ?: (progress.elapsedSeconds.longValue * 1000L).toFloat()
 
         PlayerProgressSlider(
-            value = shown.coerceIn(0f, end),
+            value = { (dragValue ?: progress.fraction.floatValue * totalDurationMs).coerceIn(0f, end) },
             onValueChange = {
                 dragValue = it
                 lastSeekValue = it
@@ -564,7 +490,7 @@ internal fun ModernLyricsControls(
             },
             valueRange = 0f..end,
             enabled = totalDurationMs > 0,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onSizeChanged { progress.barWidthPx.intValue = it.width },
             interactionSource = seekInteraction,
             primaryColor = primaryColor,
             tertiaryColor = tertiaryColor,
@@ -621,7 +547,7 @@ internal fun ModernLyricsControls(
                 ) {
                     Icon(
                         Icons.Rounded.SkipPrevious,
-                        "Previous",
+                        textContext.getString(R.string.desc_previous),
                         Modifier.size(24.dp).graphicsLayer { translationX = prevNudge.value },
                         tint = playerForeground.copy(alpha = 0.94f),
                     )
@@ -694,7 +620,7 @@ internal fun ModernLyricsControls(
                 ) {
                     Icon(
                         Icons.Rounded.SkipNext,
-                        "Next",
+                        textContext.getString(R.string.desc_next),
                         Modifier.size(24.dp).graphicsLayer { translationX = nextNudge.value },
                         tint = playerForeground.copy(alpha = 0.94f),
                     )
@@ -728,6 +654,8 @@ internal fun LyricsOptionsMenuDialog(
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
     onLyricsStyleChange: (LyricsStyle) -> Unit = LocalLyricsStyleState.current.onStyleChange ?: {},
 ) {
+    val textContext = LocalContext.current
+
     val onOpenLyricsSource = onOpenLyricsSource?.let { hapticClick(action = it) }
     val onShareLyrics = hapticClick(action = onShareLyrics)
     val onToggleTranslation = hapticClick(
@@ -774,7 +702,7 @@ internal fun LyricsOptionsMenuDialog(
                         }
                     }
                     Text(
-                        text = "Lyrics options",
+                        text = textContext.getString(R.string.player_lyrics_options),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -788,7 +716,7 @@ internal fun LyricsOptionsMenuDialog(
                     ) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = textContext.getString(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
@@ -797,8 +725,8 @@ internal fun LyricsOptionsMenuDialog(
 
                 // Provider and Share sit side by side as one connected pair.
                 val actions = listOfNotNull(
-                    onOpenLyricsSource?.let { Triple(Icons.Rounded.Lyrics, "Provider", it) },
-                    if (canShareLyrics) Triple(Icons.Rounded.Share, "Share lyrics", onShareLyrics) else null,
+                    onOpenLyricsSource?.let { Triple(Icons.Rounded.Lyrics, textContext.getString(R.string.details_provider), it) },
+                    if (canShareLyrics) Triple(Icons.Rounded.Share, textContext.getString(R.string.lyshare_title), onShareLyrics) else null,
                 )
                 if (actions.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -829,7 +757,7 @@ internal fun LyricsOptionsMenuDialog(
                 var localScale by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Text size", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(textContext.getString(R.string.player_text_size), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text(
                             "${(localScale * 100).roundToInt()}%",
                             style = MaterialTheme.typography.titleMedium,
@@ -849,7 +777,7 @@ internal fun LyricsOptionsMenuDialog(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                 modifier = Modifier.height(32.dp),
                             ) {
-                                Text("Reset", style = MaterialTheme.typography.labelLarge)
+                                Text(textContext.getString(R.string.common_reset), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -878,9 +806,9 @@ internal fun LyricsOptionsMenuDialog(
                 val onCenteredChange = alignment.onCenteredChange
                 if (onCenteredChange != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Alignment", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(textContext.getString(R.string.player_alignment), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(false to "Auto", true to "Center").forEachIndexed { index, (centered, label) ->
+                            listOf(false to textContext.getString(R.string.video_quality_auto), true to textContext.getString(R.string.player_center)).forEachIndexed { index, (centered, label) ->
                                 val selected = alignment.centered == centered
                                 LyricsOptionsPill(
                                     selected = selected,
@@ -903,7 +831,7 @@ internal fun LyricsOptionsMenuDialog(
 
                 LyricsOptionsRow(
                     Icons.Rounded.Palette,
-                    "Lyrics style",
+                    textContext.getString(R.string.common_lyrics_style),
                     onClick = { showStyleDialog = true },
                 ) {
                     Text(
@@ -932,13 +860,13 @@ internal fun LyricsOptionsMenuDialog(
                 }
 
                 if (translationAvailable) {
-                    LyricsOptionsRow(Icons.Rounded.Translate, "Translate lyrics", onToggleTranslation) {
+                    LyricsOptionsRow(Icons.Rounded.Translate, textContext.getString(R.string.ly_translate_cd), onToggleTranslation) {
                         androidx.compose.material3.Switch(
                             checked = displayMode == LyricsDisplayMode.Translated,
                             onCheckedChange = { onToggleTranslation() },
                         )
                     }
-                    LyricsOptionsRow(Icons.Rounded.Language, "Romanize lyrics", onToggleRomanization) {
+                    LyricsOptionsRow(Icons.Rounded.Language, textContext.getString(R.string.ly_romanize_cd), onToggleRomanization) {
                         androidx.compose.material3.Switch(
                             checked = displayMode == LyricsDisplayMode.Romanized,
                             onCheckedChange = { onToggleRomanization() },
@@ -949,7 +877,7 @@ internal fun LyricsOptionsMenuDialog(
                 if (onOpenLyricsOffset != null) {
                     LyricsOptionsRow(
                         Icons.Rounded.Timer,
-                        "Sync offset",
+                        textContext.getString(R.string.player_sync_offset),
                         onClick = {
                             onDismiss()
                             onOpenLyricsOffset()
@@ -977,7 +905,7 @@ internal fun LyricsOptionsMenuDialog(
                         .fillMaxWidth()
                         .height(38.dp),
                 ) {
-                    Text("Done", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(textContext.getString(R.string.common_done), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
