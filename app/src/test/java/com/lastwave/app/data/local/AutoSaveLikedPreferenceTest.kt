@@ -5,7 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.google.common.truth.Truth.assertThat
-import com.lastwave.app.data.lossless.LosslessMusicApi
 import com.lastwave.app.ui.settings.EntryType
 import com.lastwave.app.ui.settings.SettingsSearchIndex
 import com.lastwave.app.ui.settings.SettingsTab
@@ -39,11 +38,11 @@ class AutoSaveLikedPreferenceTest {
         }
         assertThat(enabled.autoSaveLikedOnPlay).isTrue()
 
-        prefs.setAutoSaveLikedQuality(LosslessMusicApi.QUALITY_CD_LOSSLESS)
+        prefs.setAutoSaveLikedQuality(StreamingQuality.CD_LOSSLESS)
         val overridden = withTimeout(5_000L) {
-            prefs.settings.first { it.autoSaveLikedQuality == LosslessMusicApi.QUALITY_CD_LOSSLESS }
+            prefs.settings.first { it.autoSaveLikedQuality == StreamingQuality.CD_LOSSLESS }
         }
-        assertThat(overridden.autoSaveLikedQuality).isEqualTo(LosslessMusicApi.QUALITY_CD_LOSSLESS)
+        assertThat(overridden.autoSaveLikedQuality).isEqualTo(StreamingQuality.CD_LOSSLESS)
 
         prefs.setAutoSaveLikedQuality(9999)
         val sanitized = withTimeout(5_000L) {

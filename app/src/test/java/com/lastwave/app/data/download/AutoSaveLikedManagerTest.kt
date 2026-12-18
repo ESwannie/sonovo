@@ -4,7 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_MATCH_PLAYING
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.playlist.TrackLikeController
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayer
@@ -91,7 +91,7 @@ class AutoSaveLikedManagerTest {
         val track = song(id = "vid1")
         likedTrackKeys.value = setOf(likeKeyFor(track))
         settingsFlow.value = MiscSettings(autoSaveLikedOnPlay = false)
-        playerState.value = playingState(track, qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS)
+        playerState.value = playingState(track, qualityTier = StreamingQuality.CD_LOSSLESS)
 
         createManager(backgroundScope).start()
         advanceTimeBy(SETTLE_DELAY_MS * 2)
@@ -107,7 +107,7 @@ class AutoSaveLikedManagerTest {
         val track = song(id = "vid1")
         likedTrackKeys.value = emptySet()
         settingsFlow.value = MiscSettings(autoSaveLikedOnPlay = true)
-        playerState.value = playingState(track, qualityTier = LosslessMusicApi.QUALITY_MP3_320)
+        playerState.value = playingState(track, qualityTier = StreamingQuality.MP3_320)
 
         createManager(backgroundScope).start()
         advanceTimeBy(SETTLE_DELAY_MS * 2)
@@ -132,7 +132,7 @@ class AutoSaveLikedManagerTest {
         settingsFlow.value = MiscSettings(autoSaveLikedOnPlay = true)
         playerState.value = playingState(
             track = track,
-            qualityTier = LosslessMusicApi.QUALITY_HI_RES_96,
+            qualityTier = StreamingQuality.HI_RES_96,
             durationMs = 243_000L,
         )
 
@@ -156,7 +156,7 @@ class AutoSaveLikedManagerTest {
                 year = null,
                 videoId = "dQw4w9WgXcQ",
                 durationMs = 243_000L,
-                qualityOverride = LosslessMusicApi.QUALITY_HI_RES_96,
+                qualityOverride = StreamingQuality.HI_RES_96,
             )
         }
     }
@@ -167,9 +167,9 @@ class AutoSaveLikedManagerTest {
         likedTrackKeys.value = setOf(likeKeyFor(track))
         settingsFlow.value = MiscSettings(
             autoSaveLikedOnPlay = true,
-            autoSaveLikedQuality = LosslessMusicApi.QUALITY_CD_LOSSLESS,
+            autoSaveLikedQuality = StreamingQuality.CD_LOSSLESS,
         )
-        playerState.value = playingState(track, qualityTier = LosslessMusicApi.QUALITY_MAX_HI_RES)
+        playerState.value = playingState(track, qualityTier = StreamingQuality.MAX_HI_RES)
 
         createManager(backgroundScope).start()
         advanceTimeBy(SETTLE_DELAY_MS)
@@ -184,7 +184,7 @@ class AutoSaveLikedManagerTest {
                 year = null,
                 videoId = track.videoId,
                 durationMs = track.durationMs,
-                qualityOverride = LosslessMusicApi.QUALITY_CD_LOSSLESS,
+                qualityOverride = StreamingQuality.CD_LOSSLESS,
             )
         }
     }
@@ -192,13 +192,13 @@ class AutoSaveLikedManagerTest {
     @Test
     fun matchPlayingQualitySetting_tracksEachPlayingTier() {
         val tiers = listOf(
-            LosslessMusicApi.QUALITY_YOUTUBE,
-            LosslessMusicApi.QUALITY_DATA_SAVER,
-            LosslessMusicApi.QUALITY_MP3_320,
-            LosslessMusicApi.QUALITY_CD_LOSSLESS,
-            LosslessMusicApi.QUALITY_HI_RES_96,
-            LosslessMusicApi.QUALITY_MAX_HI_RES,
-            LosslessMusicApi.QUALITY_DOLBY_ATMOS,
+            StreamingQuality.YOUTUBE,
+            StreamingQuality.DATA_SAVER,
+            StreamingQuality.MP3_320,
+            StreamingQuality.CD_LOSSLESS,
+            StreamingQuality.HI_RES_96,
+            StreamingQuality.MAX_HI_RES,
+            StreamingQuality.DOLBY_ATMOS,
         )
 
         tiers.forEachIndexed { idx, expectedQuality ->
@@ -246,11 +246,11 @@ class AutoSaveLikedManagerTest {
         settingsFlow.value = MiscSettings(autoSaveLikedOnPlay = true)
 
         createManager(backgroundScope).start()
-        playerState.value = playingState(first, currentIndex = 0, qualityTier = LosslessMusicApi.QUALITY_YOUTUBE)
+        playerState.value = playingState(first, currentIndex = 0, qualityTier = StreamingQuality.YOUTUBE)
         advanceTimeBy(1_000L)
         runCurrent()
 
-        playerState.value = playingState(second, currentIndex = 1, qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS)
+        playerState.value = playingState(second, currentIndex = 1, qualityTier = StreamingQuality.CD_LOSSLESS)
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
 
@@ -275,7 +275,7 @@ class AutoSaveLikedManagerTest {
                 year = null,
                 videoId = second.videoId,
                 durationMs = second.durationMs,
-                qualityOverride = LosslessMusicApi.QUALITY_CD_LOSSLESS,
+                qualityOverride = StreamingQuality.CD_LOSSLESS,
             )
         }
     }
@@ -287,7 +287,7 @@ class AutoSaveLikedManagerTest {
         settingsFlow.value = MiscSettings(autoSaveLikedOnPlay = true)
 
         createManager(backgroundScope).start()
-        playerState.value = playingState(track, currentIndex = 0, qualityTier = LosslessMusicApi.QUALITY_YOUTUBE)
+        playerState.value = playingState(track, currentIndex = 0, qualityTier = StreamingQuality.YOUTUBE)
             .copy(qualitySwitch = QualitySwitch(upgrade = true, title = "Upgrading to Hi-Res"))
         advanceTimeBy(SETTLE_DELAY_MS * 2)
         runCurrent()
@@ -296,7 +296,7 @@ class AutoSaveLikedManagerTest {
             trackDownloadManager.downloadTrack(any(), any(), any(), any(), any(), any(), any(), any())
         }
 
-        playerState.value = playingState(track, currentIndex = 0, qualityTier = LosslessMusicApi.QUALITY_MAX_HI_RES)
+        playerState.value = playingState(track, currentIndex = 0, qualityTier = StreamingQuality.MAX_HI_RES)
             .copy(qualitySwitch = null)
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
@@ -310,7 +310,7 @@ class AutoSaveLikedManagerTest {
                 year = null,
                 videoId = track.videoId,
                 durationMs = track.durationMs,
-                qualityOverride = LosslessMusicApi.QUALITY_MAX_HI_RES,
+                qualityOverride = StreamingQuality.MAX_HI_RES,
             )
         }
     }
@@ -327,11 +327,11 @@ class AutoSaveLikedManagerTest {
 
         createManager(backgroundScope).start()
 
-        playerState.value = playingState(downloadingTrack, currentIndex = 0, qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS)
+        playerState.value = playingState(downloadingTrack, currentIndex = 0, qualityTier = StreamingQuality.CD_LOSSLESS)
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
 
-        playerState.value = playingState(downloadedTrack, currentIndex = 1, qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS)
+        playerState.value = playingState(downloadedTrack, currentIndex = 1, qualityTier = StreamingQuality.CD_LOSSLESS)
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
         awaitPendingSettled(backgroundScope)
@@ -371,12 +371,12 @@ class AutoSaveLikedManagerTest {
 
         createManager(backgroundScope).start()
 
-        playerState.value = playingState(track, qualityTier = LosslessMusicApi.QUALITY_YOUTUBE)
+        playerState.value = playingState(track, qualityTier = StreamingQuality.YOUTUBE)
             .copy(isCasting = true)
         advanceTimeBy(SETTLE_DELAY_MS * 2)
         runCurrent()
 
-        playerState.value = playingState(track, qualityTier = LosslessMusicApi.QUALITY_YOUTUBE)
+        playerState.value = playingState(track, qualityTier = StreamingQuality.YOUTUBE)
             .copy(isQualityUpgradePending = true)
         advanceTimeBy(SETTLE_DELAY_MS * 2)
         runCurrent()
@@ -385,7 +385,7 @@ class AutoSaveLikedManagerTest {
             trackDownloadManager.downloadTrack(any(), any(), any(), any(), any(), any(), any(), any())
         }
 
-        playerState.value = playingState(track, qualityTier = LosslessMusicApi.QUALITY_MAX_HI_RES)
+        playerState.value = playingState(track, qualityTier = StreamingQuality.MAX_HI_RES)
             .copy(isQualityUpgradePending = false)
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
@@ -399,7 +399,7 @@ class AutoSaveLikedManagerTest {
                 year = null,
                 videoId = track.videoId,
                 durationMs = track.durationMs,
-                qualityOverride = LosslessMusicApi.QUALITY_MAX_HI_RES,
+                qualityOverride = StreamingQuality.MAX_HI_RES,
             )
         }
     }
@@ -409,7 +409,7 @@ class AutoSaveLikedManagerTest {
         val track = song(id = "sessionVid")
         likedTrackKeys.value = setOf(likeKeyFor(track))
         settingsFlow.value = MiscSettings(autoSaveLikedOnPlay = true)
-        playerState.value = playingState(track, currentIndex = 0, qualityTier = LosslessMusicApi.QUALITY_HI_RES_96)
+        playerState.value = playingState(track, currentIndex = 0, qualityTier = StreamingQuality.HI_RES_96)
 
         val manager = createManager(backgroundScope)
         manager.start()
@@ -427,7 +427,7 @@ class AutoSaveLikedManagerTest {
                 year = null,
                 videoId = track.videoId,
                 durationMs = track.durationMs,
-                qualityOverride = LosslessMusicApi.QUALITY_HI_RES_96,
+                qualityOverride = StreamingQuality.HI_RES_96,
             )
         }
         awaitPendingSettled(backgroundScope)

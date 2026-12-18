@@ -43,11 +43,11 @@ class AndroidAutoPlaybackTest {
         assertThat(auth.code).isEqualTo(PlaybackStateCompat.ERROR_CODE_AUTHENTICATION_EXPIRED)
         assertThat(auth.message).isEqualTo("Sign in on your phone")
         assertThat(AndroidAutoPlayback.error("Permission denied")!!.message)
-            .isEqualTo("Allow audio access in LastWave on your phone")
+            .isEqualTo("Allow audio access in Sonovo on your phone")
         assertThat(AndroidAutoPlayback.error("No internet connection. Tap play to retry.")!!.message)
             .contains("Downloads")
         assertThat(AndroidAutoPlayback.error("Internal stack trace: token=secret")!!.message)
-            .isEqualTo("Open LastWave on your phone and try again")
+            .isEqualTo("Open Sonovo on your phone and try again")
     }
 
     @Test

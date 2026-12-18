@@ -1,12 +1,11 @@
 package com.lastwave.app.playback
 
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.QUALITY_CD_LOSSLESS
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.QUALITY_DATA_SAVER
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.QUALITY_DOLBY_ATMOS
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.QUALITY_MAX_HI_RES
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.QUALITY_MP3_320
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.QUALITY_YOUTUBE
-import com.lastwave.app.data.lossless.LosslessMusicApi.Companion.getQualityAttemptOrder
+import com.lastwave.app.data.local.StreamingQuality.CD_LOSSLESS as QUALITY_CD_LOSSLESS
+import com.lastwave.app.data.local.StreamingQuality.DATA_SAVER as QUALITY_DATA_SAVER
+import com.lastwave.app.data.local.StreamingQuality.DOLBY_ATMOS as QUALITY_DOLBY_ATMOS
+import com.lastwave.app.data.local.StreamingQuality.MAX_HI_RES as QUALITY_MAX_HI_RES
+import com.lastwave.app.data.local.StreamingQuality.MP3_320 as QUALITY_MP3_320
+import com.lastwave.app.data.local.StreamingQuality.YOUTUBE as QUALITY_YOUTUBE
 import com.lastwave.app.playback.AdaptiveQualityController.Decision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,7 +74,6 @@ class StreamingQualityPolicyTest {
         assertTrue(allowed(youtubeOpus160, QUALITY_YOUTUBE))
         assertFalse(allowed(provider320, QUALITY_YOUTUBE))
         assertFalse(allowed(hiResFlac, QUALITY_YOUTUBE))
-        assertTrue(getQualityAttemptOrder(QUALITY_YOUTUBE).isEmpty())
     }
 
     @Test fun hiResAcceptsAnythingUpToItsCeiling() {
@@ -88,12 +86,6 @@ class StreamingQualityPolicyTest {
     @Test fun localAndOfflineAlwaysPlay() {
         assertTrue(allowed(local, QUALITY_DATA_SAVER))
         assertTrue(allowed(local, QUALITY_YOUTUBE))
-    }
-
-    @Test fun providerAttemptOrderNeverExceedsLossyCaps() {
-        assertEquals(listOf(QUALITY_MP3_320, QUALITY_DATA_SAVER), getQualityAttemptOrder(QUALITY_MP3_320))
-        assertEquals(listOf(QUALITY_DATA_SAVER), getQualityAttemptOrder(QUALITY_DATA_SAVER))
-        assertFalse(QUALITY_DOLBY_ATMOS in getQualityAttemptOrder(QUALITY_MAX_HI_RES))
     }
 
     @Test fun cachedStreamSelectionRespectsActiveProfile() {

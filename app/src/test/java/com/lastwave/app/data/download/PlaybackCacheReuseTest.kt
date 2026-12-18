@@ -18,11 +18,10 @@ import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.DownloadedTrackDao
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.playback.PlaybackMediaCacheExporter
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -99,7 +98,7 @@ class PlaybackCacheReuseTest {
                 url = "https://cdn.example/hi_res.flac",
                 mimeType = "audio/flac",
                 requestHeaders = emptyMap(),
-                qualityTier = LosslessMusicApi.QUALITY_MAX_HI_RES,
+                qualityTier = StreamingQuality.MAX_HI_RES,
                 audioCodec = "24/96kHz",
                 isLossless = true,
                 bitDepth = 24,
@@ -170,7 +169,7 @@ class PlaybackCacheReuseTest {
                 url = "https://cdn.example/partial.flac",
                 mimeType = "audio/flac",
                 requestHeaders = emptyMap(),
-                qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS,
+                qualityTier = StreamingQuality.CD_LOSSLESS,
                 audioCodec = "16/44.1kHz",
                 isLossless = true,
                 bitDepth = 16,
@@ -288,8 +287,6 @@ class PlaybackCacheReuseTest {
                     downloadFolder = "LastWaveCacheTest",
                 ),
             )
-            val losslessApi = mockk<LosslessMusicApi>(relaxed = true)
-            every { losslessApi.isCoolingDown } returns false
             val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
             val artworkRepo = mockk<ArtworkRepository>(relaxed = true)
             val artMap = MutableStateFlow(mapOf(ArtworkNormalizer.cacheKey("Midnight City", "M83") to ""))
@@ -310,21 +307,15 @@ class PlaybackCacheReuseTest {
                 downloadedTrackDao = dao,
                 settingsPreferences = settings,
                 applicationScope = scope,
-                moduleResolver = mockk(relaxed = true),
-                segBridge = mockk(relaxed = true),
-                offlineLicense = mockk(relaxed = true),
-                moduleManager = mockk(relaxed = true),
-                flacTranscoder = mockk(relaxed = true),
-                losslessMusicApi = losslessApi,
                 cachedPlaybackProvider = { _, _, _, requestedQuality, targetFile ->
-                    if (requestedQuality != LosslessMusicApi.QUALITY_CD_LOSSLESS) return@TrackDownloadManager null
+                    if (requestedQuality != StreamingQuality.CD_LOSSLESS) return@TrackDownloadManager null
                     val inspected = PlaybackMediaCacheExporter.inspectCachedStream(
                         mediaCache = cache,
                         cacheKey = cacheKey,
                         url = "https://cdn.example/cached.flac",
                         mimeType = "audio/flac",
                         requestHeaders = emptyMap(),
-                        qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS,
+                        qualityTier = StreamingQuality.CD_LOSSLESS,
                         audioCodec = "16/44.1kHz",
                         isLossless = true,
                         bitDepth = 16,
@@ -345,7 +336,7 @@ class PlaybackCacheReuseTest {
                 title = "Midnight City",
                 artist = "M83",
                 album = "Hurry Up",
-                qualityOverride = LosslessMusicApi.QUALITY_CD_LOSSLESS,
+                qualityOverride = StreamingQuality.CD_LOSSLESS,
             )
 
             val key = downloadManager.makeDownloadKey("Midnight City", "M83")
@@ -360,9 +351,6 @@ class PlaybackCacheReuseTest {
             assertThat(saved.formatBadge).isEqualTo("16/44.1kHz")
             assertThat(saved.mediaStoreUri).isEqualTo(fakeUri.toString())
             assertThat(savedAudioFile.readBytes()).isEqualTo(fullFlac)
-            coVerify(exactly = 0) {
-                losslessApi.resolveStream(any(), any(), any(), any(), any(), any(), any(), any())
-            }
             Unit
         } finally {
             scope.cancel()

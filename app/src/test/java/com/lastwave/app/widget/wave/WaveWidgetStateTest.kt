@@ -46,8 +46,8 @@ class WaveWidgetStateTest {
     }
 
     @Test
-    fun fromPlayer_limitsUpNextToFourAfterCurrentAndPreservesReplayIndicesOnRestore() {
-        val queue = (0..8).map { index ->
+    fun fromPlayer_limitsUpNextToTwentyAfterCurrentAndPreservesReplayIndicesOnRestore() {
+        val queue = (0..30).map { index ->
             PlayableTrack("Song $index", "Artist", videoId = "video-$index")
         }
         val snapshot = WaveWidgetState.fromPlayer(
@@ -56,13 +56,13 @@ class WaveWidgetStateTest {
         )
         val restored = Json.decodeFromString<WaveWidgetState>(Json.encodeToString(snapshot))
 
-        assertThat(snapshot.nextTracks.map { it.queueIndex }).containsExactly(3, 4, 5, 6).inOrder()
+        assertThat(snapshot.nextTracks.map { it.queueIndex }).containsExactlyElementsIn((3..22).toList()).inOrder()
         assertThat(snapshot.nextTracks.map { it.videoId })
-            .containsExactly("video-3", "video-4", "video-5", "video-6").inOrder()
+            .containsExactlyElementsIn((3..22).map { "video-$it" }).inOrder()
         assertThat(snapshot.recentTracks.map { it.title }).containsExactly("Song 2")
         assertThat(restored.nextTracks).isEqualTo(snapshot.nextTracks)
-        assertThat(restored.nextTracks.last().queueIndex).isEqualTo(6)
-        assertThat(restored.nextTracks.last().trackId).isEqualTo("video:video-6")
+        assertThat(restored.nextTracks.last().queueIndex).isEqualTo(22)
+        assertThat(restored.nextTracks.last().trackId).isEqualTo("video:video-22")
     }
 
     @Test

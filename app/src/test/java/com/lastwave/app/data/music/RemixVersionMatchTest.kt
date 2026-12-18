@@ -1,7 +1,6 @@
 package com.lastwave.app.data.music
 
 import com.google.common.truth.Truth.assertThat
-import com.lastwave.app.data.lossless.LosslessMusicApi
 import org.junit.Test
 
 class RemixVersionMatchTest {
@@ -24,13 +23,5 @@ class RemixVersionMatchTest {
         assertThat(right).isGreaterThan(original)
         assertThat(TextMatch.versionNames(wanted)).containsAtLeast("noiseflow", "triple")
         assertThat(TextMatch.versionNames("Song (Official Video)")).isEmpty()
-    }
-
-    @Test
-    fun `lossless versions carry the remixer so another remix is rejected`() {
-        val want = LosslessMusicApi.parseTitle(wanted).versions
-        assertThat(want).isEqualTo(LosslessMusicApi.parseTitle("All The Things She Said (Noiseflow & Triple X Remix)").versions)
-        assertThat(want).isNotEqualTo(LosslessMusicApi.parseTitle("All the Things She Said (Hands Up Remix)").versions)
-        assertThat(LosslessMusicApi.parseTitle("Song (Extended Mix)").versions).containsExactly("extended", "mix")
     }
 }

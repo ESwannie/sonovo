@@ -34,7 +34,7 @@ class HomeSectionsLoadingTest {
         hiddenHomeSections = setOf("quick_picks"),
         ytMusicHiddenSections = setOf("Relax"),
         pinnedHomeSections = setOf("top_artists"),
-        homeSectionsOrder = listOf("top_artists", "quick_picks"),
+        homeSectionsOrder = listOf("top_artists", "quick_picks", "hero_greeting", "infinite_radio"),
     )
     private lateinit var viewModel: HomeSectionsViewModel
 
