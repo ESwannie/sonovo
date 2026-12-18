@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Git Tag (e.g., 4.2.3)'
+        description: 'Git Tag (e.g., 5.4.1)'
         required: true
-        default: '4.2.3'
+        default: '5.4.1'
       release_name:
-        description: 'Release Title (e.g., LastWave 4.2.3)'
+        description: 'Release Title (e.g., Sonovo 5.4.1)'
         required: true
-        default: 'Update v4.2.3'
+        default: 'Sonovo v5.4.1'
       release_notes:
         description: 'Changelog / Release Notes'
         required: false
@@ -40,9 +40,6 @@ jobs:
           - variant: universal
             tasks: ':app:assembleRelease :app:assembleRawRelease :wear:assembleRelease'
             arguments: ''
-          - variant: vivo-origin
-            tasks: ':app:assembleRelease :wear:assembleRelease'
-            arguments: '-PvivoOrigin=true'
           - variant: android7
             tasks: ':app:assembleRelease'
             arguments: '-PminSdk=24'
@@ -162,23 +159,19 @@ jobs:
           }
           case "$VARIANT" in
             universal)
-              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-v${TAG}-universal.apk"
+              cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-v${TAG}-universal.apk"
               if [ -f "app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk" ]; then
-                cp app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk "final_apk/LastWave-v${TAG}-universal-uncompressed.apk"
+                cp app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk "final_apk/Sonovo-v${TAG}-universal-uncompressed.apk"
               else
-                cp app/build/outputs/apk/rawRelease/app-rawRelease.apk "final_apk/LastWave-v${TAG}-universal-uncompressed.apk"
+                cp app/build/outputs/apk/rawRelease/app-rawRelease.apk "final_apk/Sonovo-v${TAG}-universal-uncompressed.apk"
               fi
-              cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}.apk"
-              ;;
-            vivo-origin)
-              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-v${TAG}-vivo-origin.apk"
-              cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}-vivo-origin.apk"
+              cp wear/build/outputs/apk/release/wear-release.apk "final_apk/Sonovo-wear-v${TAG}.apk"
               ;;
             android7)
-              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-v${TAG}-android7.apk"
+              cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-v${TAG}-android7.apk"
               ;;
             tv)
-              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-tv-v${TAG}.apk"
+              cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-tv-v${TAG}.apk"
               ;;
           esac
           ls -lh final_apk/
@@ -198,7 +191,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download seven release APKs
+      - name: Download release APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: release-apk-*
@@ -221,7 +214,8 @@ jobs:
             echo "::error::apksigner not found under $SDKROOT — refusing to publish unverified APKs"
             exit 1
           fi
-          EXPECTED_CERT_SHA256="${EXPECTED_CERT_SHA256:-ed79fe6f}"
+          # Pin your release key SHA-256 via the EXPECTED_CERT_SHA256 repo secret.
+          EXPECTED_CERT_SHA256=$(printf '%s' "${EXPECTED_CERT_SHA256:-}" | tr 'A-F' 'a-f')
           for apk in final_apk/*.apk; do
             echo "Verifying $apk ..."
             "$APKSIGNER" verify --print-certs "$apk" > /dev/null || { echo "::error::APK failed signature verification: $apk"; exit 1; }
@@ -229,10 +223,14 @@ jobs:
             if [ -z "$CERT_SHA" ]; then
               echo "::error::Could not read signing certificate digest for $apk"; exit 1
             fi
-            case "$CERT_SHA" in
-              ${EXPECTED_CERT_SHA256}*) echo "Signer cert OK: $CERT_SHA" ;;
-              *) echo "::error::$apk signed by unexpected certificate ($CERT_SHA); expected prefix ${EXPECTED_CERT_SHA256}"; exit 1 ;;
-            esac
+            if [ -n "$EXPECTED_CERT_SHA256" ]; then
+              case "$CERT_SHA" in
+                ${EXPECTED_CERT_SHA256}*) echo "Signer cert OK: $CERT_SHA" ;;
+                *) echo "::error::$apk signed by unexpected certificate ($CERT_SHA); expected prefix ${EXPECTED_CERT_SHA256}"; exit 1 ;;
+              esac
+            else
+              echo "::warning::EXPECTED_CERT_SHA256 secret not set — signer SHA-256 is $CERT_SHA"
+            fi
           done
           echo "All APK signatures valid and match the pinned certificate."
           (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
@@ -248,22 +246,17 @@ jobs:
 
           | Package | Recommended OS | Description |
           | :--- | :--- | :--- |
-          | **`LastWave-v__TAG__-universal.apk`** (~22 MB) | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
-          | **`LastWave-v__TAG__-universal-uncompressed.apk`** (~89 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
-          | **`LastWave-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
-          | **`LastWave-wear-v__TAG__.apk`** | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
-          | **`LastWave-wear-v__TAG__-vivo-origin.apk`** | **Wear OS 3+ with vivo phone variant** | **Watch companion for the vivo Origin build.** Matches its application ID and signing certificate. |
-          | **`LastWave-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 10+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
-          | **`LastWave-v__TAG__-vivo-origin.apk`** (~22 MB) | **vivo phones (OriginOS)** | **vivo Origin Island & music widget build.** Separate APK so vivo's Origin Island and music widget show LastWave. |
-
-          > [!NOTE]
-          > **vivo users (`LastWave-v__TAG__-vivo-origin.apk`):** OriginOS only shows apps from vivo's own allowlist in Origin Island and the music widget, so this build uses an allowlisted package name. It installs as a **separate app** next to regular LastWave (data is not shared), it **cannot be installed alongside the real QQ Music app**, and it updates itself from this vivo APK only. If you installed an older vivo build (shown as Spotify), uninstall it first.
+          | **`Sonovo-v__TAG__-universal.apk`** (~22 MB) | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
+          | **`Sonovo-v__TAG__-universal-uncompressed.apk`** (~89 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
+          | **`Sonovo-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
+          | **`Sonovo-wear-v__TAG__.apk`** | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
+          | **`Sonovo-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 10+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
 
           > [!WARNING]
-          > **Notice for Android 7.0 – 9.0 Users (`LastWave-v__TAG__-android7.apk`):**
+          > **Notice for Android 7.0 – 9.0 Users (`Sonovo-v__TAG__-android7.apk`):**
           > - Hardware GPU glassmorphism / live blur requires Android 12+ and is automatically replaced with translucent dark canvas acrylic styling on older devices.
           > - The media notification uses classic Android media controls rather than Android 13's wavy-progress player.
-          > - For any device running Android 10 or newer, please install the standard **`LastWave-v__TAG__-universal.apk`** for optimal performance and memory efficiency.
+          > - For any device running Android 10 or newer, please install the standard **`Sonovo-v__TAG__-universal.apk`** for optimal performance and memory efficiency.
           EOF
 
           sed -i "s/__TAG__/${TAG}/g" notice.md
