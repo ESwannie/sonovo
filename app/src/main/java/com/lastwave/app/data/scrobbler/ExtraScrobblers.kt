@@ -77,7 +77,7 @@ internal fun normalizeServer(raw: String, fallback: String): String {
 }
 
 private val json = Json { ignoreUnknownKeys = true }
-private val USER_AGENT = "LastWave/${BuildConfig.VERSION_NAME} (https://github.com/Clash-Projects/LastWave-Native)"
+private val USER_AGENT = "Sonovo/${BuildConfig.VERSION_NAME} (https://github.com/ESwannie/sonovo)"
 private const val TAG = "ExtraScrobblers"
 
 internal object ExtraScrobbleStamp {

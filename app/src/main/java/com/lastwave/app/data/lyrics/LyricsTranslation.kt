@@ -86,7 +86,7 @@ object LyricsTranslation {
     // (which mangled English lines) must never be served again.
     private const val ROMANIZE_CACHE_TAG = "romanize-v2"
     private const val CONCURRENT_BATCHES = 2
-    private const val CLIENT_HEADER = "LastWave/1.0"
+    private const val CLIENT_HEADER = "Sonovo/1.0"
 
     private val slotDividerPattern =
         Regex("\\[\\s*#\\s*\\p{Nd}+\\s*#\\s*]|\\uE000[^\\uE001\\uE000\\r\\n]*[\\uE001\\uE000]")

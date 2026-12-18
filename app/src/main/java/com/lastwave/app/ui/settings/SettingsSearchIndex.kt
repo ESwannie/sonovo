@@ -699,10 +699,10 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.app_font",
                     title = "App Font",
-                    subtitle = "Manrope, Satoshi, Clash Grotesk, Chillax, Cabinet Grotesk, Switzer or your phone's font",
+                    subtitle = "Manrope or your phone's font",
                     keywords = listOf(
                         "font", "typeface", "typography", "text style", "custom font", "app font",
-                        "lettering", "manrope", "satoshi", "clash grotesk", "chillax", "cabinet grotesk", "switzer"
+                        "lettering", "manrope"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },

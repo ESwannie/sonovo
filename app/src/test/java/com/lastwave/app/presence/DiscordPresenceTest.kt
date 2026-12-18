@@ -420,9 +420,9 @@ class DiscordPresenceTest {
     }
 
     @Test
-    fun shipsTheSameApplicationIdAsTheDesktopClient() {
-        assertEquals("1552563991426105414", DiscordPresence.APPLICATION_ID)
-        assertTrue(DiscordPresence.isConfigured())
+    fun unconfiguredUntilSonovoDiscordApplicationIdIsSet() {
+        assertEquals("", DiscordPresence.APPLICATION_ID)
+        assertFalse(DiscordPresence.isConfigured())
     }
 
     private companion object {

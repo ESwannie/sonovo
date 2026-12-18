@@ -77,11 +77,10 @@ object DiscordPresence {
 
     /**
      * Application ID from the Discord Developer Portal (General Information).
-     * Public by design — safe to ship in source (it is not a secret; only the
-     * Client Secret / bot token must stay private). Shared with the desktop
-     * client so both apps publish under one Discord application.
+     * Left blank until Sonovo has its own Discord app so we never piggyback on
+     * LastWave's Discord Application ID; [isConfigured] disables RPC when blank.
      */
-    const val APPLICATION_ID = "1552563991426105414"
+    const val APPLICATION_ID = ""
 
     /**
      * Repo the card's buttons open — this Android project, so "Get Sonovo"

@@ -77,7 +77,7 @@ class NetEaseLyricsApi @Inject constructor(private val okHttpClient: OkHttpClien
                     ?.addQueryParameter("yv", "1")
                     ?.build() ?: return@withContext null
                 val raw = http.newCall(Request.Builder().url(url)
-                    .header("User-Agent", "LastWave-Android/1.0")
+                    .header("User-Agent", "Sonovo-Android/1.0")
                     .header("Accept", "application/json")
                     .get()
                     .build()).awaitSuccessfulBodyOrNull()
@@ -123,7 +123,7 @@ class NetEaseLyricsApi @Inject constructor(private val okHttpClient: OkHttpClien
             ?.addQueryParameter("limit", "10")
             ?.build() ?: return emptyList()
         val request = Request.Builder().url(url)
-            .header("User-Agent", "LastWave-Android/1.0")
+            .header("User-Agent", "Sonovo-Android/1.0")
             .header("Accept", "application/json")
             .get()
             .build()

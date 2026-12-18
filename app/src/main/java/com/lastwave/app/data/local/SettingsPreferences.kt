@@ -43,12 +43,7 @@ data class CacheClearHistory(
  *  variable fonts (res/font, mapped in ui/theme/Type.kt). */
 enum class AppFont(val id: String, val title: String) {
     SYSTEM("system", "Phone's font"),
-    MANROPE("manrope", "Manrope"),
-    SATOSHI("satoshi", "Satoshi"),
-    CLASH_GROTESK("clash_grotesk", "Clash Grotesk"),
-    CHILLAX("chillax", "Chillax"),
-    CABINET_GROTESK("cabinet_grotesk", "Cabinet Grotesk"),
-    SWITZER("switzer", "Switzer");
+    MANROPE("manrope", "Manrope");
 
     companion object {
         fun fromId(id: String?): AppFont? = entries.firstOrNull { it.id == id }

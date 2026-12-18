@@ -132,11 +132,14 @@ dependencies {
 // source context and native symbols so crashes read as real code. Without it nothing uploads.
 sentry {
     val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
-    org.set("clash-projects")
-    projectName.set("lastwave-wear")
+    val sentryOrg = System.getenv("SENTRY_ORG")?.takeIf { it.isNotBlank() }
+    val sentryProject = System.getenv("SENTRY_WEAR_PROJECT")?.takeIf { it.isNotBlank() }
+    val canUpload = sentryToken != null && sentryOrg != null && sentryProject != null
+    if (sentryOrg != null) org.set(sentryOrg)
+    if (sentryProject != null) projectName.set(sentryProject)
     authToken.set(sentryToken)
-    autoUploadProguardMapping.set(sentryToken != null)
-    includeSourceContext.set(sentryToken != null)
+    autoUploadProguardMapping.set(canUpload)
+    includeSourceContext.set(canUpload)
     autoInstallation { enabled.set(false) }
     tracingInstrumentation {
         enabled.set(true)

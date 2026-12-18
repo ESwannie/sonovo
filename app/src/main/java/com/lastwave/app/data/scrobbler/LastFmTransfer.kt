@@ -307,7 +307,7 @@ class LastFmTransfer @Inject constructor(
         val request = Request.Builder().url("https://mainstream.ghan.nl/proxy.php".toHttpUrl().newBuilder()
             .addQueryParameter("mode", "json").addQueryParameter("url", lastFm.toString()).build())
             .header("X-Requested-With", "XMLHttpRequest")
-            .header("User-Agent", "LastWave/${BuildConfig.VERSION_NAME}").build()
+            .header("User-Agent", "Sonovo/${BuildConfig.VERSION_NAME}").build()
         var failure: IOException? = null
         repeat(5) { attempt ->
             if (attempt > 0) delay(2_000L shl attempt)

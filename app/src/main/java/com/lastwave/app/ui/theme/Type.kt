@@ -167,11 +167,6 @@ fun appFontFamily(font: AppFont): FontFamily = fontFamilies.getOrPut(font) {
     when (font) {
         AppFont.SYSTEM -> FontFamily.Default
         AppFont.MANROPE -> variableFamily(R.font.manrope)
-        AppFont.SATOSHI -> variableFamily(R.font.satoshi)
-        AppFont.CLASH_GROTESK -> variableFamily(R.font.clash_grotesk)
-        AppFont.CHILLAX -> variableFamily(R.font.chillax)
-        AppFont.CABINET_GROTESK -> variableFamily(R.font.cabinet_grotesk)
-        AppFont.SWITZER -> variableFamily(R.font.switzer)
     }
 }
 

@@ -153,7 +153,7 @@ class ListenBrainzExportClient @Inject constructor(http: OkHttpClient) {
             else path.split('/').filter(String::isNotEmpty).forEach { addPathSegment(it) }
         }.build()
         val request = Request.Builder().url(url).header("Authorization", "Token ${account.credential}")
-            .header("User-Agent", "LastWave/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "Sonovo/${BuildConfig.VERSION_NAME}")
             .cacheControl(CacheControl.FORCE_NETWORK).apply {
                 if (post) this.post("{}".toRequestBody("application/json".toMediaType()))
             }.build()
