@@ -28,6 +28,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.theme.SystemBarIconAppearance
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -679,6 +680,17 @@ internal fun FullPlayer(
                 lumPrimary > 0.65f || (lumPrimary > 0.5f && lumDeep > 0.5f) || (lumPrimary > 0.55f && lumComp > 0.55f)
             }
         }
+    }
+
+    // The player paints its own surface edge to edge, so the system bar icons have to
+    // follow that surface instead of the app theme: in a light theme the theme's dark
+    // icons sat on dark artwork and vanished (#1011). playerForeground is the colour this
+    // screen already draws its own text in, so it is the honest signal. The theme owns the
+    // window write; this only states what the visible surface needs, which is why a theme
+    // update mid-track no longer reverts the icons.
+    DisposableEffect(playerForeground) {
+        SystemBarIconAppearance.darkIconsOverride.value = playerForeground.luminance() < 0.5f
+        onDispose { SystemBarIconAppearance.darkIconsOverride.value = null }
     }
 
     fun Modifier.playerVerticalSwipe(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(track.videoId, track.title, currentTab) {
@@ -2201,7 +2213,15 @@ internal fun FullPlayer(
         val dac = usbDac.dac
         val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
-        val canEngageUsb = dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
+        val directUsbSelected = player.usesDirectUsbDriver
+        val platformUnsupportedReason = if (!directUsbSelected) {
+            player.platformBitPerfectUnsupportedReason()
+        } else {
+            null
+        }
+        val canSwitchToDirectUsb = platformUnsupportedReason != null && dac?.hasUsbPeripheral == true
+        // Offered whichever driver is selected: releasing the DAC deselects Direct USB, and this is the way back.
+        val canEngageUsb = !canSwitchToDirectUsb && dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
         SignalPathDialog(
             report = signalPath,
             needsUsbPermission = dac != null && dac.hasUsbPeripheral && !dac.usbPermissionGranted,
@@ -2209,6 +2229,8 @@ internal fun FullPlayer(
             onDismiss = { showSignalPath = false },
             onReleaseUsbAccess = if (signalPath.usbExclusiveActive) player::releaseExclusiveUsb else null,
             onEngageUsbAccess = if (canEngageUsb) player::engageExclusiveUsb else null,
+            platformBitPerfectUnsupportedReason = platformUnsupportedReason,
+            onSwitchToDirectUsb = if (canSwitchToDirectUsb) player::engageExclusiveUsb else null,
             internalAvailability = internalAvailability,
             internalEnabled = player.isInternalDirectPrefEnabled,
             internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,
@@ -2241,25 +2263,4 @@ internal fun FullPlayer(
         )
     }
 }
-}
-
-/** Blurs only the [top, bottom] band, feathered inside its edges, over the
- *  sharp source. One layer, so a canvas TextureView still plays under it. */
-@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
-internal fun lyricsAreaBlur(radius: Float, top: Float, bottom: Float, feather: Float): androidx.compose.ui.graphics.RenderEffect {
-    val edge = (feather / (bottom - top)).coerceAtMost(0.5f)
-    val band = android.graphics.RenderEffect.createShaderEffect(
-        android.graphics.LinearGradient(
-            0f, top, 0f, bottom,
-            intArrayOf(0, android.graphics.Color.BLACK, android.graphics.Color.BLACK, 0),
-            floatArrayOf(0f, edge, 1f - edge, 1f),
-            android.graphics.Shader.TileMode.CLAMP,
-        ),
-    )
-    val blur = android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP)
-    val blurredBand = android.graphics.RenderEffect.createBlendModeEffect(blur, band, android.graphics.BlendMode.DST_IN)
-    // A zero offset is the untouched source: the sharp art around the band.
-    val sharp = android.graphics.RenderEffect.createOffsetEffect(0f, 0f)
-    return android.graphics.RenderEffect.createBlendModeEffect(sharp, blurredBand, android.graphics.BlendMode.SRC_OVER)
-        .asComposeRenderEffect()
 }

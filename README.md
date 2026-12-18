@@ -103,13 +103,15 @@ Download the APK for the latest version and install it on an Android 7.0+ (API 2
 
 ## Building from Source
 
-**Prerequisites:** OpenJDK 17+, and the Android SDK (API 34+) with CMake and the NDK for the native audio engine and USB driver.
+**Prerequisites:** OpenJDK 17+, and the Android SDK (API 37, `compileSdk = 37`) with CMake and the NDK for the native audio engine and USB driver.
 
 ```bash
 git clone https://github.com/ESwannie/sonovo.git
 cd sonovo
 ./gradlew assembleDebug   # APK: app/build/outputs/apk/debug/
 ```
+
+Debug builds need no signing key. Release builds are always signed and refuse to fall back to the debug key, so `./gradlew assembleRelease` needs a keystore, given as `SIGNING_KEY` (base64) or as `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and, if different, `RELEASE_KEY_PASSWORD`. A plain local build uses `minSdk = 29`; `-PminSdk=24` builds for Android 7.0+.
 
 ---
 
