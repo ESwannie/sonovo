@@ -31,18 +31,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.decodeFromString
-
-@Serializable
-data class HttpAddonConfig(
-    val id: String = java.util.UUID.randomUUID().toString(),
-    val url: String = "",
-    val name: String = "",
-    val enabled: Boolean = true,
-)
 
 data class CacheClearHistory(
     val clearedAtEpochMs: Long = 0L,
@@ -73,7 +61,6 @@ enum class AppFont(val id: String, val title: String) {
  *  proper nouns — no localization needed. */
 enum class LyricsProvider(val id: String, val title: String, val subtitle: String) {
     AUTO("auto", "Auto", "Fastest word-sync wins, LRCLIB fallback"),
-    LASTWAVE("lastwave", "LastWave Originals", "Word & line-synced lyrics from the official LastWave API"),
     LRC_RED("lrc_red", "lrc.red", "ISRC-indexed syllable TTML & LRC first"),
     APPLE_MUSIC("apple_music", "Apple Music", "Syllable-synced Apple Music lyrics first"),
     BETTER_LYRICS("better_lyrics", "BetterLyrics", "Word-synced lyrics first"),
@@ -92,7 +79,7 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback");
 
     val isWordProvider: Boolean get() =
-        this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
+        this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
             this == BINI_LYRICS || this == SPOTIFY ||
             this == BETTER_LYRICS_PORTATO || this == LYRICS_PLUS || this == UNISON ||
             this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS ||
@@ -238,13 +225,7 @@ data class MiscSettings(
     val useBoldFont: Boolean = false,
     /** Scrolling a tab shrinks the nav bar to an icon pill with the mini player docked beside it. Off keeps the classic bar. */
     val collapsingNavBar: Boolean = true,
-    /** When true, the player attempts to resolve and stream lossless / Hi-Res audio
-     *  directly from lossless CDN when a high-confidence match exists. Falls back to YouTube Music. */
-    val preferLosslessStreaming: Boolean = true,
     val hiResStart: HiResStart = HiResStart.DIRECT,
-    /** When true, the player also queries installed provider modules in
-     *  parallel with the addon; a module hit plays instantly on miss. */
-    val preferProviderModules: Boolean = true,
     /** Preferred streaming quality when connected over Wi-Fi or Ethernet. */
     val wifiStreamingQuality: Int = 27,
     /** Streaming quality over cellular data; [CELLULAR_QUALITY_AUTO] adapts to the link. */
@@ -359,18 +340,8 @@ data class MiscSettings(
     val useAlbumArtistForFolders: Boolean = true,
     /** When true, folder names use only the primary artist (strips feat./collaborators). */
     val primaryArtistOnly: Boolean = true,
-    /** User configured HTTP Addon URL (e.g. http://localhost:8787/a/<token>/). */
-    val addonUrl: String = "",
-    /** Display name discovered from the addon's manifest. */
-    val addonName: String = "",
-    /** When true, the addon is active for search, streaming, and downloads. */
-    val addonEnabled: Boolean = true,
-    /** Configured HTTP addons supporting multiple concurrent servers. */
-    val httpAddons: List<HttpAddonConfig> = emptyList(),
     /** Built-in JioSaavn playback fallback. */
     val jioSaavnEnabled: Boolean = true,
-    /** Several addons: ask them all at once (race) or one after another in list order. */
-    val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
     val hiddenHomeSections: Set<String> = emptySet(),
@@ -400,11 +371,10 @@ data class MiscSettings(
     val pauseOnZeroVolume: Boolean = false,
     val persistentShuffle: Boolean = false,
     val suppressYouTubeLoginPrompt: Boolean = false,
-    val hasDismissedJoinSupportPrompt: Boolean = false,
     /** Display name used in LastWave Jam sessions. */
     val jamDisplayName: String = "",
     /** Custom Jam WebSocket server URL. */
-    val jamServerUrl: String = "wss://jam.clashgram.org/ws",
+    val jamServerUrl: String = "wss://jam.sonovo.co.za/ws",
     /** Jam Room Mode default: "collaborative" or "host_only". */
     val jamRoomMode: String = "collaborative",
     /** Apple Music-style tactile rhythm synchronization. */
@@ -417,10 +387,7 @@ data class MiscSettings(
     val useLegacyTrackMenu: Boolean = false,
     /** When true, enables blur effect behind and around song options menus. */
     val useMenuBlur: Boolean = true,
-) {
-    val enabledHttpAddons: List<HttpAddonConfig>
-        get() = httpAddons.filter { it.enabled && it.url.isNotBlank() }
-}
+)
 
 val MiscSettings.musicHapticsConfig: MusicHapticsConfig
     get() = MusicHapticsConfig(
@@ -430,6 +397,19 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
         engineMode = musicHapticsEngineMode,
         pauseOnBatterySaver = musicHapticsPauseOnBatterySaver,
     )
+
+/** Short default Home: only these shelves show until the user opts into more
+ *  (HomeSectionsScreen). Applies while the user has never saved a hidden set. */
+val MINIMAL_HOME_SECTIONS = setOf("jump_back_in", "mixed_for_you", "new_releases")
+val BALANCED_HOME_SECTIONS = MINIMAL_HOME_SECTIONS + setOf("quick_tiles", "because_you_listen_to")
+val DEFAULT_HIDDEN_HOME_SECTIONS: Set<String> by lazy {
+    // Mood tiles (hero_greeting) and Infinite Radio are not in the order list but are toggleable shelves too.
+    (DEFAULT_SECTION_ORDER + listOf("hero_greeting", "infinite_radio"))
+        .filter { !it.startsWith("yt:") && it !in BALANCED_HOME_SECTIONS }.toSet()
+}
+val DEFAULT_HIDDEN_YT_SECTIONS: Set<String> by lazy {
+    DEFAULT_SECTION_ORDER.filter { it.startsWith("yt:") }.map { it.removePrefix("yt:") }.toSet()
+}
 
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
     "taste_strip",
@@ -560,11 +540,9 @@ class SettingsPreferences @Inject constructor(
         val APP_FONT = stringPreferencesKey("sonovo_app_font")
         val USE_BOLD_FONT = booleanPreferencesKey("lw_use_bold_font")
         val COLLAPSING_NAV_BAR = booleanPreferencesKey("lw_collapsing_nav_bar")
-        val PREFER_LOSSLESS_STREAMING = booleanPreferencesKey("lw_prefer_lossless_streaming")
         /** Legacy on/off toggle; read once to seed [HI_RES_START]. */
         val AUTO_UPGRADE_HI_RES = booleanPreferencesKey("lw_auto_upgrade_hi_res")
         val HI_RES_START = stringPreferencesKey("lw_hi_res_start")
-        val PREFER_PROVIDER_MODULES = booleanPreferencesKey("lw_prefer_provider_modules")
         val LOSSLESS_QUALITY = intPreferencesKey("lw_lossless_quality")
         val WIFI_STREAMING_QUALITY = intPreferencesKey("lw_wifi_streaming_quality")
         val CELLULAR_STREAMING_QUALITY = intPreferencesKey("lw_cellular_streaming_quality")
@@ -632,12 +610,7 @@ class SettingsPreferences @Inject constructor(
         val YT_MUSIC_SECTIONS_ORDER = stringPreferencesKey("lw_yt_music_sections_order")
         val HOME_SECTIONS_ORDER = stringPreferencesKey("lw_home_sections_order")
         val PINNED_HOME_SECTIONS = stringSetPreferencesKey("lw_pinned_home_sections")
-        val ADDON_URL = stringPreferencesKey("lw_addon_url")
-        val ADDON_NAME = stringPreferencesKey("lw_addon_name")
-        val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
-        val HTTP_ADDONS_JSON = stringPreferencesKey("lw_http_addons_json")
         val JIOSAAVN_ENABLED = booleanPreferencesKey("lw_jiosaavn_enabled")
-        val ADDON_RACE = booleanPreferencesKey("lw_addon_race")
         val CANVAS_ENABLED = booleanPreferencesKey("lw_canvas_enabled")
         val CANVAS_FULL_BLEED = booleanPreferencesKey("lw_canvas_full_bleed")
         val CANVAS_GRADIENT_BLUR_ENABLED = booleanPreferencesKey("lw_canvas_gradient_blur_enabled")
@@ -649,7 +622,6 @@ class SettingsPreferences @Inject constructor(
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val PERSISTENT_SHUFFLE = booleanPreferencesKey("persistent_shuffle")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
-        val HAS_DISMISSED_JOIN_SUPPORT_PROMPT = booleanPreferencesKey("lw_has_dismissed_join_support_prompt")
         val JAM_DISPLAY_NAME = stringPreferencesKey("lw_jam_display_name")
         val JAM_SERVER_URL = stringPreferencesKey("lw_jam_server_url")
         val JAM_ROOM_MODE = stringPreferencesKey("lw_jam_room_mode")
@@ -665,31 +637,6 @@ class SettingsPreferences @Inject constructor(
     val settings: Flow<MiscSettings> = dataStore.data
         .recoverPreferences("SettingsPreferences")
         .map { p ->
-            val rawAddonsJson = p.readSafely(Keys.HTTP_ADDONS_JSON)
-            val parsedAddons = if (!rawAddonsJson.isNullOrBlank()) {
-                runCatching {
-                    Json { ignoreUnknownKeys = true; isLenient = true }.decodeFromString<List<HttpAddonConfig>>(rawAddonsJson)
-                }.getOrDefault(emptyList())
-            } else emptyList()
-
-            val legacyUrl = p.readSafely(Keys.ADDON_URL)?.trim().orEmpty()
-            val legacyName = p.readSafely(Keys.ADDON_NAME)?.trim().orEmpty()
-            val legacyEnabled = p.readSafely(Keys.ADDON_ENABLED) ?: true
-
-            val resolvedAddons = when {
-                parsedAddons.isNotEmpty() -> parsedAddons
-                legacyUrl.isNotBlank() -> listOf(
-                    HttpAddonConfig(
-                        id = "default_legacy",
-                        url = legacyUrl,
-                        name = legacyName.ifBlank { "HTTP Addon" },
-                        enabled = legacyEnabled
-                    )
-                )
-                else -> emptyList()
-            }
-            val primaryAddon = resolvedAddons.firstOrNull { it.enabled } ?: resolvedAddons.firstOrNull()
-
             MiscSettings(
                 dynamicNowPlayingEnabled = p.readSafely(Keys.DYNAMIC_NOW_PLAYING) ?: false,
                 // The old on/off font toggle maps to Manrope or the phone's font.
@@ -697,9 +644,7 @@ class SettingsPreferences @Inject constructor(
                     ?: if (p.readSafely(Keys.USE_CUSTOM_FONT) == false) AppFont.SYSTEM else AppFont.MANROPE,
                 useBoldFont = p.readSafely(Keys.USE_BOLD_FONT) ?: false,
                 collapsingNavBar = p.readSafely(Keys.COLLAPSING_NAV_BAR) ?: true,
-                preferLosslessStreaming = p.readSafely(Keys.PREFER_LOSSLESS_STREAMING) ?: true,
                 hiResStart = HiResStart.fromId(p.readSafely(Keys.HI_RES_START), p.readSafely(Keys.AUTO_UPGRADE_HI_RES)),
-                preferProviderModules = p.readSafely(Keys.PREFER_PROVIDER_MODULES) ?: true,
                 wifiStreamingQuality = p.readSafely(Keys.WIFI_STREAMING_QUALITY)
                     ?.let(::normalizeStreamingQuality)
                     ?: p.readSafely(Keys.LOSSLESS_QUALITY)?.let(::normalizeStreamingQuality)
@@ -770,17 +715,12 @@ class SettingsPreferences @Inject constructor(
                 downloadStructure = DownloadFolderStructure.fromId(p.readSafely(Keys.DOWNLOAD_STRUCTURE)),
                 useAlbumArtistForFolders = p.readSafely(Keys.USE_ALBUM_ARTIST_FOLDERS) ?: true,
                 primaryArtistOnly = p.readSafely(Keys.PRIMARY_ARTIST_ONLY) ?: true,
-                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet(),
-                ytMusicHiddenSections = p.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet(),
+                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS,
+                ytMusicHiddenSections = p.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: DEFAULT_HIDDEN_YT_SECTIONS,
                 ytMusicSectionsOrder = p.readSafely(Keys.YT_MUSIC_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 homeSectionsOrder = p.readSafely(Keys.HOME_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 pinnedHomeSections = p.readSafely(Keys.PINNED_HOME_SECTIONS) ?: emptySet(),
-                addonUrl = primaryAddon?.url ?: legacyUrl,
-                addonName = primaryAddon?.name ?: legacyName,
-                addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
-                httpAddons = resolvedAddons,
                 jioSaavnEnabled = p.readSafely(Keys.JIOSAAVN_ENABLED) ?: true,
-                addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
                 canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
                 canvasGradientBlurEnabled = p.readSafely(Keys.CANVAS_GRADIENT_BLUR_ENABLED) ?: false,
@@ -790,11 +730,10 @@ class SettingsPreferences @Inject constructor(
                 pauseOnZeroVolume = p.readSafely(Keys.PAUSE_ON_ZERO_VOLUME) ?: false,
                 persistentShuffle = p.readSafely(Keys.PERSISTENT_SHUFFLE) ?: false,
                 suppressYouTubeLoginPrompt = p.readSafely(Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT) ?: false,
-                hasDismissedJoinSupportPrompt = p.readSafely(Keys.HAS_DISMISSED_JOIN_SUPPORT_PROMPT) ?: false,
                 jamDisplayName = p.readSafely(Keys.JAM_DISPLAY_NAME)?.trim().orEmpty(),
                 jamServerUrl = p.readSafely(Keys.JAM_SERVER_URL)?.trim().let { raw ->
                     when {
-                        raw.isNullOrBlank() || raw == "wss://jam.clashprojects.qd.je/ws" -> "wss://jam.clashgram.org/ws"
+                        raw.isNullOrBlank() || "clashgram.org" in raw || "clashprojects" in raw -> "wss://jam.sonovo.co.za/ws"
                         else -> raw
                     }
                 },
@@ -841,180 +780,6 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { preferences ->
             preferences[Keys.STORAGE_CACHE_LAST_CLEAR_AT] = clearedAtEpochMs.coerceAtLeast(0L)
             preferences[Keys.STORAGE_CACHE_LAST_CLEAR_FREED_BYTES] = freedBytes.coerceAtLeast(0L)
-        }
-    }
-
-    val addonUrl: StateFlow<String?> = settings
-        .map { it.addonUrl.takeIf { s -> s.isNotBlank() } }
-        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, null)
-
-    val addonName: StateFlow<String?> = settings
-        .map { it.addonName.takeIf { s -> s.isNotBlank() } }
-        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, null)
-
-    val addonEnabled: StateFlow<Boolean> = settings
-        .map { it.addonEnabled }
-        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
-
-    val httpAddons: StateFlow<List<HttpAddonConfig>> = settings
-        .map { it.httpAddons }
-        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, emptyList())
-
-    val addonRace: StateFlow<Boolean> = settings
-        .map { it.addonRace }
-        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
-
-    val jioSaavnEnabled: StateFlow<Boolean> = settings
-        .map { it.jioSaavnEnabled }
-        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
-
-    suspend fun setAddonRace(enabled: Boolean) {
-        dataStore.edit { it[Keys.ADDON_RACE] = enabled }
-    }
-
-    suspend fun setJioSaavnEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.JIOSAAVN_ENABLED] = enabled }
-    }
-
-    suspend fun moveHttpAddon(id: String, offset: Int) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val from = current.indexOfFirst { it.id == id }
-            val to = from + offset
-            if (from < 0 || to !in current.indices) return@edit
-            val updated = current.toMutableList().apply { add(to, removeAt(from)) }
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-    }
-
-    suspend fun addHttpAddon(url: String, name: String): HttpAddonConfig {
-        val trimmedUrl = url.trim()
-        val trimmedName = name.trim().ifBlank { "HTTP Addon" }
-        val newEntry = HttpAddonConfig(
-            id = java.util.UUID.randomUUID().toString(),
-            url = trimmedUrl,
-            name = trimmedName,
-            enabled = true,
-        )
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = current + newEntry
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-        return newEntry
-    }
-
-    suspend fun updateHttpAddon(id: String, url: String, name: String?) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = current.map {
-                if (it.id == id) {
-                    it.copy(
-                        url = url.trim(),
-                        name = name?.trim()?.ifBlank { it.name } ?: it.name
-                    )
-                } else it
-            }
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-    }
-
-    suspend fun toggleHttpAddon(id: String, enabled: Boolean) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = current.map {
-                if (it.id == id) it.copy(enabled = enabled) else it
-            }
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-    }
-
-    suspend fun removeHttpAddon(id: String) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = current.filterNot { it.id == id }
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-    }
-
-    private fun getCurrentAddons(prefs: Preferences): List<HttpAddonConfig> {
-        val raw = prefs.readSafely(Keys.HTTP_ADDONS_JSON)
-        if (!raw.isNullOrBlank()) {
-            val parsed = runCatching {
-                Json { ignoreUnknownKeys = true; isLenient = true }.decodeFromString<List<HttpAddonConfig>>(raw)
-            }.getOrNull()
-            if (!parsed.isNullOrEmpty()) return parsed
-        }
-        val legacyUrl = prefs.readSafely(Keys.ADDON_URL)?.trim().orEmpty()
-        val legacyName = prefs.readSafely(Keys.ADDON_NAME)?.trim().orEmpty()
-        val legacyEnabled = prefs.readSafely(Keys.ADDON_ENABLED) ?: true
-        if (legacyUrl.isNotBlank()) {
-            return listOf(
-                HttpAddonConfig(
-                    id = "default_legacy",
-                    url = legacyUrl,
-                    name = legacyName.ifBlank { "HTTP Addon" },
-                    enabled = legacyEnabled
-                )
-            )
-        }
-        return emptyList()
-    }
-
-    private fun syncLegacyAddonKeys(prefs: androidx.datastore.preferences.core.MutablePreferences, list: List<HttpAddonConfig>) {
-        val primary = list.firstOrNull { it.enabled } ?: list.firstOrNull()
-        if (primary != null) {
-            prefs[Keys.ADDON_URL] = primary.url
-            prefs[Keys.ADDON_NAME] = primary.name
-            prefs[Keys.ADDON_ENABLED] = primary.enabled
-        } else {
-            prefs.remove(Keys.ADDON_URL)
-            prefs.remove(Keys.ADDON_NAME)
-            prefs.remove(Keys.ADDON_ENABLED)
-        }
-    }
-
-    suspend fun setAddonUrl(url: String?) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = if (url.isNullOrBlank()) {
-                if (current.isNotEmpty()) current.drop(1) else emptyList()
-            } else {
-                if (current.isEmpty()) {
-                    listOf(HttpAddonConfig(url = url.trim(), name = "HTTP Addon", enabled = true))
-                } else {
-                    listOf(current.first().copy(url = url.trim())) + current.drop(1)
-                }
-            }
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-    }
-
-    suspend fun setAddonName(name: String?) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = if (current.isNotEmpty()) {
-                listOf(current.first().copy(name = name?.trim().orEmpty())) + current.drop(1)
-            } else current
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
-        }
-    }
-
-    suspend fun setAddonEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            val current = getCurrentAddons(prefs)
-            val updated = if (current.isNotEmpty()) {
-                listOf(current.first().copy(enabled = enabled)) + current.drop(1)
-            } else current
-            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
-            syncLegacyAddonKeys(prefs, updated)
         }
     }
 
@@ -1084,24 +849,8 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT] = suppress }
     }
 
-    suspend fun setDismissedJoinSupportPrompt(dismissed: Boolean = true) {
-        dataStore.edit { it[Keys.HAS_DISMISSED_JOIN_SUPPORT_PROMPT] = dismissed }
-    }
-
-    suspend fun setPreferLosslessStreaming(enabled: Boolean) {
-        dataStore.edit {
-            it[Keys.PREFER_LOSSLESS_STREAMING] = enabled
-        }
-    }
-
     suspend fun setHiResStart(mode: HiResStart) {
         dataStore.edit { it[Keys.HI_RES_START] = mode.id }
-    }
-
-    suspend fun setPreferProviderModules(enabled: Boolean) {
-        dataStore.edit {
-            it[Keys.PREFER_PROVIDER_MODULES] = enabled
-        }
     }
 
     suspend fun setWifiStreamingQuality(quality: Int) {
@@ -1547,7 +1296,7 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setJamServerUrl(url: String) {
-        val trimmed = url.trim().ifEmpty { "wss://jam.clashgram.org/ws" }
+        val trimmed = url.trim().ifEmpty { "wss://jam.sonovo.co.za/ws" }
         dataStore.edit { it[Keys.JAM_SERVER_URL] = trimmed }
     }
 

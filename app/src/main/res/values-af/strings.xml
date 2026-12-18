@@ -87,13 +87,6 @@
     <string name="settings_downloads_empty">Geen vanlyn liedjies afgelaai nie</string>
     <string name="settings_connectors">Koppelaars</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Verskaffermodules</string>
-    <string name="settings_modules_sub">Ekstra bronne wat saam met die byvoegsel bevraag word</string>
-    <string name="settings_modules_query_title">Bevraag modules tydens terugspeel</string>
-    <string name="settings_modules_query_sub">Aan • module-treffers speel onmiddellik wanneer die byvoegsel mis</string>
-    <string name="settings_modules_add">Voeg module by</string>
-    <string name="settings_modules_add_sub">Installeer \'n geënkripteerde .lwp-pakket</string>
-    <string name="settings_modules_empty">Geen modules geïnstalleer nie</string>
     <string name="settings_section_appearance">Voorkoms</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Kies stelselverstek, lig of donker</string>
@@ -277,8 +270,6 @@
     <string name="settings_restore">Herstel</string>
     <string name="settings_restore_sub">Laai \'n rugsteun- of speellys-JSON</string>
     <string name="settings_section_about">Oor</string>
-    <string name="settings_updates_support">Bywerkings &amp; Ondersteuning</string>
-    <string name="settings_more_from_us">Meer van ons</string>
     <string name="settings_diagnostics">Voer diagnostiek uit</string>
     <string name="settings_diagnostics_sub">Deel logboeke vir probleemoplossing</string>
     <string name="settings_check_updates">Kyk vir bywerkings</string>
@@ -1006,17 +997,7 @@
     <string name="dl_view_artist">Bekyk kunstenaar (%1$s)</string>
     <string name="dl_view_album">Bekyk album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Byvoegings-URL</string>
     <string name="mod_test_cd">Toets verbinding</string>
-    <string name="mod_test">Toets</string>
-    <string name="mod_edit_cd">Wysig Addon URL</string>
-    <string name="mod_remove_cd">Verwyder Addon</string>
-    <string name="mod_move_up_cd">Beweeg op</string>
-    <string name="mod_move_down_cd">Beweeg af</string>
-    <string name="mod_addon_race">Ras</string>
-    <string name="mod_addon_race_desc">Elke addon word dadelik gevra; die eerste een wat die snit het, speel dit</string>
-    <string name="mod_addon_order">Bestel</string>
-    <string name="mod_addon_order_desc">Byvoegings word een na die ander gevra, in die volgorde hierbo</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Duidelik</string>
     <string name="imp_paste_cd">Plak</string>
@@ -1099,11 +1080,6 @@
     <string name="set_discord_paused_title">Wys wanneer onderbreek</string>
     <string name="set_discord_paused_on">Op • \'n Gestopte kaart bly vir tot 10 minute</string>
     <string name="set_discord_paused_off">Af • die kaart word skoongemaak sodra jy pouseer</string>
-    <string name="set_tg_sub">Sluit aan by @clashprojects op Telegram</string>
-    <string name="set_discord_support">Discord Ondersteuning</string>
-    <string name="set_discord_support_sub">Sluit aan by ons Discord-gemeenskap</string>
-    <string name="set_more_apps_sub">Sluit aan by @MaterialYouApp op Telegram</string>
-    <string name="toast_no_browser_tg">Geen versoenbare blaaier of Telegram-toepassing is beskikbaar nie</string>
     <string name="toast_no_browser">Geen versoenbare blaaier is beskikbaar nie</string>
     <string name="toast_no_browser_plain">Geen blaaier is beskikbaar nie</string>
     <string name="toast_no_browser_lfm">Geen blaaier beskikbaar om Last.fm te koppel nie</string>

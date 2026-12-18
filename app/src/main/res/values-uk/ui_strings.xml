@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Активний • Фрази-відповідний перехід (автоматично)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Адаптує до вашого підключення • До якості Wi-Fi"</string>
     <string name="player_add" formatted="false">"Додати"</string>
-    <string name="mod_add_server_sub" formatted="false">"Додати інший паралельний додаток до сервера трансляції"</string>
     <string name="player_add_another_copy" formatted="false">"Додати ще одну копію"</string>
     <string name="set_add_key" formatted="false">"Додати ключ"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Додати додаток для трансляції"</string>
     <string name="player_add_to_value">"Додати до %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Додати до списку вподобань YouTube"</string>
     <string name="auth_api_key_hint" formatted="false">"Спочатку додайте свій ключ API, потім під'єднайтеся."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Виберіть один або декілька списків відтворення"</string>
     <string name="set_quality_hint" formatted="false">"Виберіть бажану якість для цього підключення"</string>
     <string name="player_choose_video" formatted="false">"Вибрати відео"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects в Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"Підтримка ClashProjects Підтримує"</string>
     <string name="player_close_video" formatted="false">"Закрити відео"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Закрити відео, показувати обкладинки альбому"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
     <string name="set_connect_an_account_first" formatted="false">"Спочатку під'єднайте акаунт"</string>
     <string name="set_account" formatted="false">"Підключіть обліковий запис Spotify"</string>
-    <string name="mod_connect_sub" formatted="false">"Підключення до вашого персонального або користувацького сервера Addon"</string>
-    <string name="profile_connect_with_us" formatted="false">"Зв'яжіться з нами"</string>
     <string name="set_connected" formatted="false">"Підключено"</string>
     <string name="set_connected_sp_dc" formatted="false">"Під’єднано (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Підключення до Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Не показувати знову"</string>
     <string name="common_downloads" formatted="false">"Завантажень"</string>
     <string name="player_echo_freeze_tail" formatted="false">"БЕЗКОШТОВНА ЗАВАНТАЖЕННЯ"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Редагувати додаток для трансляції"</string>
     <string name="set_enabled" formatted="false">"Увімкнено"</string>
     <string name="player_engine_routing" formatted="false">"Рулювання двигуна"</string>
     <string name="set_engine_routing" formatted="false">"Маршрутизація двигунів"</string>
-    <string name="mod_service_url_hint" formatted="false">"Введіть URL-адресу вашого персонального сервісу аддонів (наприклад, http://10.0.2.2:8787/a/&lt;token&gt;/ або інший хост):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Вийти з повноекранного режиму"</string>
     <string name="set_canvas_sub" formatted="false">"Завантажувати та відтворювати візуальні відео в фоні через Spotify's"</string>
     <string name="player_find_the_right_video" formatted="false">"Знайти правильне відео"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Повносила імпульси для басів починаються."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Повноекранні тексти"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Отримайте кращі рекомендації"</string>
-    <string name="set_community_support_sub" formatted="false">"Отримуйте допомогу в режимі реального часу, повідомляйте про помилки, відкривайте нові релізи та спілкуйтеся безпосередньо з спільнотою розробників."</string>
     <string name="set_haptic_mode" formatted="false">"Тактильний режим"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics було призупинено коли Bit-Perfect USB DAC обхід є активним"</string>
     <string name="set_hardware" formatted="false">"Обладнання"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Приховати"</string>
     <string name="player_high_definition" formatted="false">"Висока чіткість"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Імпортувати токен sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Імпортуйте свої плейлісти Spotify та улюблені пісні до бібліотеки цього додатку"</string>
     <string name="player_in_app_volume" formatted="false">"Гучність в програмі"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Незалежний темп і розтягування тону"</string>
     <string name="set_india" formatted="false">"Індія"</string>
     <string name="player_intensity" formatted="false">"Яскравість"</string>
-    <string name="profile_join_support" formatted="false">"Приєднатися до служби підтримки"</string>
     <string name="set_sync_library_sub" formatted="false">"Тримайте вашу YT музичну бібліотеку синхронізованою з Sonovo"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm дозволяє лише скробляти через підписані сесії, та єдиний спосіб без браузера має ваш пароль. Воно відправляється один раз, безпосередньо в Last.fm по HTTPS, і ніколи не зберігається."</string>
     <string name="set_sync_retry" formatted="false">"Останній абонемент не вдався — автоматично повториться"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Прозорість хвилі"</string>
     <string name="haptics_vocals_sub" formatted="false">"Ведення голосової фрази · 300–3200 Гц"</string>
     <string name="player_likely_match" formatted="false">" • Ймовірно відповідає"</string>
     <string name="player_linked" formatted="false">"З’єднані"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Налаштування текстів пісень"</string>
     <string name="common_lyrics_style" formatted="false">"Стиль текстів"</string>
-    <string name="profile_material_you_apps" formatted="false">"Матеріал, який ви застосунки"</string>
-    <string name="profile_material_you_channel" formatted="false">"Матеріал, який ви каналу"</string>
     <string name="player_minimize_to_player" formatted="false">"Згорнути до гри"</string>
     <string name="set_more_from_us" formatted="false">"Ще від нас"</string>
     <string name="common_music_haptics" formatted="false">"Художня тактика"</string>
     <string name="haptics_native_filters" formatted="false">"Власне для всієї пісні; DSP для фільтрів"</string>
-    <string name="profile_browser_hint" formatted="false">"Немає доступного браузера для відкриття посилання"</string>
-    <string name="profile_no_browser" formatted="false">"Немає доступного браузера чи додатку Telegram"</string>
     <string name="video_no_match_hint" formatted="false">"Не знайдено жодного збігу. Вставте точне посилання на YouTube вище."</string>
     <string name="pl_create_hint" formatted="false">"У списках відтворення поки немає. Створіть свій перший список відтворення нижче."</string>
     <string name="profile_ok_thanks" formatted="false">"Гаразд, дякую"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Черга перейшла на суміш %1$s пісень"</string>
     <string name="common_quick_actions" formatted="false">"Швидкі дії"</string>
-    <string name="set_rejected_value">"Відхилено: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Прибрати з YouTube улюблені"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Скинути швидкість і крок"</string>
     <string name="set_restore_backup" formatted="false">"Відновити резервну копію?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Статистика"</string>
     <string name="set_radio_off_sub" formatted="false">"Зупинити, коли закінчується черга; нічого не додається автоматично"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Транслювати через телевізор або динамік"</string>
-    <string name="set_streaming_addons" formatted="false">"Додатки для трансляцій"</string>
     <string name="set_haptics_light_sub" formatted="false">"Легкий 35% імпульс для розслабленого прослуховування"</string>
     <string name="haptics_light_pulses" formatted="false">"Легкі пульси для заспокоєння слухання."</string>
     <string name="haptics_battery_hint" formatted="false">"Призупинити тактику для збереження енергії"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Рейк: 55% Замерзання"</string>
     <string name="player_tail_dry" formatted="false">"Хвік: Сухий"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Перейти до YT музичного входу"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Приймайте запити безпосередньо з особистих або сервісів додаткових компонентів. Декілька активних запитів із обмеженими додатками, що перебувають у кращому аудіо потоці."</string>
     <string name="set_tap_to_download_value">"Tap to download %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Торкніться, щоб завантажити нову версію"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Натисніть для керування сесією"</string>
     <string name="player_tap_to_retry" formatted="false">"Торкніться, щоб повторити"</string>
-    <string name="profile_telegram_support" formatted="false">"Підтримка Telegram"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linked"</string>
     <string name="player_text_size" formatted="false">"Розмір шрифту"</string>
     <string name="pl_merge_confirm">"Це об'єднає %1$s плейлісти з локального JSON файлу та повторно підключить автоматичну синхронізацію."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Недоступно для цього обладнання (повернення назад до ПСП)"</string>
     <string name="pl_unknown_album" formatted="false">"Невідомий альбом"</string>
     <string name="pl_unknown_artist" formatted="false">"Невідомий виконавець"</string>
-    <string name="set_unreachable_value">"Unreachable: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"До 24-біт / 192 кГц • Без втрат якості FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"До 24-бітного / 192 кГц • Майстер студії FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"До 320 Кбіт• MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s songs • %2$s artists • %3$s"</string>
     <string name="set_20s">"20-ті"</string>
     <string name="set_30s">"30-ті"</string>
-    <string name="addon_active_connected">Активні та під\'єднані</string>
-    <string name="addon_active_connected_info">Active and connected • %1$s</string>
     <string name="lyrics_contribute">Допомогти з текстом</string>
     <string name="lyrics_contribute_on">Поділитися синхронізованими словами і кодами пісень, які знаходить додаток з Sonovo текстами пісень</string>
     <string name="lyrics_contribute_off">Нічого не поділене</string>
-    <string name="jiosaavn_enabled_sub">Увімкнено • рідний JioSaavn fallback</string>
-    <string name="jiosaavn_disabled_sub">Вимкнено • JioSaavn не буде використано</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Оновити статистику</string>
     <string name="stats_loading">Читання історії прослуховування</string>

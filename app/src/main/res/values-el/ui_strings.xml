@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Ενεργή • Φράση-ταιριασμένη μετάβαση (αυτόματο)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Προσαρμόζεται στη σύνδεσή σας • Μέχρι την ποιότητα του Wi-Fi σας"</string>
     <string name="player_add" formatted="false">"Προσθήκη"</string>
-    <string name="mod_add_server_sub" formatted="false">"Προσθήκη ενός άλλου διακομιστή συνεχούς ροής"</string>
     <string name="player_add_another_copy" formatted="false">"Προσθήκη άλλου αντιγράφου"</string>
     <string name="set_add_key" formatted="false">"Προσθήκη κλειδιού"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Προσθήκη Πρόσθετου Ροής"</string>
     <string name="player_add_to_value">"Προσθήκη στο %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Προσθήκη στο YouTube Liked"</string>
     <string name="auth_api_key_hint" formatted="false">"Προσθέστε πρώτα το κλειδί API σας και μετά συνδεθείτε."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Επιλέξτε μία ή περισσότερες λίστες αναπαραγωγής"</string>
     <string name="set_quality_hint" formatted="false">"Επιλέξτε την προτιμώμενη ποιότητα για αυτή τη σύνδεση"</string>
     <string name="player_choose_video" formatted="false">"Επιλογή βίντεο"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects στο Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"Υποστήριξη ClashProjects"</string>
     <string name="player_close_video" formatted="false">"Κλείσιμο βίντεο"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Κλείσιμο βίντεο, εμφάνιση εξώφυλλου άλμπουμ"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
     <string name="set_connect_an_account_first" formatted="false">"Συνδέστε πρώτα έναν λογαριασμό"</string>
     <string name="set_account" formatted="false">"Σύνδεση Λογαριασμού Spotify"</string>
-    <string name="mod_connect_sub" formatted="false">"Συνδεθείτε με την προσωπική ή προσαρμοσμένη διεύθυνση URL του Addon server σας"</string>
-    <string name="profile_connect_with_us" formatted="false">"Συνδεθείτε μαζί μας"</string>
     <string name="set_connected" formatted="false">"Συνδεδεμένο"</string>
     <string name="set_connected_sp_dc" formatted="false">"Συνδεδεμένο (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Σύνδεση στο Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Να μην εμφανιστεί ξανά"</string>
     <string name="common_downloads" formatted="false">"Λήψεις"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Επεξεργασία Πρόσθετου Ροής"</string>
     <string name="set_enabled" formatted="false">"Ενεργοποιημένο"</string>
     <string name="player_engine_routing" formatted="false">"Δρομολόγηση κινητήρα"</string>
     <string name="set_engine_routing" formatted="false">"Δρομολόγηση Κινητήρα"</string>
-    <string name="mod_service_url_hint" formatted="false">"Εισάγετε τη διεύθυνση URL της προσωπικής υπηρεσίας πρόσθετου (π.χ. http://10.0.2.2:8787/a/&lt;token&gt;/ ή προσαρμοσμένος υπολογιστής):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Έξοδος Πλήρους Οθόνης"</string>
     <string name="set_canvas_sub" formatted="false">"Λήψη και αναπαραγωγή οπτικών βίντεο βρόχου του Spotify στο παρασκήνιο"</string>
     <string name="player_find_the_right_video" formatted="false">"Βρείτε το σωστό βίντεο"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Πλήρης αντοχή παλμούς για μπάσο σταγόνες."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Στίχοι πλήρους οθόνης"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Βελτιωμένες συστάσεις"</string>
-    <string name="set_community_support_sub" formatted="false">"Αποκτήστε βοήθεια σε πραγματικό χρόνο, αναφέρετε σφάλματα, ανακαλύψτε νέες κυκλοφορίες και συνδεθείτε απευθείας με την κοινότητα των προγραμματιστών."</string>
     <string name="set_haptic_mode" formatted="false">"Απτική Λειτουργία"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics αναστέλλεται ενώ η παράκαμψη Bit-Perfect USB DAC είναι ενεργή"</string>
     <string name="set_hardware" formatted="false">"Υλικό"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Απόκρυψη"</string>
     <string name="player_high_definition" formatted="false">"Υψηλή Ορισμός"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Εισαγωγή διακριτικού sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Εισαγάγετε τις λίστες αναπαραγωγής του Spotify και τα αγαπά τραγούδια στη βιβλιοθήκη αυτής της εφαρμογής"</string>
     <string name="player_in_app_volume" formatted="false">"Ένταση Έντασης Εφαρμογών"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Ανεξάρτητος ρυθμός και τέντωμα βήματος"</string>
     <string name="set_india" formatted="false">"Ινδία"</string>
     <string name="player_intensity" formatted="false">"Ένταση"</string>
-    <string name="profile_join_support" formatted="false">"Υποστήριξη Συμμετοχής"</string>
     <string name="set_sync_library_sub" formatted="false">"Κρατήστε τη βιβλιοθήκη YT Music συγχρονισμένη με το Sonovo"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Το Last.fm επιτρέπει μόνο scrobbling μέσω υπογεγραμμένης συνεδρίας και ο μόνος τρόπος για να αποκτήσετε ένα χωρίς πρόγραμμα περιήγησης είναι με τον κωδικό πρόσβασής σας. Αποστέλλεται μία φορά, απευθείας στο Last.fm μέσω HTTPS, και δεν αποθηκεύτηκε ποτέ."</string>
     <string name="set_sync_retry" formatted="false">"Το τελευταίο πέρασμα απέτυχε - θα ξαναπροσπαθήσει αυτόματα"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Φράση κύριων φωνητικών · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • πιθανό ταίριασμα"</string>
     <string name="player_linked" formatted="false">"Συνδεδεμένο"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Επιλογές στίχων"</string>
     <string name="common_lyrics_style" formatted="false">"Στυλ στίχων"</string>
-    <string name="profile_material_you_apps" formatted="false">"Υλικό Που Εφαρμογές"</string>
-    <string name="profile_material_you_channel" formatted="false">"Υλικό Κανάλι Σας"</string>
     <string name="player_minimize_to_player" formatted="false">"Ελαχιστοποίηση στην αναπαραγωγή τώρα"</string>
     <string name="set_more_from_us" formatted="false">"Περισσότερα από εμάς"</string>
     <string name="common_music_haptics" formatted="false">"Απτική Μουσική"</string>
     <string name="haptics_native_filters" formatted="false">"Εγγενής για ολόκληρο το τραγούδι; DSP για φίλτρα"</string>
-    <string name="profile_browser_hint" formatted="false">"Δεν υπάρχει διαθέσιμο πρόγραμμα περιήγησης για άνοιγμα συνδέσμου"</string>
-    <string name="profile_no_browser" formatted="false">"Δεν υπάρχει διαθέσιμη εφαρμογή προγράμματος περιήγησης ή Telegram"</string>
     <string name="video_no_match_hint" formatted="false">"Δεν βρέθηκαν πιθανά αποτελέσματα. Επικολλήστε τον ακριβή σύνδεσμο YouTube παραπάνω."</string>
     <string name="pl_create_hint" formatted="false">"Δεν υπάρχουν λίστες αναπαραγωγής ακόμα. Δημιουργήστε την πρώτη σας λίστα παρακάτω."</string>
     <string name="profile_ok_thanks" formatted="false">"Εντάξει, ευχαριστώ"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Η ουρά άλλαξε σε ένα μείγμα από τραγούδια %1$s"</string>
     <string name="common_quick_actions" formatted="false">"Γρήγορες Ενέργειες"</string>
-    <string name="set_rejected_value">"Απορρίφθηκε: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Αφαίρεση από το YouTube Liked"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Επαναφορά ταχύτητας και βήματος"</string>
     <string name="set_restore_backup" formatted="false">"Επαναφορά αντιγράφου ασφαλείας?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Στατιστικά"</string>
     <string name="set_radio_off_sub" formatted="false">"Σταμάτημα όταν τελειώνει η ουρά αναμονής: τίποτα δεν προστίθεται αυτόματα"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Μεταδώστε στην τηλεόραση ή στο ηχείο"</string>
-    <string name="set_streaming_addons" formatted="false">"Πρόσθετα Ροής"</string>
     <string name="set_haptics_light_sub" formatted="false">"Λεπτός παλμός 35% για χαλαρή ακρόαση"</string>
     <string name="haptics_light_pulses" formatted="false">"Λεπτοί παλμοί για χαλαρή ακρόαση."</string>
     <string name="haptics_battery_hint" formatted="false">"Αναστολή απτικών για εξοικονόμηση ενέργειας"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Ουρά: 55% Πάγωμα"</string>
     <string name="player_tail_dry" formatted="false">"Ουρά: Ξηρό"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Πηγαίνετε μου στο YT Music login"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Λήψη αιτημάτων απευθείας από προσωπικές ή κοινοτικές υπηρεσίες Addon. Πολλαπλά ενεργοποιημένα ερωτήματα πρόσθετων ταυτόχρονα για την καλύτερη ροή ήχου."</string>
     <string name="set_tap_to_download_value">"Πατήστε για λήψη %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Πατήστε για λήψη νέας έκδοσης"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Πατήστε για να διαχειριστείτε τη συνεδρία"</string>
     <string name="player_tap_to_retry" formatted="false">"Πατήστε για επανάληψη"</string>
-    <string name="profile_telegram_support" formatted="false">"Υποστήριξη Telegram"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Συνδεδεμένο Tempo &amp; pitch"</string>
     <string name="player_text_size" formatted="false">"Μέγεθος κειμένου"</string>
     <string name="pl_merge_confirm">"Αυτό θα συγχωνεύσει %1$s λίστα αναπαραγωγής από το τοπικό αρχείο JSON και θα επανασυνδέσει τον αυτόματο συγχρονισμό."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Μη διαθέσιμο σε αυτό το υλικό (επαναφορά στο DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"Άγνωστο Άλμπουμ"</string>
     <string name="pl_unknown_artist" formatted="false">"Άγνωστος Καλλιτέχνης"</string>
-    <string name="set_unreachable_value">"Απρόσιτο: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Έως 24-bit / 192 kHz • Lossless FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"Έως 24-bit / 192 kHz • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Έως 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"τραγούδια %1$s • καλλιτέχνες %2$s • %3$s"</string>
     <string name="set_20s">"20δ"</string>
     <string name="set_30s">"30δ"</string>
-    <string name="addon_active_connected">Ενεργός και συνδεδεμένος</string>
-    <string name="addon_active_connected_info">Ενεργό και συνδεδεμένο • %1$s</string>
     <string name="lyrics_contribute">Συνεισφέρετε στίχους</string>
     <string name="lyrics_contribute_on">Μοιραστείτε συγχρονισμένους στίχους και κώδικες τραγουδιών που βρίσκει η εφαρμογή στο Sonovo Lyrics</string>
     <string name="lyrics_contribute_off">Τίποτα δεν έχει κοινοποιηθεί</string>
-    <string name="jiosaavn_enabled_sub">Ενεργοποιημένο • εγγενής εναλλακτική JioSaavn</string>
-    <string name="jiosaavn_disabled_sub">Απενεργοποιημένο • Το JioSaavn δεν θα χρησιμοποιηθεί</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Ανανέωση στατιστικών</string>
     <string name="stats_loading">Ανάγνωση του ιστορικού ακρόασης</string>

@@ -12,7 +12,6 @@ import androidx.media3.common.AuxEffectInfo
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -22,13 +21,9 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
-import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.source.ClippingMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.ExtractorsFactory
-import com.lastwave.app.data.plugin.AlacDashManifestParser
-import com.lastwave.app.data.plugin.ModuleDrmFactory
-import com.lastwave.app.data.plugin.SegmentedStreamDescriptor
 import com.lastwave.app.playback.FfmpegCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -50,8 +45,6 @@ internal suspend fun decodeWaveformPcm(
     item: MediaItem,
     fromMs: Long,
     untilMs: Long,
-    drmFactory: ModuleDrmFactory,
-    descriptor: SegmentedStreamDescriptor?,
 ): WaveformPcm = withContext(Dispatchers.Main.immediate) {
     val decodeThread = HandlerThread("AutoMixWaveform", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     val sink = WaveformAudioSink(fromMs * 1_000L, untilMs * 1_000L)
@@ -71,15 +64,7 @@ internal suspend fun decodeWaveformPcm(
             setEnableDecoderFallback(true)
         }
         val defaultSources = DefaultMediaSourceFactory(context, extractorsFactory).setDataSourceFactory(factory)
-        val dashSources = DashMediaSource.Factory(factory).setManifestParser(AlacDashManifestParser())
-        if (descriptor?.drm != null) {
-            defaultSources.setDrmSessionManagerProvider { drmFactory.sessionManagerFor(descriptor) }
-            dashSources.setDrmSessionManagerProvider { drmFactory.sessionManagerFor(descriptor) }
-        }
-        val config = item.localConfiguration
-        val isDash = descriptor != null || config?.mimeType == MimeTypes.APPLICATION_MPD ||
-            config?.uri?.lastPathSegment?.substringBefore('?')?.endsWith(".mpd", true) == true
-        val source = if (isDash) dashSources.createMediaSource(item) else defaultSources.createMediaSource(item)
+        val source = defaultSources.createMediaSource(item)
         // Keep the source's zero origin, seek straight to the cue, and stop decoding at its end.
         val clipped = ClippingMediaSource(source, 0L, untilMs * 1_000L)
         val preview = ExoPlayer.Builder(context, renderers)

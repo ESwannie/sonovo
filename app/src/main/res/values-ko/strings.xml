@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">오프라인 곡 없음</string>
     <string name="settings_connectors">연결 서비스</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; 스크로블러</string>
-    <string name="settings_modules_title">공급자 모듈</string>
-    <string name="settings_modules_sub">애드온과 함께 쿼리된 추가 소스</string>
-    <string name="settings_modules_query_title">재생 중 쿼리 모듈</string>
-    <string name="settings_modules_query_sub">켜짐 • 애드온이 누락되면 모듈 적중이 즉시 재생됩니다.</string>
-    <string name="settings_modules_add">모듈 추가</string>
-    <string name="settings_modules_add_sub">암호화된 .lwp 패키지 설치</string>
-    <string name="settings_modules_empty">설치된 모듈 없음</string>
     <string name="settings_section_appearance">모양</string>
     <string name="settings_theme_mode">테마</string>
     <string name="settings_theme_mode_sub">시스템 기본값, 밝게 또는 어둡게 선택</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">복원</string>
     <string name="settings_restore_sub">백업 또는 플레이리스트 JSON 불러오기</string>
     <string name="settings_section_about">정보</string>
-    <string name="settings_updates_support">업데이트 및 지원</string>
-    <string name="settings_more_from_us">개발자의 다른 앱</string>
     <string name="settings_diagnostics">진단 내보내기</string>
     <string name="settings_diagnostics_sub">문제 해결을 위해 로그 공유</string>
     <string name="settings_check_updates">업데이트 확인</string>
@@ -1004,17 +995,7 @@
     <string name="dl_view_artist">아티스트 보기(%1$s)</string>
     <string name="dl_view_album">앨범 보기(%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">애드온 URL</string>
     <string name="mod_test_cd">테스트 연결</string>
-    <string name="mod_test">테스트</string>
-    <string name="mod_edit_cd">애드온 URL 편집</string>
-    <string name="mod_remove_cd">애드온 제거</string>
-    <string name="mod_move_up_cd">위로 이동</string>
-    <string name="mod_move_down_cd">아래로 이동</string>
-    <string name="mod_addon_race">동시 요청</string>
-    <string name="mod_addon_race_desc">모든 애드온에 동시에 요청하여 트랙을 가장 먼저 찾은 애드온으로 재생합니다</string>
-    <string name="mod_addon_order">순서대로</string>
-    <string name="mod_addon_order_desc">위의 순서대로 애드온에 하나씩 차례로 요청합니다</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">지우기</string>
     <string name="imp_paste_cd">붙여넣기</string>
@@ -1097,11 +1078,6 @@
     <string name="set_discord_paused_title">일시정지 시 표시</string>
     <string name="set_discord_paused_on">켜짐 • 일시정지 카드가 최대 10분간 유지됩니다</string>
     <string name="set_discord_paused_off">꺼짐 • 일시정지하는 즉시 카드가 사라집니다</string>
-    <string name="set_tg_sub">텔레그램에서 @clashprojects에 가입하세요</string>
-    <string name="set_discord_support">불일치 지원</string>
-    <string name="set_discord_support_sub">Discord 커뮤니티에 참여하세요</string>
-    <string name="set_more_apps_sub">텔레그램에서 @MaterialYouApp에 가입하세요</string>
-    <string name="toast_no_browser_tg">호환되는 브라우저나 Telegram 앱을 사용할 수 없습니다.</string>
     <string name="toast_no_browser">호환되는 브라우저가 없습니다.</string>
     <string name="toast_no_browser_plain">사용할 수 있는 브라우저가 없습니다.</string>
     <string name="toast_no_browser_lfm">Last.fm에 연결할 수 있는 브라우저가 없습니다.</string>

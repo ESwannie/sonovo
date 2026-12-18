@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"已启用 • 按乐句对齐过渡（自动）"</string>
     <string name="set_auto_quality_sub" formatted="false">"根据网络自动调整 • 最高使用 Wi-Fi 音质"</string>
     <string name="player_add" formatted="false">"添加"</string>
-    <string name="mod_add_server_sub" formatted="false">"添加另一个可并行查询的流媒体扩展服务器"</string>
     <string name="player_add_another_copy" formatted="false">"再添加一份"</string>
     <string name="set_add_key" formatted="false">"添加密钥"</string>
-    <string name="set_add_streaming_addon" formatted="false">"添加流媒体扩展"</string>
     <string name="player_add_to_value">"添加到 %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"添加到 YouTube 喜欢的歌曲"</string>
     <string name="auth_api_key_hint" formatted="false">"请先在下方添加 API 密钥，然后连接。"</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"选择一个或多个播放列表"</string>
     <string name="set_quality_hint" formatted="false">"选择此网络连接的首选音质"</string>
     <string name="player_choose_video" formatted="false">"选择视频"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegram 上的 @clashprojects"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjects 支持"</string>
     <string name="player_close_video" formatted="false">"关闭视频"</string>
     <string name="player_close_video_show_album_art" formatted="false">"关闭视频，显示专辑封面"</string>
-    <string name="profile_community_and_discussions" formatted="false">"社区与讨论"</string>
     <string name="set_connect_an_account_first" formatted="false">"请先连接账号"</string>
     <string name="set_account" formatted="false">"连接 Spotify 账号"</string>
-    <string name="mod_connect_sub" formatted="false">"连接个人或自定义扩展服务器地址"</string>
-    <string name="profile_connect_with_us" formatted="false">"联系我们"</string>
     <string name="set_connected" formatted="false">"已连接"</string>
     <string name="set_connected_sp_dc" formatted="false">"已连接（sp_dc）"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"正在连接 Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"不再显示"</string>
     <string name="common_downloads" formatted="false">"下载"</string>
     <string name="player_echo_freeze_tail" formatted="false">"回声冻结尾音"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"编辑流媒体扩展"</string>
     <string name="set_enabled" formatted="false">"已启用"</string>
     <string name="player_engine_routing" formatted="false">"引擎路由"</string>
     <string name="set_engine_routing" formatted="false">"引擎路由"</string>
-    <string name="mod_service_url_hint" formatted="false">"输入个人扩展服务的地址（例如 http://10.0.2.2:8787/a/&lt;token&gt;/ 或自定义主机）："</string>
     <string name="player_exit_fullscreen" formatted="false">"退出全屏"</string>
     <string name="set_canvas_sub" formatted="false">"获取并在背景中播放 Spotify 循环视频"</string>
     <string name="player_find_the_right_video" formatted="false">"查找合适的视频"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"适合重低音的强劲脉冲。"</string>
     <string name="player_fullscreen_lyrics" formatted="false">"全屏歌词"</string>
     <string name="profile_get_better_recommendations" formatted="false">"获取更合适的推荐"</string>
-    <string name="set_community_support_sub" formatted="false">"获取实时帮助、反馈问题、发现新版本，并直接与开发者社区交流。"</string>
     <string name="set_haptic_mode" formatted="false">"触感模式"</string>
     <string name="haptics_usb_paused" formatted="false">"Bit-Perfect USB DAC 直通输出启用时暂停触感反馈"</string>
     <string name="set_hardware" formatted="false">"硬件"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"隐藏"</string>
     <string name="player_high_definition" formatted="false">"高清"</string>
     <string name="player_hpf_value_hz_q_1_35">"高通：%1$s Hz（Q=1.35）"</string>
-    <string name="set_http_addon" formatted="false">"HTTP 扩展"</string>
     <string name="set_token" formatted="false">"导入 sp_dc 令牌"</string>
     <string name="set_import_sub" formatted="false">"将 Spotify 播放列表与喜欢的歌曲导入本应用资料库"</string>
     <string name="player_in_app_volume" formatted="false">"应用内音量"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"独立调整速度与音高"</string>
     <string name="set_india" formatted="false">"印度"</string>
     <string name="player_intensity" formatted="false">"强度"</string>
-    <string name="profile_join_support" formatted="false">"加入支持社区"</string>
     <string name="set_sync_library_sub" formatted="false">"让 YouTube Music 资料库与 Sonovo 保持同步"</string>
     <string name="player_kick_cue_value_ms">"底鼓起始点 +%1$s 毫秒"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm 仅允许通过已签名的会话提交听歌记录；不使用浏览器时，需要密码获取会话。密码仅通过 HTTPS 直接发送给 Last.fm 一次，绝不会保存。"</string>
     <string name="set_sync_retry" formatted="false">"上次同步失败，将自动重试"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord 社区"</string>
     <string name="haptics_vocals_sub" formatted="false">"主唱乐句 · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • 可能匹配"</string>
     <string name="player_linked" formatted="false">"已关联"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"低通：20 kHz 开放"</string>
     <string name="player_lyrics_options" formatted="false">"歌词选项"</string>
     <string name="common_lyrics_style" formatted="false">"歌词样式"</string>
-    <string name="profile_material_you_apps" formatted="false">"Material You 应用"</string>
-    <string name="profile_material_you_channel" formatted="false">"Material You 频道"</string>
     <string name="player_minimize_to_player" formatted="false">"最小化到正在播放"</string>
     <string name="set_more_from_us" formatted="false">"我们的更多项目"</string>
     <string name="common_music_haptics" formatted="false">"音乐触感"</string>
     <string name="haptics_native_filters" formatted="false">"整首使用原生引擎，滤波使用 DSP"</string>
-    <string name="profile_browser_hint" formatted="false">"没有可用于打开链接的浏览器"</string>
-    <string name="profile_no_browser" formatted="false">"未找到浏览器或 Telegram 应用"</string>
     <string name="video_no_match_hint" formatted="false">"未找到可能的匹配项，请在上方粘贴准确的 YouTube 链接。"</string>
     <string name="pl_create_hint" formatted="false">"还没有播放列表，在下方创建第一个吧。"</string>
     <string name="profile_ok_thanks" formatted="false">"好的，谢谢"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"超清 2K"</string>
     <string name="player_queue_mix_count">"队列已切换为包含 %1$s 首歌曲的混音"</string>
     <string name="common_quick_actions" formatted="false">"快捷操作"</string>
-    <string name="set_rejected_value">"请求被拒绝：%1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"从 YouTube 喜欢的歌曲中移除"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"重置速度与音高"</string>
     <string name="set_restore_backup" formatted="false">"恢复备份？"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"统计"</string>
     <string name="set_radio_off_sub" formatted="false">"队列结束后停止，不自动添加歌曲"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"投放到电视或音箱"</string>
-    <string name="set_streaming_addons" formatted="false">"流媒体扩展"</string>
     <string name="set_haptics_light_sub" formatted="false">"35% 轻柔脉冲，适合放松收听"</string>
     <string name="haptics_light_pulses" formatted="false">"适合放松收听的轻柔脉冲。"</string>
     <string name="haptics_battery_hint" formatted="false">"暂停触感以节省电量"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"尾音：55% 冻结"</string>
     <string name="player_tail_dry" formatted="false">"尾音：干声"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"前往 YouTube Music 登录"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"直接从个人或社区扩展服务获取音频。多个启用的扩展会并行查询，以获取最佳音频流。"</string>
     <string name="set_tap_to_download_value">"点按下载 %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"点按下载新版本"</string>
     <string name="set_tap_to_manage_session" formatted="false">"点按管理会话"</string>
     <string name="player_tap_to_retry" formatted="false">"点按重试"</string>
-    <string name="profile_telegram_support" formatted="false">"Telegram 支持"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"速度与音高联动"</string>
     <string name="player_text_size" formatted="false">"文字大小"</string>
     <string name="pl_merge_confirm">"这会从本地 JSON 文件合并 %1$s 个播放列表，并重新连接自动同步。"</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"此硬件不支持（回退到 DSP）"</string>
     <string name="pl_unknown_album" formatted="false">"未知专辑"</string>
     <string name="pl_unknown_artist" formatted="false">"未知艺人"</string>
-    <string name="set_unreachable_value">"无法连接：%1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"最高 24 位 / 192 kHz • 无损 FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"最高 24 位 / 192 kHz • 录音室母带 FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"最高 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s 首歌曲 • %2$s 位艺人 • %3$s"</string>
     <string name="set_20s">"20 秒"</string>
     <string name="set_30s">"30 秒"</string>
-    <string name="addon_active_connected">已启用并连接</string>
-    <string name="addon_active_connected_info">已启用并连接 · %1$s</string>
     <string name="lyrics_contribute">贡献歌词</string>
     <string name="lyrics_contribute_on">向 Sonovo Lyrics 分享应用找到的同步歌词和歌曲代码</string>
     <string name="lyrics_contribute_off">不分享任何内容</string>
-    <string name="jiosaavn_enabled_sub">已启用 · 使用内置 JioSaavn 备用音源</string>
-    <string name="jiosaavn_disabled_sub">已关闭 · 不使用 JioSaavn</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">刷新统计</string>
     <string name="stats_loading">正在读取播放记录</string>

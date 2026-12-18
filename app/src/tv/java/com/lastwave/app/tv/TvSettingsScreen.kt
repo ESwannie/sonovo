@@ -55,7 +55,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         item { TvButton("TV app updates", { onNavigate("tv_updates") }) }
         item { TvButton("Automix", { onNavigate("tv_automix") }) }
         item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }
-        item { TvButton("Provider modules", { onNavigate(Screen.ProviderModules.route) }) }
         item {
             val context = LocalContext.current
             var reporting by remember { mutableStateOf(SentryReporting.isEnabled(context)) }

@@ -124,7 +124,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                         item(key = "prefer_canvas") { TvButton("Prefer Spotify Canvas: ${enabled(preferSpotifyCanvas)}", { viewModel.setSpotifyPreferCanvas(!preferSpotifyCanvas) }) }
                         item(key = "disconnect_spotify") { TvButton("Disconnect Spotify", { confirm("Disconnect Spotify?", viewModel::disconnectSpotify) }) }
                     }
-                    item(key = "providers") { TvButton("Provider modules & HTTP addons", { onNavigate(Screen.ProviderModules.route) }) }
                     item(key = "discord") { TvButton("Discord Rich Presence: ${enabled(discord)}", { viewModel.setDiscordPresenceEnabled(!discord) }) }
                     item(key = "jam") { TvButton("Listen Together", { onNavigate(Screen.Jam.createRoute()) }) }
                 }

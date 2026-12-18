@@ -1,9 +1,9 @@
 package com.lastwave.app.data.lyrics
 
-import com.lastwave.app.data.addon.awaitAddonResponse
 import kotlinx.coroutines.CancellationException
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -155,15 +155,14 @@ class BetterLyricsApi @Inject constructor(
             .build()
 
         return try {
-            val response = okHttpClient.newCall(request).awaitAddonResponse()
-            if (response.code == 401) {
+            val (code, body) = okHttpClient.newCall(request).awaitCodeAndBody()
+            if (code == 401) {
                 synchronized(uncachedSongs) {
                     if (uncachedSongs.size >= 256) uncachedSongs.clear()
                     uncachedSongs += songKey
                 }
             }
-            if (!response.isSuccessful) return null
-            parseDocument(response.body)?.takeIf { it.isNotEmpty() }
+            parseDocument(body ?: return null)?.takeIf { it.isNotEmpty() }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: IOException) {
@@ -406,4 +405,19 @@ class BetterLyricsApi @Inject constructor(
                 .replace("&apos;", "'")
                 .replace("&#39;", "'")
     }
+}
+
+/** Status code plus the body of a 2xx response; cancelling the coroutine cancels the call. */
+private suspend fun okhttp3.Call.awaitCodeAndBody(): Pair<Int, String?> = suspendCancellableCoroutine { continuation ->
+    continuation.invokeOnCancellation { cancel() }
+    enqueue(object : okhttp3.Callback {
+        override fun onFailure(call: okhttp3.Call, e: IOException) {
+            if (continuation.isActive) continuation.resumeWith(Result.failure(e))
+        }
+
+        override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+            val result = runCatching { response.use { it.code to if (it.isSuccessful) it.body?.string().orEmpty() else null } }
+            if (continuation.isActive) continuation.resumeWith(result)
+        }
+    })
 }

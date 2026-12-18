@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"فعال • انتقال مطابق عبارت (خودکار)"</string>
     <string name="set_auto_quality_sub" formatted="false">"با اتصال شما سازگار می شود • تا کیفیت Wi-Fi شما"</string>
     <string name="player_add" formatted="false">"اضافه کنید"</string>
-    <string name="mod_add_server_sub" formatted="false">"یک سرور افزونه جریان همزمان دیگر اضافه کنید"</string>
     <string name="player_add_another_copy" formatted="false">"یک کپی دیگر اضافه کنید"</string>
     <string name="set_add_key" formatted="false">"کلید اضافه کنید"</string>
-    <string name="set_add_streaming_addon" formatted="false">"افزودن Streaming Addon"</string>
     <string name="player_add_to_value">"به %1$s اضافه کنید"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"به YouTube لایک شده اضافه کنید"</string>
     <string name="auth_api_key_hint" formatted="false">"ابتدا کلید API خود را در زیر اضافه کنید، سپس متصل شوید."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"یک یا چند لیست پخش را انتخاب کنید"</string>
     <string name="set_quality_hint" formatted="false">"کیفیت مورد نظر را برای این اتصال انتخاب کنید"</string>
     <string name="player_choose_video" formatted="false">"ویدیو را انتخاب کنید"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects در تلگرام"</string>
-    <string name="profile_clashprojects_support" formatted="false">"پشتیبانی از ClashProjects"</string>
     <string name="player_close_video" formatted="false">"بستن ویدیو"</string>
     <string name="player_close_video_show_album_art" formatted="false">"بستن ویدیو، نمایش هنر آلبوم"</string>
-    <string name="profile_community_and_discussions" formatted="false">"بحث های انجمن &amp;"</string>
     <string name="set_connect_an_account_first" formatted="false">"ابتدا یک حساب کاربری وصل کنید"</string>
     <string name="set_account" formatted="false">"حساب Spotify را وصل کنید"</string>
-    <string name="mod_connect_sub" formatted="false">"به URL سرور افزونه شخصی یا سفارشی خود متصل شوید"</string>
-    <string name="profile_connect_with_us" formatted="false">"با ما ارتباط برقرار کنید"</string>
     <string name="set_connected" formatted="false">"متصل شد"</string>
     <string name="set_connected_sp_dc" formatted="false">"متصل (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"در حال اتصال به Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"دیگر نشان نده"</string>
     <string name="common_downloads" formatted="false">"دانلودها"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"افزونه جریانی را ویرایش کنید"</string>
     <string name="set_enabled" formatted="false">"فعال شد"</string>
     <string name="player_engine_routing" formatted="false">"مسیریابی موتور"</string>
     <string name="set_engine_routing" formatted="false">"مسیریابی موتور"</string>
-    <string name="mod_service_url_hint" formatted="false">"URL سرویس Addon شخصی خود را وارد کنید (به عنوان مثال http://10.0.2.2:8787/a/&lt;token&gt;/ یا میزبان سفارشی):"</string>
     <string name="player_exit_fullscreen" formatted="false">"از تمام صفحه خارج شوید"</string>
     <string name="set_canvas_sub" formatted="false">"ویدیوهای تصویری حلقه‌دار Spotify را در پس‌زمینه واکشی و پخش کنید"</string>
     <string name="player_find_the_right_video" formatted="false">"ویدیوی مناسب را پیدا کنید"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"پالس های با قدرت کامل برای افت باس."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"متن ترانه تمام صفحه"</string>
     <string name="profile_get_better_recommendations" formatted="false">"توصیه های بهتری دریافت کنید"</string>
-    <string name="set_community_support_sub" formatted="false">"کمک هم‌زمان دریافت کنید، اشکالات را گزارش کنید، نسخه‌های جدید را کشف کنید و مستقیماً با جامعه توسعه‌دهندگان ارتباط برقرار کنید."</string>
     <string name="set_haptic_mode" formatted="false">"حالت لمسی"</string>
     <string name="haptics_usb_paused" formatted="false">"وقتی بای پس Bit-Perfect USB DAC فعال است، هاپتیک به حالت تعلیق درآمد"</string>
     <string name="set_hardware" formatted="false">"سخت افزار"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"پنهان کردن"</string>
     <string name="player_high_definition" formatted="false">"کیفیت بالا"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
-    <string name="set_http_addon" formatted="false">"افزونه HTTP"</string>
     <string name="set_token" formatted="false">"توکن sp_dc را وارد کنید"</string>
     <string name="set_import_sub" formatted="false">"لیست های پخش Spotify و آهنگ های پسندیده خود را به کتابخانه این برنامه وارد کنید"</string>
     <string name="player_in_app_volume" formatted="false">"حجم درون برنامه"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"تمپو و کشش زمین مستقل"</string>
     <string name="set_india" formatted="false">"هندوستان"</string>
     <string name="player_intensity" formatted="false">"شدت"</string>
-    <string name="profile_join_support" formatted="false">"به پشتیبانی بپیوندید"</string>
     <string name="set_sync_library_sub" formatted="false">"کتابخانه YT Music خود را با Sonovo همگام نگه دارید"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm فقط اجازه می دهد تا از طریق یک جلسه امضا شده اسکروب کنید، و تنها راه برای دریافت آن بدون مرورگر، رمز عبور است. یک بار، مستقیماً از طریق HTTPS به Last.fm ارسال می‌شود و هرگز ذخیره نمی‌شود."</string>
     <string name="set_sync_retry" formatted="false">"آخرین پاس ناموفق - به طور خودکار دوباره امتحان می شود"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"عبارت آوازی اصلی · 300–3200 هرتز"</string>
     <string name="player_likely_match" formatted="false">" • تطابق احتمالی"</string>
     <string name="player_linked" formatted="false">"پیوند داده شده است"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 کیلوهرتز باز"</string>
     <string name="player_lyrics_options" formatted="false">"گزینه های متن ترانه"</string>
     <string name="common_lyrics_style" formatted="false">"سبک شعر"</string>
-    <string name="profile_material_you_apps" formatted="false">"برنامه های Material You"</string>
-    <string name="profile_material_you_channel" formatted="false">"کانال متریال شما"</string>
     <string name="player_minimize_to_player" formatted="false">"به حداقل رساندن به Now Playing"</string>
     <string name="set_more_from_us" formatted="false">"بیشتر از ما"</string>
     <string name="common_music_haptics" formatted="false">"موسیقی هپتیک"</string>
     <string name="haptics_native_filters" formatted="false">"بومی برای کل آهنگ. DSP برای فیلترها"</string>
-    <string name="profile_browser_hint" formatted="false">"هیچ مرورگری برای باز کردن پیوند موجود نیست"</string>
-    <string name="profile_no_browser" formatted="false">"مرورگر یا برنامه تلگرام موجود نیست"</string>
     <string name="video_no_match_hint" formatted="false">"هیچ منطبق احتمالی یافت نشد. لینک دقیق یوتیوب را در بالا قرار دهید."</string>
     <string name="pl_create_hint" formatted="false">"هنوز لیست پخشی وجود ندارد. اولین لیست پخش خود را در زیر ایجاد کنید."</string>
     <string name="profile_ok_thanks" formatted="false">"باشه، ممنون"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"چهار اچ دی 2K"</string>
     <string name="player_queue_mix_count">"صف به ترکیبی از آهنگ های %1$s تغییر یافت"</string>
     <string name="common_quick_actions" formatted="false">"اقدامات سریع"</string>
-    <string name="set_rejected_value">"رد شده: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"حذف از YouTube لایک شده"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"سرعت و زیر و بم را بازنشانی کنید"</string>
     <string name="set_restore_backup" formatted="false">"نسخه پشتیبان بازیابی شود؟"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"آمار"</string>
     <string name="set_radio_off_sub" formatted="false">"هنگامی که صف به پایان می رسد، توقف کنید. هیچ چیز به طور خودکار اضافه نمی شود"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"پخش جریانی به تلویزیون یا بلندگو"</string>
-    <string name="set_streaming_addons" formatted="false">"افزودنی های جریانی"</string>
     <string name="set_haptics_light_sub" formatted="false">"35% pulse ظریف برای گوش دادن آرام"</string>
     <string name="haptics_light_pulses" formatted="false">"نبض های ظریف برای گوش دادن آرام."</string>
     <string name="haptics_battery_hint" formatted="false">"برای صرفه جویی در مصرف انرژی، هاپتیک ها را تعلیق کنید"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"دم: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"دم: خشک"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"مرا به ورود به سیستم YT Music ببرید"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"درخواست‌ها را مستقیماً از خدمات Addon شخصی یا اجتماعی دریافت کنید. چندین افزونه فعال به طور همزمان برای بهترین جریان صوتی پرس و جو کنید."</string>
     <string name="set_tap_to_download_value">"برای دانلود %1$s ضربه بزنید"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"برای دانلود نسخه جدید ضربه بزنید"</string>
     <string name="set_tap_to_manage_session" formatted="false">"برای مدیریت جلسه ضربه بزنید"</string>
     <string name="player_tap_to_retry" formatted="false">"برای امتحان مجدد ضربه بزنید"</string>
-    <string name="profile_telegram_support" formatted="false">"پشتیبانی تلگرام"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"آهنگ Tempo &amp; پیوند داده شد"</string>
     <string name="player_text_size" formatted="false">"اندازه متن"</string>
     <string name="pl_merge_confirm">"با این کار لیست(های) پخش %1$s از فایل JSON محلی ادغام می شود و همگام سازی خودکار دوباره وصل می شود."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"در این سخت افزار در دسترس نیست (برگشت به DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"آلبوم ناشناس"</string>
     <string name="pl_unknown_artist" formatted="false">"هنرمند ناشناس"</string>
-    <string name="set_unreachable_value">"غیرقابل دسترس: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"تا 24 بیت / 192 کیلوهرتز • FLAC بدون اتلاف"</string>
     <string name="dl_studio_quality_sub" formatted="false">"حداکثر 24 بیت / 192 کیلوهرتز • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"حداکثر 320 کیلوبیت در ثانیه • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"آهنگ های %1$s • هنرمندان %2$s • %3$s"</string>
     <string name="set_20s">"دهه 20"</string>
     <string name="set_30s">"دهه 30"</string>
-    <string name="addon_active_connected">فعال و متصل</string>
-    <string name="addon_active_connected_info">فعال و متصل • %1$s</string>
     <string name="lyrics_contribute">مشارکت در اشعار</string>
     <string name="lyrics_contribute_on">اشعار و کد آهنگ های همگام سازی شده را که برنامه پیدا می کند با متن ترانه Sonovo به اشتراک بگذارید</string>
     <string name="lyrics_contribute_off">هیچ چیز مشترک نیست</string>
-    <string name="jiosaavn_enabled_sub">فعال • بازگشتی اصلی JioSaavn</string>
-    <string name="jiosaavn_disabled_sub">غیر فعال • JioSaavn استفاده نخواهد شد</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">تازه کردن آمار</string>
     <string name="stats_loading">خواندن تاریخچه شنیداری شما</string>

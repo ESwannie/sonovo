@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Chưa tải bài hát ngoại tuyến nào</string>
     <string name="settings_connectors">Trình kết nối</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobbler</string>
-    <string name="settings_modules_title">Mô-đun nguồn nhạc</string>
-    <string name="settings_modules_sub">Các nguồn bổ sung được truy vấn cùng với addon</string>
-    <string name="settings_modules_query_title">Truy vấn mô-đun khi phát</string>
-    <string name="settings_modules_query_sub">Bật • mô-đun phát ngay khi addon không tìm thấy</string>
-    <string name="settings_modules_add">Thêm mô-đun</string>
-    <string name="settings_modules_add_sub">Cài đặt gói .lwp đã mã hóa</string>
-    <string name="settings_modules_empty">Chưa cài mô-đun nào</string>
     <string name="settings_section_appearance">Giao diện</string>
     <string name="settings_theme_mode">Chủ đề</string>
     <string name="settings_theme_mode_sub">Chọn mặc định hệ thống, sáng hoặc tối</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Khôi phục</string>
     <string name="settings_restore_sub">Tải bản sao lưu hoặc JSON danh sách phát</string>
     <string name="settings_section_about">Giới thiệu</string>
-    <string name="settings_updates_support">Cập nhật &amp; Hỗ trợ</string>
-    <string name="settings_more_from_us">Thêm từ chúng tôi</string>
     <string name="settings_diagnostics">Xuất dữ liệu chẩn đoán</string>
     <string name="settings_diagnostics_sub">Chia sẻ nhật ký để khắc phục sự cố</string>
     <string name="settings_check_updates">Kiểm tra cập nhật</string>
@@ -1004,17 +995,7 @@
     <string name="dl_view_artist">Xem nghệ sĩ (%1$s)</string>
     <string name="dl_view_album">Xem album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">URL addon</string>
     <string name="mod_test_cd">Kiểm tra kết nối</string>
-    <string name="mod_test">Kiểm tra</string>
-    <string name="mod_edit_cd">Sửa URL addon</string>
-    <string name="mod_remove_cd">Gỡ addon</string>
-    <string name="mod_move_up_cd">Chuyển lên</string>
-    <string name="mod_move_down_cd">Chuyển xuống</string>
-    <string name="mod_addon_race">Đua tốc độ</string>
-    <string name="mod_addon_race_desc">Gửi yêu cầu tới mọi tiện ích cùng lúc; tiện ích nào có bài hát trước sẽ phát</string>
-    <string name="mod_addon_order">Theo thứ tự</string>
-    <string name="mod_addon_order_desc">Các tiện ích được hỏi lần lượt theo thứ tự ở trên</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Xóa</string>
     <string name="imp_paste_cd">Dán</string>
@@ -1097,11 +1078,6 @@
     <string name="set_discord_paused_title">Hiển thị khi tạm dừng</string>
     <string name="set_discord_paused_on">Bật • thẻ Tạm dừng hiển thị tối đa 10 phút</string>
     <string name="set_discord_paused_off">Tắt • thẻ biến mất ngay khi bạn tạm dừng</string>
-    <string name="set_tg_sub">Tham gia @clashprojects trên Telegram</string>
-    <string name="set_discord_support">Hỗ trợ Discord</string>
-    <string name="set_discord_support_sub">Tham gia cộng đồng Discord của chúng tôi</string>
-    <string name="set_more_apps_sub">Tham gia @MaterialYouApp trên Telegram</string>
-    <string name="toast_no_browser_tg">Không có trình duyệt hoặc ứng dụng Telegram tương thích</string>
     <string name="toast_no_browser">Không có trình duyệt tương thích</string>
     <string name="toast_no_browser_plain">Không có trình duyệt nào</string>
     <string name="toast_no_browser_lfm">Không có trình duyệt để kết nối Last.fm</string>

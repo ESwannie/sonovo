@@ -152,12 +152,6 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-        composable(Screen.ProviderModules.route) { backStackEntry ->
-            TvFocusScope {
-                TvModulesScreen({ navController.navigate(it) })
-            }
-        }
-
         composable(Screen.HomeSections.route) { backStackEntry ->
             TvFocusScope {
                 TvHomeSectionsScreen()

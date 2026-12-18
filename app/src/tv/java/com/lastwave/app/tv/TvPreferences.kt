@@ -12,7 +12,6 @@ internal fun tvPreferences(misc: MiscSettings, vm: SettingsViewModel): List<TvPr
     TvPreference("Use Custom Font", enabled(misc.useCustomFont)) { vm.setUseCustomFont(!misc.useCustomFont) },
     TvPreference("Use Bold Font", enabled(misc.useBoldFont)) { vm.setUseBoldFont(!misc.useBoldFont) },
     TvPreference("Collapsing Nav Bar", enabled(misc.collapsingNavBar)) { vm.setCollapsingNavBar(!misc.collapsingNavBar) },
-    TvPreference("Prefer Lossless Streaming", enabled(misc.preferLosslessStreaming)) { vm.setPreferLosslessStreaming(!misc.preferLosslessStreaming) },
     TvPreference("Hi Res Start", misc.hiResStart.name) { vm.setHiResStart(nextEnum(misc.hiResStart, HiResStart.entries)) },
     TvPreference("Wifi Streaming Quality", misc.wifiStreamingQuality.toString()) { vm.setWifiStreamingQuality(nextEnum(misc.wifiStreamingQuality, listOf(28, 27, 6, 5, -1, 4))) },
     TvPreference("Cellular Streaming Quality", misc.cellularStreamingQuality.toString()) { vm.setCellularStreamingQuality(nextEnum(misc.cellularStreamingQuality, listOf(0, 28, 27, 6, 5, -1, 4))) },

@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">هیچ آهنگ آفلاینی دانلود نشده است</string>
     <string name="settings_connectors">اتصال‌دهنده‌ها</string>
     <string name="settings_connectors_sub">YouTube Music، Spotify &amp; اسکرابلرها</string>
-    <string name="settings_modules_title">ماژول‌های ارائه‌دهنده</string>
-    <string name="settings_modules_sub">منابع اضافه‌ای که در کنار افزونه پرس‌وجو می‌شوند</string>
-    <string name="settings_modules_query_title">پرس‌وجوی ماژول‌ها هنگام پخش</string>
-    <string name="settings_modules_query_sub">روشن • موارد یافت‌شده در ماژول هنگام نبود در افزونه بلافاصله پخش می‌شوند</string>
-    <string name="settings_modules_add">افزودن ماژول</string>
-    <string name="settings_modules_add_sub">نصب یک بسته رمزنگاری‌شده .lwp</string>
-    <string name="settings_modules_empty">هیچ ماژولی نصب نشده است</string>
     <string name="settings_section_appearance">ظاهر</string>
     <string name="settings_theme_mode">پوسته</string>
     <string name="settings_theme_mode_sub">انتخاب پیش‌فرض سیستم، روشن یا تیره</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">بازیابی</string>
     <string name="settings_restore_sub">بارگذاری فایل پشتیبان یا JSON فهرست پخش</string>
     <string name="settings_section_about">درباره</string>
-    <string name="settings_updates_support">به‌روزرسانی‌ها &amp; پشتیبانی</string>
-    <string name="settings_more_from_us">موارد بیشتر از ما</string>
     <string name="settings_diagnostics">خروجی گرفتن از اطلاعات عیب‌یابی</string>
     <string name="settings_diagnostics_sub">اشتراک‌گذاری گزارش‌ها برای رفع مشکل</string>
     <string name="settings_check_updates">بررسی به‌روزرسانی‌ها</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">مشاهده هنرمند (%1$s)</string>
     <string name="dl_view_album">مشاهده آلبوم (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">URL افزونه</string>
     <string name="mod_test_cd">تست اتصال</string>
-    <string name="mod_test">تست کنید</string>
-    <string name="mod_edit_cd">URL Addon را ویرایش کنید</string>
-    <string name="mod_remove_cd">Addon را حذف کنید</string>
-    <string name="mod_move_up_cd">حرکت به بالا</string>
-    <string name="mod_move_down_cd">به پایین حرکت کنید</string>
-    <string name="mod_addon_race">نژاد</string>
-    <string name="mod_addon_race_desc">هر افزونه یکباره پرسیده می شود. اولین کسی که آهنگ را دارد آن را پخش می کند</string>
-    <string name="mod_addon_order">سفارش دهید</string>
-    <string name="mod_addon_order_desc">افزونه ها یکی پس از دیگری به ترتیب بالا پرسیده می شوند</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">پاک کردن</string>
     <string name="imp_paste_cd">چسباندن</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">نمایش هنگامی که متوقف می شود</string>
     <string name="set_discord_paused_on">روشن • کارت Paused تا 10 دقیقه روشن می ماند</string>
     <string name="set_discord_paused_off">خاموش • کارت به محض مکث پاک می شود</string>
-    <string name="set_tg_sub">به @clashprojects در تلگرام بپیوندید</string>
-    <string name="set_discord_support">پشتیبانی از Discord</string>
-    <string name="set_discord_support_sub">به انجمن Discord ما بپیوندید</string>
-    <string name="set_more_apps_sub">به @MaterialYouApp در تلگرام بپیوندید</string>
-    <string name="toast_no_browser_tg">هیچ مرورگر یا برنامه تلگرام سازگاری در دسترس نیست</string>
     <string name="toast_no_browser">هیچ مرورگر سازگاری در دسترس نیست</string>
     <string name="toast_no_browser_plain">هیچ مرورگری در دسترس نیست</string>
     <string name="toast_no_browser_lfm">هیچ مرورگری برای اتصال Last.fm در دسترس نیست</string>

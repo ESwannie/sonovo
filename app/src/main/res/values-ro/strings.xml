@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Nicio melodie offline descărcată</string>
     <string name="settings_connectors">Conectori</string>
     <string name="settings_connectors_sub">Muzica YouTube Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Furnizor Module</string>
-    <string name="settings_modules_sub">Surse suplimentare interogate alături de supliment</string>
-    <string name="settings_modules_query_title">Interogare module în timpul redării</string>
-    <string name="settings_modules_query_sub">La • modulul se redă instantaneu atunci când suplimentul ratează</string>
-    <string name="settings_modules_add">Adauga modul</string>
-    <string name="settings_modules_add_sub">Instalaţi un pachet .lwp criptat</string>
-    <string name="settings_modules_empty">Nici un modul instalat</string>
     <string name="settings_section_appearance">Aspectul</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Alegeți sistemul implicit, lumină sau întuneric</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Restaurează</string>
     <string name="settings_restore_sub">Încarcă o copie de rezervă sau o listă de redare JSON</string>
     <string name="settings_section_about">Despre</string>
-    <string name="settings_updates_support">Actualizări &amp; Suport</string>
-    <string name="settings_more_from_us">Mai multe de la noi</string>
     <string name="settings_diagnostics">Diagnosticare export</string>
     <string name="settings_diagnostics_sub">Distribuie jurnalele pentru depanare</string>
     <string name="settings_check_updates">Verifică pentru actualizări</string>
@@ -1006,17 +997,7 @@
     <string name="dl_view_artist">Vezi Artist (%1$s)</string>
     <string name="dl_view_album">Vezi albumul (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Testare conexiune</string>
-    <string name="mod_test">Testare</string>
-    <string name="mod_edit_cd">Editează URL-ul Addon</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Mută în sus</string>
-    <string name="mod_move_down_cd">Mută în jos</string>
-    <string name="mod_addon_race">Cursa</string>
-    <string name="mod_addon_race_desc">Fiecare supliment este întrebat simultan; primul care are piesa o redă</string>
-    <string name="mod_addon_order">Comanda</string>
-    <string name="mod_addon_order_desc">Suplimentele sunt cerute una după alta, în ordinea de mai sus</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Curăță</string>
     <string name="imp_paste_cd">Lipește</string>
@@ -1099,11 +1080,6 @@
     <string name="set_discord_paused_title">Arată când este oprit</string>
     <string name="set_discord_paused_on">Pe un card întrerupt rămâne până la 10 minute</string>
     <string name="set_discord_paused_off">Opriți • cardul se curăță imediat ce întrerupeți</string>
-    <string name="set_tg_sub">Alătură-te @ciocnire pe Telegram</string>
-    <string name="set_discord_support">Asistență Discord</string>
-    <string name="set_discord_support_sub">Alătură-te comunității noastre Discord</string>
-    <string name="set_more_apps_sub">Alătură-te @MaterialYouApp pe Telegram</string>
-    <string name="toast_no_browser_tg">Nu este disponibil niciun browser compatibil sau Telegram</string>
     <string name="toast_no_browser">Nu este disponibil niciun browser compatibil</string>
     <string name="toast_no_browser_plain">Nu este disponibil niciun browser</string>
     <string name="toast_no_browser_lfm">Niciun browser disponibil pentru a conecta Last.fm</string>

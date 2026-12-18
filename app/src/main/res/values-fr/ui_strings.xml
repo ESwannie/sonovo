@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Actif • Transition assortie à une phrase (Automatique)"</string>
     <string name="set_auto_quality_sub" formatted="false">"S'adapte à votre connexion • Jusqu'à votre qualité Wi-Fi"</string>
     <string name="player_add" formatted="false">"Ajouter"</string>
-    <string name="mod_add_server_sub" formatted="false">"Ajouter un autre serveur de streaming simultané"</string>
     <string name="player_add_another_copy" formatted="false">"Ajouter une autre copie"</string>
     <string name="set_add_key" formatted="false">"Ajouter une clé"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Ajouter Addon Streaming"</string>
     <string name="player_add_to_value">"Ajouter à %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Ajouter à YouTube aimé"</string>
     <string name="auth_api_key_hint" formatted="false">"Ajoutez d'abord votre clé API ci-dessous, puis connectez-vous."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Choisir une ou plusieurs playlists"</string>
     <string name="set_quality_hint" formatted="false">"Choisissez la qualité préférée pour cette connexion"</string>
     <string name="player_choose_video" formatted="false">"Choisir une vidéo"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects sur Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"Support des ClashProjects"</string>
     <string name="player_close_video" formatted="false">"Fermer la vidéo"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Fermer la vidéo, afficher les pochettes d'album"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Discussions &amp; de la communauté"</string>
     <string name="set_connect_an_account_first" formatted="false">"Connectez d'abord un compte"</string>
     <string name="set_account" formatted="false">"Connecter le compte Spotify"</string>
-    <string name="mod_connect_sub" formatted="false">"Connectez-vous à votre URL personnelle ou personnalisée de serveur Addon"</string>
-    <string name="profile_connect_with_us" formatted="false">"Se connecter avec nous"</string>
     <string name="set_connected" formatted="false">"Connecté"</string>
     <string name="set_connected_sp_dc" formatted="false">"Connecté (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Connexion à Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Ne plus afficher"</string>
     <string name="common_downloads" formatted="false">"Téléchargements"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Modifier l'extension Streaming"</string>
     <string name="set_enabled" formatted="false">"Activé"</string>
     <string name="player_engine_routing" formatted="false">"Routage du moteur"</string>
     <string name="set_engine_routing" formatted="false">"Routage du moteur"</string>
-    <string name="mod_service_url_hint" formatted="false">"Entrez l'URL de votre service personnel d'Addon (par exemple http://10.0.2.2:8787/a/&lt;token&gt;/ ou hôte personnalisé) :"</string>
     <string name="player_exit_fullscreen" formatted="false">"Quitter le plein écran"</string>
     <string name="set_canvas_sub" formatted="false">"Récupérer et jouer les vidéos visuelles en boucle de Spotify en arrière-plan"</string>
     <string name="player_find_the_right_video" formatted="false">"Trouver la bonne vidéo"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Pulses à pleine puissance pour basses baisse."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Paroles en plein écran"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Obtenir de meilleures recommandations"</string>
-    <string name="set_community_support_sub" formatted="false">"Obtenez de l'aide en temps réel, rapportez des bogues, découvrez de nouvelles versions et communiquez directement avec la communauté des développeurs."</string>
     <string name="set_haptic_mode" formatted="false">"Mode Haptique"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics suspendu lorsque le bypass DAC USB Bit-Perfect est actif"</string>
     <string name="set_hardware" formatted="false">"Matériel"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Cacher"</string>
     <string name="player_high_definition" formatted="false">"Haute Définition"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Importer un jeton sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importer vos playlists Spotify et vos chansons aimées dans la bibliothèque de cette application"</string>
     <string name="player_in_app_volume" formatted="false">"Volume de l'application"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Tempo et étirement de pas indépendants"</string>
     <string name="set_india" formatted="false">"L'Inde"</string>
     <string name="player_intensity" formatted="false">"Intensité"</string>
-    <string name="profile_join_support" formatted="false">"Rejoindre le support"</string>
     <string name="set_sync_library_sub" formatted="false">"Gardez votre bibliothèque de musique YT synchronisée avec Sonovo"</string>
     <string name="player_kick_cue_value_ms">"CUE KICK +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm n'autorise que le scrobbling à travers une session signée, et la seule façon d'en obtenir un sans navigateur est avec votre mot de passe. Il est envoyé une fois, directement sur Last.fm via HTTPS, et jamais stocké."</string>
     <string name="set_sync_retry" formatted="false">"Le dernier passe a échoué — recommencera automatiquement"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Dernier Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Phrase vocale plomb · 300-3200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • correspondance probable"</string>
     <string name="player_linked" formatted="false">"Lié"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Options des paroles"</string>
     <string name="common_lyrics_style" formatted="false">"Style des paroles"</string>
-    <string name="profile_material_you_apps" formatted="false">"Material You Apps"</string>
-    <string name="profile_material_you_channel" formatted="false">"Matériau que vous Chaînez"</string>
     <string name="player_minimize_to_player" formatted="false">"Réduire jusqu'à la lecture en cours"</string>
     <string name="set_more_from_us" formatted="false">"Plus de notre part"</string>
     <string name="common_music_haptics" formatted="false">"Haptics de musique"</string>
     <string name="haptics_native_filters" formatted="false">"Natif pour toute la chanson; DSP pour les filtres"</string>
-    <string name="profile_browser_hint" formatted="false">"Aucun navigateur disponible pour ouvrir le lien"</string>
-    <string name="profile_no_browser" formatted="false">"Aucun navigateur ou application Telegram disponible"</string>
     <string name="video_no_match_hint" formatted="false">"Aucune correspondance probable trouvée. Collez le lien exact de YouTube ci-dessus."</string>
     <string name="pl_create_hint" formatted="false">"Aucune playlist pour le moment. Créez votre première playlist ci-dessous."</string>
     <string name="profile_ok_thanks" formatted="false">"OK, merci"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"La file d'attente est passée à un mélange de chansons %1$s"</string>
     <string name="common_quick_actions" formatted="false">"Actions rapides"</string>
-    <string name="set_rejected_value">"Rejeté : %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Retirer de YouTube aimé"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Réinitialiser la vitesse et le pas"</string>
     <string name="set_restore_backup" formatted="false">"Restaurer la sauvegarde ?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Statistiques"</string>
     <string name="set_radio_off_sub" formatted="false">"Arrête quand la file d'attente se termine; rien n'est ajouté automatiquement"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Diffuser vers le téléviseur ou le haut-parleur"</string>
-    <string name="set_streaming_addons" formatted="false">"Addons en streaming"</string>
     <string name="set_haptics_light_sub" formatted="false">"Impulsion subtile de 35 % pour une écoute détendue"</string>
     <string name="haptics_light_pulses" formatted="false">"Des impulsions subtiles pour une écoute détendue."</string>
     <string name="haptics_battery_hint" formatted="false">"Suspendre les haptiques pour économiser de l'énergie"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Queue : 55% Gelé"</string>
     <string name="player_tail_dry" formatted="false">"Queue : sec"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Emmenez-moi à la connexion à YT Music"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Reçois les requêtes directement depuis les services personnels ou communautaires d'Addon. Plusieurs addons activés pour obtenir le meilleur flux audio."</string>
     <string name="set_tap_to_download_value">"Appuyez pour télécharger %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Appuyez pour télécharger la nouvelle version"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Appuyer pour gérer la session"</string>
     <string name="player_tap_to_retry" formatted="false">"Appuyez pour réessayer"</string>
-    <string name="profile_telegram_support" formatted="false">"Support Telegram"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pas lié"</string>
     <string name="player_text_size" formatted="false">"Taille du texte"</string>
     <string name="pl_merge_confirm">"Cela fusionnera les listes de lecture %1$s du fichier JSON local et reconnectera la synchronisation automatique."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Indisponible sur ce matériel (chute sur DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"Album inconnu"</string>
     <string name="pl_unknown_artist" formatted="false">"Artiste inconnu"</string>
-    <string name="set_unreachable_value">"Injoignable : %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Jusqu'à 24 bits / 192 kHz • FLAC sans perte"</string>
     <string name="dl_studio_quality_sub" formatted="false">"Jusqu'à 24 bits / 192 kHz • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Jusqu'à 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s songs • %2$s artists • %3$s"</string>
     <string name="set_20s">"20 secondes"</string>
     <string name="set_30s">"30s"</string>
-    <string name="addon_active_connected">Actif et connecté</string>
-    <string name="addon_active_connected_info">Actif et connecté • %1$s</string>
     <string name="lyrics_contribute">Contribuer aux paroles</string>
     <string name="lyrics_contribute_on">Partagez les paroles synchronisées et les codes de chansons que l\'application trouve avec les paroles de Sonovo</string>
     <string name="lyrics_contribute_off">Rien n\'est partagé</string>
-    <string name="jiosaavn_enabled_sub">Activé • secours natif de JioSaavn</string>
-    <string name="jiosaavn_disabled_sub">Désactivé • JioSaavn ne sera pas utilisé</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Rafraîchir les statistiques</string>
     <string name="stats_loading">Lecture de votre historique d\'écoute</string>

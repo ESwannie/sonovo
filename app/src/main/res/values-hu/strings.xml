@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Nincsenek letöltött offline dalok</string>
     <string name="settings_connectors">Csatlakozók</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblerek</string>
-    <string name="settings_modules_title">Szolgáltatómodulok</string>
-    <string name="settings_modules_sub">A kiegészítő mellett lekérdezett további források</string>
-    <string name="settings_modules_query_title">Modulok lekérdezése lejátszás közben</string>
-    <string name="settings_modules_query_sub">Be • a modul találatai azonnal elindulnak, ha a kiegészítő nem találja</string>
-    <string name="settings_modules_add">Modul hozzáadása</string>
-    <string name="settings_modules_add_sub">Titkosított .lwp csomag telepítése</string>
-    <string name="settings_modules_empty">Nincs telepített modul</string>
     <string name="settings_section_appearance">Megjelenés</string>
     <string name="settings_theme_mode">Téma</string>
     <string name="settings_theme_mode_sub">Rendszer alapértelmezett, világos vagy sötét mód választása</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Visszaállítás</string>
     <string name="settings_restore_sub">Biztonsági mentés vagy lejátszási lista JSON betöltése</string>
     <string name="settings_section_about">Névjegy</string>
-    <string name="settings_updates_support">Frissítések &amp; támogatás</string>
-    <string name="settings_more_from_us">Továbbiak tőlünk</string>
     <string name="settings_diagnostics">Diagnosztika exportálása</string>
     <string name="settings_diagnostics_sub">Naplók megosztása hibaelhárításhoz</string>
     <string name="settings_check_updates">Frissítések keresése</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Előadó megtekintése (%1$s)</string>
     <string name="dl_view_album">Album megtekintése (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Teszt kapcsolat</string>
-    <string name="mod_test">Teszt</string>
-    <string name="mod_edit_cd">Addon URL szerkesztése</string>
-    <string name="mod_remove_cd">Távolítsa el az Addont</string>
-    <string name="mod_move_up_cd">Lépj felfelé</string>
-    <string name="mod_move_down_cd">Mozgás lefelé</string>
-    <string name="mod_addon_race">Verseny</string>
-    <string name="mod_addon_race_desc">Minden kiegészítést egyszerre kérdez; az első, amelyik rendelkezik a számmal, játssza le</string>
-    <string name="mod_addon_order">Rendeljen</string>
-    <string name="mod_addon_order_desc">A kiegészítőket egymás után kérdezzük, a fenti sorrendben</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Világos</string>
     <string name="imp_paste_cd">Beillesztés</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Megjelenítés szüneteltetéskor</string>
     <string name="set_discord_paused_on">Be • A szüneteltetett kártya legfeljebb 10 percig működik</string>
     <string name="set_discord_paused_off">Ki • a kártya törlődik, amint szünetet tart</string>
-    <string name="set_tg_sub">Csatlakozz a @clashprojects programhoz a Telegramon</string>
-    <string name="set_discord_support">Discord támogatás</string>
-    <string name="set_discord_support_sub">Csatlakozz Discord közösségünkhöz</string>
-    <string name="set_more_apps_sub">Csatlakozzon a @MaterialYouApp alkalmazáshoz a Telegramon</string>
-    <string name="toast_no_browser_tg">Nem érhető el kompatibilis böngésző vagy Telegram alkalmazás</string>
     <string name="toast_no_browser">Nem áll rendelkezésre kompatibilis böngésző</string>
     <string name="toast_no_browser_plain">Nem érhető el böngésző</string>
     <string name="toast_no_browser_lfm">Nem érhető el böngésző az Last.fm csatlakoztatásához</string>

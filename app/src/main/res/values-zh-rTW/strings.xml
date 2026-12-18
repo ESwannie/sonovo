@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">尚未下載任何離線歌曲</string>
     <string name="settings_connectors">連結服務</string>
     <string name="settings_connectors_sub">YouTube Music、Spotify &amp; Scrobbler</string>
-    <string name="settings_modules_title">來源模組</string>
-    <string name="settings_modules_sub">與擴充套件同時查詢的額外來源</string>
-    <string name="settings_modules_query_title">播放時查詢模組</string>
-    <string name="settings_modules_query_sub">開啟 • 擴充套件找不到時，將立即播放模組命中的項目</string>
-    <string name="settings_modules_add">新增模組</string>
-    <string name="settings_modules_add_sub">安裝加密的 .lwp 套件</string>
-    <string name="settings_modules_empty">尚未安裝任何模組</string>
     <string name="settings_section_appearance">外觀</string>
     <string name="settings_theme_mode">主題</string>
     <string name="settings_theme_mode_sub">選擇跟隨系統、淺色或深色</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">還原</string>
     <string name="settings_restore_sub">載入備份檔或播放清單 JSON</string>
     <string name="settings_section_about">關於</string>
-    <string name="settings_updates_support">更新 &amp; 支援</string>
-    <string name="settings_more_from_us">更多作品</string>
     <string name="settings_diagnostics">匯出診斷資料</string>
     <string name="settings_diagnostics_sub">分享紀錄檔以協助排解問題</string>
     <string name="settings_check_updates">檢查更新</string>
@@ -1004,17 +995,7 @@
     <string name="dl_view_artist">查看藝術家 (%1$s)</string>
     <string name="dl_view_album">查看相簿 (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">插件網址</string>
     <string name="mod_test_cd">測試連接</string>
-    <string name="mod_test">測試</string>
-    <string name="mod_edit_cd">編輯外掛程式 URL</string>
-    <string name="mod_remove_cd">刪除插件</string>
-    <string name="mod_move_up_cd">向上移動</string>
-    <string name="mod_move_down_cd">下移</string>
-    <string name="mod_addon_race">競賽</string>
-    <string name="mod_addon_race_desc">每個插件都會立即被詢問；第一個有曲目的人播放它</string>
-    <string name="mod_addon_order">訂單</string>
-    <string name="mod_addon_order_desc">按照上面的順序，一個接一個地詢問插件</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">清除</string>
     <string name="imp_paste_cd">貼上</string>
@@ -1097,11 +1078,6 @@
     <string name="set_discord_paused_title">暫停時顯示</string>
     <string name="set_discord_paused_on">開啟 • 已暫停的卡片最多可停留 10 分鐘</string>
     <string name="set_discord_paused_off">關閉 • 一旦暫停，卡片就會被清除</string>
-    <string name="set_tg_sub">在 Telegram 上加入 @clashprojects</string>
-    <string name="set_discord_support">Discord 支持</string>
-    <string name="set_discord_support_sub">加入我們的 Discord 社區</string>
-    <string name="set_more_apps_sub">在 Telegram 加入 @MaterialYouApp</string>
-    <string name="toast_no_browser_tg">沒有相容的瀏覽器或 Telegram 應用程式可用</string>
     <string name="toast_no_browser">沒有可用的相容瀏覽器</string>
     <string name="toast_no_browser_plain">沒有可用的瀏覽器</string>
     <string name="toast_no_browser_lfm">沒有可用於連接 Last.fm 的瀏覽器</string>

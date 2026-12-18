@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Belum ada lagu offline</string>
     <string name="settings_connectors">\"Penghubung\"</string>
     <string name="settings_connectors_sub">\"YouTube Musik, Spotify &amp; Scrobblers\"</string>
-    <string name="settings_modules_title">Modul Penyedia</string>
-    <string name="settings_modules_sub">Sumber tambahan ditanyakan di samping addon</string>
-    <string name="settings_modules_query_title">Modul kueri selama pemutaran</string>
-    <string name="settings_modules_query_sub">Pada • modul diputar secara instan ketika addon meleset</string>
-    <string name="settings_modules_add">Tambahkan modul</string>
-    <string name="settings_modules_add_sub">Instal paket .lwp terenkripsi</string>
-    <string name="settings_modules_empty">Tidak ada modul yang terpasang</string>
     <string name="settings_section_appearance">Tampilan</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Pilih default sistem, terang, atau gelap</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Pulihkan</string>
     <string name="settings_restore_sub">Muat cadangan atau JSON playlist</string>
     <string name="settings_section_about">Tentang</string>
-    <string name="settings_updates_support">Pembaruan &amp; Dukungan</string>
-    <string name="settings_more_from_us">Lainnya dari kami</string>
     <string name="settings_diagnostics">Ekspor diagnostik</string>
     <string name="settings_diagnostics_sub">Bagikan log untuk pemecahan masalah</string>
     <string name="settings_check_updates">Periksa pembaruan</string>
@@ -1004,17 +995,7 @@
     <string name="dl_view_artist">Lihat Artis (%1$s)</string>
     <string name="dl_view_album">Lihat Album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">URL tambahan</string>
     <string name="mod_test_cd">Uji koneksi</string>
-    <string name="mod_test">Uji</string>
-    <string name="mod_edit_cd">Sunting URL Tambahan</string>
-    <string name="mod_remove_cd">Hapus Addon</string>
-    <string name="mod_move_up_cd">Pindah ke atas</string>
-    <string name="mod_move_down_cd">Pindah ke bawah</string>
-    <string name="mod_addon_race">Serentak</string>
-    <string name="mod_addon_race_desc">Semua addon diminta sekaligus; yang pertama menemukan trek akan memutarnya</string>
-    <string name="mod_addon_order">Berurutan</string>
-    <string name="mod_addon_order_desc">Addon diminta satu per satu, sesuai urutan di atas</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Jelas</string>
     <string name="imp_paste_cd">Tempel</string>
@@ -1097,11 +1078,6 @@
     <string name="set_discord_paused_title">Tampilkan Saat Dijeda</string>
     <string name="set_discord_paused_on">Aktif • kartu Dijeda tetap tampil hingga 10 menit</string>
     <string name="set_discord_paused_off">Nonaktif • kartu langsung hilang saat Anda menjeda</string>
-    <string name="set_tg_sub">Bergabunglah dengan @clashprojects di Telegram</string>
-    <string name="set_discord_support">Dukungan Perselisihan</string>
-    <string name="set_discord_support_sub">Bergabunglah dengan komunitas Perselisihan kami</string>
-    <string name="set_more_apps_sub">Bergabunglah dengan @MaterialYouApp di Telegram</string>
-    <string name="toast_no_browser_tg">Tidak ada browser atau aplikasi Telegram yang kompatibel yang tersedia</string>
     <string name="toast_no_browser">Tidak ada browser yang kompatibel tersedia</string>
     <string name="toast_no_browser_plain">Tidak ada peramban yang tersedia</string>
     <string name="toast_no_browser_lfm">Tidak ada browser yang tersedia untuk menghubungkan Last.fm</string>

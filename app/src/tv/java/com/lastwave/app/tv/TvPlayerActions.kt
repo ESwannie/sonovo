@@ -32,7 +32,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.playback.isLocalTrack
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.ui.common.DownloadMenuViewModel
@@ -142,13 +142,13 @@ fun TvTrackActions(
     if (quality) TvPlayerDialog("Download quality", { quality = false }) {
         item { TvButton("Use download settings", { download(null) }, Modifier.fillMaxWidth()) }
         listOf(
-            LosslessMusicApi.QUALITY_DOLBY_ATMOS to "Dolby Atmos",
-            LosslessMusicApi.QUALITY_MAX_HI_RES to "Hi-Res · 24-bit / 192 kHz",
-            LosslessMusicApi.QUALITY_HI_RES_96 to "Hi-Res · 24-bit / 96 kHz",
-            LosslessMusicApi.QUALITY_CD_LOSSLESS to "CD lossless",
-            LosslessMusicApi.QUALITY_MP3_320 to "Standard · 320 kbps",
-            LosslessMusicApi.QUALITY_DATA_SAVER to "Data saver",
-            LosslessMusicApi.QUALITY_YOUTUBE to "YouTube Music",
+            StreamingQuality.DOLBY_ATMOS to "Dolby Atmos",
+            StreamingQuality.MAX_HI_RES to "Hi-Res · 24-bit / 192 kHz",
+            StreamingQuality.HI_RES_96 to "Hi-Res · 24-bit / 96 kHz",
+            StreamingQuality.CD_LOSSLESS to "CD lossless",
+            StreamingQuality.MP3_320 to "Standard · 320 kbps",
+            StreamingQuality.DATA_SAVER to "Data saver",
+            StreamingQuality.YOUTUBE to "YouTube Music",
         ).forEach { (tier, label) ->
             item { TvButton(label, { download(tier) }, Modifier.fillMaxWidth()) }
         }

@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Çevrimdışı şarkı indirilmedi</string>
     <string name="settings_connectors">Bağlayıcılar</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobbler\'lar</string>
-    <string name="settings_modules_title">Sağlayıcı Modülleri</string>
-    <string name="settings_modules_sub">Eklentinin yanında sorgulanan ek kaynaklar</string>
-    <string name="settings_modules_query_title">Oynatma sırasında modülleri sorgula</string>
-    <string name="settings_modules_query_sub">Açık • eklenti bulamadığında modül sonuçları anında çalar</string>
-    <string name="settings_modules_add">Modül ekle</string>
-    <string name="settings_modules_add_sub">Şifreli bir .lwp paketi kurun</string>
-    <string name="settings_modules_empty">Kurulu modül yok</string>
     <string name="settings_section_appearance">Görünüm</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Sistem varsayılanı, açık veya koyu arasından seçin</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Geri Yükle</string>
     <string name="settings_restore_sub">Yedek veya liste JSON\'u yükleyin</string>
     <string name="settings_section_about">Hakkında</string>
-    <string name="settings_updates_support">Güncellemeler ve Destek</string>
-    <string name="settings_more_from_us">Bizden Daha Fazlası</string>
     <string name="settings_diagnostics">Tanılama verisini dışa aktar</string>
     <string name="settings_diagnostics_sub">Sorun giderme için günlükleri paylaşın</string>
     <string name="settings_check_updates">Güncellemeleri Denetle</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Sanatçıyı Gör (%1$s)</string>
     <string name="dl_view_album">Albümü Gör (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Eklenti Adresi</string>
     <string name="mod_test_cd">Bağlantıyı sına</string>
-    <string name="mod_test">Test et</string>
-    <string name="mod_edit_cd">Eklenti Adresini Düzenle</string>
-    <string name="mod_remove_cd">Eklentiyi Kaldır</string>
-    <string name="mod_move_up_cd">Yukarı taşı</string>
-    <string name="mod_move_down_cd">Aşağı taşı</string>
-    <string name="mod_addon_race">Yarış</string>
-    <string name="mod_addon_race_desc">Tüm eklentilere aynı anda sorulur; parçaya sahip olan ilk eklenti onu çalar</string>
-    <string name="mod_addon_order">Sıra</string>
-    <string name="mod_addon_order_desc">Eklentilere yukarıdaki sıraya göre tek tek sorulur</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Temizle</string>
     <string name="imp_paste_cd">Yapıştır</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Duraklatıldığında Göster</string>
     <string name="set_discord_paused_on">Açık • Duraklatıldı kartı 10 dakikaya kadar görünür kalır</string>
     <string name="set_discord_paused_off">Kapalı • duraklattığınız anda kart temizlenir</string>
-    <string name="set_tg_sub">Telegram’da @clashprojects’e katılın</string>
-    <string name="set_discord_support">Discord Desteği</string>
-    <string name="set_discord_support_sub">Discord topluluğumuza katılın</string>
-    <string name="set_more_apps_sub">Telegram’da @MaterialYouApp’e katılın</string>
-    <string name="toast_no_browser_tg">Uyumlu tarayıcı veya Telegram uygulaması yok</string>
     <string name="toast_no_browser">Uyumlu tarayıcı yok</string>
     <string name="toast_no_browser_plain">Tarayıcı yok</string>
     <string name="toast_no_browser_lfm">Last.fm bağlamak için tarayıcı yok</string>

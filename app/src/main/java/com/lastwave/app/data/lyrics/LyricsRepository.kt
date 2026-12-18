@@ -110,7 +110,6 @@ fun providerForSource(source: String?): com.lastwave.app.data.local.LyricsProvid
     if (source.isNullOrBlank()) return null
     val s = source.lowercase()
     return when {
-        s.startsWith("lastwave") -> com.lastwave.app.data.local.LyricsProvider.LASTWAVE
         s.startsWith("lrc.red") -> com.lastwave.app.data.local.LyricsProvider.LRC_RED
         s.startsWith("apple music") -> com.lastwave.app.data.local.LyricsProvider.APPLE_MUSIC
         s.startsWith("betterlyrics") -> com.lastwave.app.data.local.LyricsProvider.BETTER_LYRICS
@@ -138,7 +137,6 @@ class LyricsRepository @Inject constructor(
     private val kugouApi: KugouLyricsApi,
     private val lrclibApi: LrclibLyricsApi,
     private val appleMusicApi: AppleMusicLyricsApi,
-    private val lastWaveLyricsApi: LastWaveLyricsApi,
     private val biniApi: BiniLyricsApi,
     private val lrcRedLyricsApi: LrcRedLyricsApi,
     private val lyricsPlusApi: LyricsPlusLyricsApi,
@@ -152,7 +150,6 @@ class LyricsRepository @Inject constructor(
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val downloadedTrackDao: dagger.Lazy<com.lastwave.app.data.local.db.DownloadedTrackDao>,
     private val networkMonitor: com.lastwave.app.data.network.NetworkMonitor,
-    private val lyricsCollector: LyricsCollector,
 ) {
     private val cache = ConcurrentHashMap<String, LyricsResult>()
     private val probeCache = ConcurrentHashMap<String, ConcurrentHashMap<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType>>()
@@ -327,16 +324,10 @@ class LyricsRepository @Inject constructor(
         excludedProviders: Set<com.lastwave.app.data.local.LyricsProvider> = emptySet(),
         onPartialResult: suspend (LyricsResult.Success) -> Unit = {},
     ): LyricsResult {
-        val result = getLyricsFromProviders(
+        return getLyricsFromProviders(
             title, artist, album, durationSeconds, forceRefresh, wordByWord, videoId, isrc,
             localLrcPath, localAudioUrl, overrideProvider, excludedProviders, onPartialResult,
         )
-        // Local songs' lyrics are the user's own files: never shared.
-        if (localLrcPath.isNullOrBlank() && localAudioUrl.isNullOrBlank()) {
-            val knownIsrc = isrc ?: videoId?.let { synchronized(isrcCache) { isrcCache[it] } }
-            lyricsCollector.offer(title, artist, album, durationSeconds, knownIsrc, result)
-        }
-        return result
     }
 
     private suspend fun getLyricsFromProviders(
@@ -590,9 +581,6 @@ class LyricsRepository @Inject constructor(
             val wordResult = withTimeoutOrNull(RACE_TOTAL_MS) {
                 coroutineScope {
                     val requests = mutableListOf<Deferred<LyricsResult.Success?>>()
-                    if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.LASTWAVE)) {
-                        requests.add(async<LyricsResult.Success?> { fetchWordFromLastWave(title, artist, album, durationSeconds, recordingIsrc, effectiveVideoId) })
-                    }
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.LRC_RED)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromLrcRed(title, artist, album, durationSeconds, recordingIsrc, biniHit, effectiveVideoId) })
                     }
@@ -834,8 +822,6 @@ class LyricsRepository @Inject constructor(
         isrc: String?,
         biniHit: BiniHit?,
     ): LyricsResult.Success? = when (preferred) {
-        com.lastwave.app.data.local.LyricsProvider.LASTWAVE ->
-            fetchWordFromLastWave(title, artist, album, durationSeconds, isrc, videoId)
         com.lastwave.app.data.local.LyricsProvider.LRC_RED ->
             fetchWordFromLrcRed(title, artist, album, durationSeconds, isrc, biniHit, videoId)
         com.lastwave.app.data.local.LyricsProvider.APPLE_MUSIC ->
@@ -903,39 +889,6 @@ class LyricsRepository @Inject constructor(
         throw cancelled
     } catch (_: Exception) {
         null
-    }
-
-    private suspend fun fetchWordFromLastWave(
-        title: String,
-        artist: String,
-        album: String?,
-        durationSeconds: Int?,
-        isrc: String?,
-        videoId: String? = null,
-    ): LyricsResult.Success? {
-        return try {
-            val result = lastWaveLyricsApi.fetchLyrics(
-                forSearchTitle(title),
-                forSearchArtist(artist),
-                album,
-                durationSeconds,
-                isrc,
-                videoId,
-            ) ?: lastWaveLyricsApi.fetchLyrics(
-                title,
-                artist,
-                album,
-                durationSeconds,
-                isrc,
-                videoId,
-            ) ?: return null
-
-            result.takeIf { it.isInstrumental || plausibleDuration(it.lines, durationSeconds) }
-        } catch (cancellation: kotlinx.coroutines.CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            null
-        }
     }
 
     private suspend fun fetchWordFromLrcRed(

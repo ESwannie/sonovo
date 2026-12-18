@@ -2,7 +2,7 @@ package com.lastwave.app.data.jiosaavn
 
 import android.util.Base64
 import android.util.Log
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -228,8 +228,8 @@ class JioSaavnService @Inject constructor(
                     }
                     val tier = when {
                         best.bitrateKbps != null && best.bitrateKbps <= DATA_SAVER_MAX_KBPS ->
-                            LosslessMusicApi.QUALITY_DATA_SAVER
-                        best.bitrateKbps == 320 -> LosslessMusicApi.QUALITY_MP3_320
+                            StreamingQuality.DATA_SAVER
+                        best.bitrateKbps == 320 -> StreamingQuality.MP3_320
                         else -> null // Do not coerce 160 kbps into the 320 tier.
                     }
                     JioSaavnResolvedStream(

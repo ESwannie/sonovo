@@ -134,7 +134,7 @@ class TvActivity : FragmentActivity() {
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> {
                 val uri = intent.data
                 if ((uri?.scheme == "lastwave" && uri.host in listOf("jam", "sync")) ||
-                    (uri?.scheme in listOf("https", "http") && uri?.host in listOf("jam.clashgram.org", "jam.clashprojects.qd.je"))) {
+                    (uri?.scheme in listOf("https", "http") && uri?.host in listOf("jam.sonovo.co.za"))) {
                     navigator.navigateTo(Screen.Jam.createRoute(uri?.getQueryParameter("code")))
                 } else if (uri?.host != "auth-callback") {
                     linkPlaybackResolver.get().handleIntent(intent)

@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Inga nedladdade låtar offline</string>
     <string name="settings_connectors">Kopplingar</string>
     <string name="settings_connectors_sub">YouTube Musik, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Leverantörens moduler</string>
-    <string name="settings_modules_sub">Extra källor frågade tillsammans med tillägget</string>
-    <string name="settings_modules_query_title">Frågemoduler under uppspelning</string>
-    <string name="settings_modules_query_sub">På • modul träffar spela omedelbart när addon missar</string>
-    <string name="settings_modules_add">Lägg till modul</string>
-    <string name="settings_modules_add_sub">Installera ett krypterat .lwp-paket</string>
-    <string name="settings_modules_empty">Inga moduler installerade</string>
     <string name="settings_section_appearance">Utseende</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Välj systemstandard, ljus eller mörk</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Återställ</string>
     <string name="settings_restore_sub">Ladda en säkerhetskopia eller spellista JSON</string>
     <string name="settings_section_about">Om</string>
-    <string name="settings_updates_support">Uppdateringar &amp; Support</string>
-    <string name="settings_more_from_us">Mer från oss</string>
     <string name="settings_diagnostics">Exportera diagnostik</string>
     <string name="settings_diagnostics_sub">Dela loggar för felsökning</string>
     <string name="settings_check_updates">Sök efter uppdateringar</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Visa artist (%1$s)</string>
     <string name="dl_view_album">Visa album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Testa anslutning</string>
-    <string name="mod_test">Testa</string>
-    <string name="mod_edit_cd">Redigera Addon URL</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Flytta upp</string>
-    <string name="mod_move_down_cd">Flytta ner</string>
-    <string name="mod_addon_race">Lopp</string>
-    <string name="mod_addon_race_desc">Varje addon frågas på en gång; den första som har spåret spelar det</string>
-    <string name="mod_addon_order">Beställning</string>
-    <string name="mod_addon_order_desc">Tillägg tillfrågas den ena efter den andra, i ordningen ovan</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Rensa</string>
     <string name="imp_paste_cd">Klistra in</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Visa när pausad</string>
     <string name="set_discord_paused_on">På • ett Pausat kort stannar upp till 10 minuter</string>
     <string name="set_discord_paused_off">Av • kortet rensas så fort du pausar</string>
-    <string name="set_tg_sub">Gå med @clashprojects på Telegram</string>
-    <string name="set_discord_support">Discords support</string>
-    <string name="set_discord_support_sub">Gå med i vår Discord-community</string>
-    <string name="set_more_apps_sub">Gå med @MaterialYouApp på Telegram</string>
-    <string name="toast_no_browser_tg">Ingen kompatibel webbläsare eller Telegram app är tillgänglig</string>
     <string name="toast_no_browser">Ingen kompatibel webbläsare är tillgänglig</string>
     <string name="toast_no_browser_plain">Ingen webbläsare är tillgänglig</string>
     <string name="toast_no_browser_lfm">Ingen webbläsare tillgänglig för att ansluta Last.fm</string>

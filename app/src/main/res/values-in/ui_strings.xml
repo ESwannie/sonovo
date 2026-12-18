@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Aktif • Transisi pencocokan frasa (Otomatis)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Menyesuaikan dengan koneksi Anda • Sesuai dengan kualitas Wi-Fi Anda"</string>
     <string name="player_add" formatted="false">"Tambahkan"</string>
-    <string name="mod_add_server_sub" formatted="false">"Tambahkan server tambahan streaming bersamaan lainnya"</string>
     <string name="player_add_another_copy" formatted="false">"Tambahkan salinan lain"</string>
     <string name="set_add_key" formatted="false">"Tambahkan kunci"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Tambahkan Pengaya Streaming"</string>
     <string name="player_add_to_value">"Tambahkan ke %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Tambahkan ke YouTube Disukai"</string>
     <string name="auth_api_key_hint" formatted="false">"Tambahkan kunci API Anda di bawah terlebih dahulu, lalu sambungkan."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Pilih satu atau lebih daftar putar"</string>
     <string name="set_quality_hint" formatted="false">"Pilih kualitas yang diinginkan untuk koneksi ini"</string>
     <string name="player_choose_video" formatted="false">"Pilih video"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects di Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"Dukungan Proyek Clash"</string>
     <string name="player_close_video" formatted="false">"Tutup videonya"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Tutup video, tampilkan sampul album"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Diskusi komunitas &amp;"</string>
     <string name="set_connect_an_account_first" formatted="false">"Hubungkan akun terlebih dahulu"</string>
     <string name="set_account" formatted="false">"Hubungkan Akun Spotify"</string>
-    <string name="mod_connect_sub" formatted="false">"Hubungkan ke URL server Addon pribadi atau khusus Anda"</string>
-    <string name="profile_connect_with_us" formatted="false">"Terhubung dengan kami"</string>
     <string name="set_connected" formatted="false">"Terhubung"</string>
     <string name="set_connected_sp_dc" formatted="false">"Terhubung (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Menghubungkan ke Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Jangan tampilkan lagi"</string>
     <string name="common_downloads" formatted="false">"Unduhan"</string>
     <string name="player_echo_freeze_tail" formatted="false">"EKOR BEKU GEMA"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Sunting Pengaya Streaming"</string>
     <string name="set_enabled" formatted="false">"Diaktifkan"</string>
     <string name="player_engine_routing" formatted="false">"Perutean mesin"</string>
     <string name="set_engine_routing" formatted="false">"Perutean Mesin"</string>
-    <string name="mod_service_url_hint" formatted="false">"Masukkan URL layanan Addon pribadi Anda (misalnya http://10.0.2.2:8787/a/&lt;token&gt;/ atau host khusus):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Keluar dari Layar Penuh"</string>
     <string name="set_canvas_sub" formatted="false">"Ambil dan putar video visual looping Spotify di latar belakang"</string>
     <string name="player_find_the_right_video" formatted="false">"Temukan video yang tepat"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Pulsa berkekuatan penuh untuk penurunan bass."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Lirik layar penuh"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Dapatkan rekomendasi yang lebih baik"</string>
-    <string name="set_community_support_sub" formatted="false">"Dapatkan bantuan real-time, laporkan bug, temukan rilis baru, dan terhubung langsung dengan komunitas pengembang."</string>
     <string name="set_haptic_mode" formatted="false">"Mode Haptik"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics ditangguhkan saat bypass Bit-Perfect USB DAC aktif"</string>
     <string name="set_hardware" formatted="false">"Perangkat keras"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Sembunyikan"</string>
     <string name="player_high_definition" formatted="false">"Definisi Tinggi"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
-    <string name="set_http_addon" formatted="false">"Tambahan HTTP"</string>
     <string name="set_token" formatted="false">"Impor token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Impor daftar putar Spotify dan Lagu yang Anda Sukai ke perpustakaan aplikasi ini"</string>
     <string name="player_in_app_volume" formatted="false">"Volume Dalam Aplikasi"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Tempo independen dan peregangan nada"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensitas"</string>
-    <string name="profile_join_support" formatted="false">"Bergabunglah dengan Dukungan"</string>
     <string name="set_sync_library_sub" formatted="false">"Jaga agar perpustakaan Musik YT Anda tetap sinkron dengan Sonovo"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm hanya memungkinkan scrobbling melalui sesi yang ditandatangani, dan satu-satunya cara untuk mendapatkannya tanpa browser adalah dengan kata sandi Anda. Itu dikirim sekali, langsung ke Last.fm melalui HTTPS, dan tidak pernah disimpan."</string>
     <string name="set_sync_retry" formatted="false">"Pass terakhir gagal — akan mencoba lagi secara otomatis"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Frase vokal utama · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • kemungkinan besar cocok"</string>
     <string name="player_linked" formatted="false">"Tertaut"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Terbuka"</string>
     <string name="player_lyrics_options" formatted="false">"Pilihan lirik"</string>
     <string name="common_lyrics_style" formatted="false">"Gaya lirik"</string>
-    <string name="profile_material_you_apps" formatted="false">"Materi Aplikasi Anda"</string>
-    <string name="profile_material_you_channel" formatted="false">"Materi yang Anda Saluran"</string>
     <string name="player_minimize_to_player" formatted="false">"Minimalkan ke Sedang Diputar"</string>
     <string name="set_more_from_us" formatted="false">"Lebih banyak dari kami"</string>
     <string name="common_music_haptics" formatted="false">"Haptik Musik"</string>
     <string name="haptics_native_filters" formatted="false">"Asli untuk keseluruhan lagu; DSP untuk filter"</string>
-    <string name="profile_browser_hint" formatted="false">"Tidak ada browser yang tersedia untuk membuka tautan"</string>
-    <string name="profile_no_browser" formatted="false">"Tidak ada browser atau aplikasi Telegram yang tersedia"</string>
     <string name="video_no_match_hint" formatted="false">"Kemungkinan besar tidak ditemukan kecocokan. Rekatkan tautan YouTube persis di atas."</string>
     <string name="pl_create_hint" formatted="false">"Belum ada playlist. Buat daftar putar pertama Anda di bawah."</string>
     <string name="profile_ok_thanks" formatted="false">"Oke terima kasih"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Antrian beralih ke campuran lagu %1$s"</string>
     <string name="common_quick_actions" formatted="false">"Tindakan Cepat"</string>
-    <string name="set_rejected_value">"Ditolak: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Hapus dari YouTube Disukai"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Atur ulang kecepatan dan nada"</string>
     <string name="set_restore_backup" formatted="false">"Pulihkan cadangan?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Statistik"</string>
     <string name="set_radio_off_sub" formatted="false">"Berhenti ketika antrian berakhir; tidak ada yang ditambahkan secara otomatis"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Streaming ke TV atau speaker"</string>
-    <string name="set_streaming_addons" formatted="false">"Tambahan Streaming"</string>
     <string name="set_haptics_light_sub" formatted="false">"35% pulse halus untuk mendengarkan dengan santai"</string>
     <string name="haptics_light_pulses" formatted="false">"Denyut halus untuk mendengarkan dengan santai."</string>
     <string name="haptics_battery_hint" formatted="false">"Tangguhkan haptik untuk menghemat daya"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Ekor: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"Ekor: Kering"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Bawa saya ke login YT Music"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Menerima permintaan langsung dari layanan Addon pribadi atau komunitas. Beberapa add-on yang diaktifkan menanyakan secara bersamaan untuk streaming audio terbaik."</string>
     <string name="set_tap_to_download_value">"Ketuk untuk mengunduh %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Ketuk untuk mengunduh versi baru"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Ketuk untuk mengelola sesi"</string>
     <string name="player_tap_to_retry" formatted="false">"Ketuk untuk mencoba lagi"</string>
-    <string name="profile_telegram_support" formatted="false">"Dukungan Telegram"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Nada Tempo &amp; tertaut"</string>
     <string name="player_text_size" formatted="false">"Ukuran teks"</string>
     <string name="pl_merge_confirm">"Ini akan menggabungkan daftar putar %1$s dari file JSON lokal dan menghubungkan kembali sinkronisasi otomatis."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Tidak tersedia pada perangkat keras ini (kembali ke DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"Album Tidak Diketahui"</string>
     <string name="pl_unknown_artist" formatted="false">"Artis Tidak Dikenal"</string>
-    <string name="set_unreachable_value">"Tidak dapat dijangkau: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Hingga 24-bit / 192 kHz • FLAC Lossless"</string>
     <string name="dl_studio_quality_sub" formatted="false">"Hingga 24-bit / 192 kHz • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Hingga 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"Lagu %1$s • Artis %2$s • %3$s"</string>
     <string name="set_20s">"20an"</string>
     <string name="set_30s">"30an"</string>
-    <string name="addon_active_connected">Aktif dan terhubung</string>
-    <string name="addon_active_connected_info">Aktif dan terhubung • %1$s</string>
     <string name="lyrics_contribute">Sumbang lirik</string>
     <string name="lyrics_contribute_on">Bagikan lirik dan kode lagu yang disinkronkan yang ditemukan aplikasi dengan Lirik Sonovo</string>
     <string name="lyrics_contribute_off">Tidak ada yang dibagikan</string>
-    <string name="jiosaavn_enabled_sub">Diaktifkan • penggantian JioSaavn asli</string>
-    <string name="jiosaavn_disabled_sub">Dinonaktifkan • JioSaavn tidak akan digunakan</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Segarkan statistik</string>
     <string name="stats_loading">Membaca riwayat mendengarkan Anda</string>

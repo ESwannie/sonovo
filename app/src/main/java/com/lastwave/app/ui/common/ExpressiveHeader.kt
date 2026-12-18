@@ -60,6 +60,8 @@ fun ExpressiveHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    /** Small muted title (Home shows just the date; the greeting lives in its own card). */
+    compactTitle: Boolean = false,
     onBack: (() -> Unit)? = null,
     containerColor: Color = Color.Unspecified,
     backdrop: Backdrop? = null,
@@ -150,8 +152,8 @@ fun ExpressiveHeader(
                     Column(Modifier.weight(1f)) {
                         Text(
                             title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            style = if (compactTitle) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
+                            color = if (compactTitle) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,

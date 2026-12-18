@@ -5,7 +5,7 @@ import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.AUTO_SAVE_QUALITY_OVERRIDES
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_MATCH_PLAYING
 import com.lastwave.app.data.local.SettingsPreferences
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.playlist.TrackLikeController
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayer
@@ -232,19 +232,19 @@ class AutoSaveLikedManager internal constructor(
             val bitrate = state.bitrateKbps
 
             return when {
-                isSpatialAudioCodec(codec) -> LosslessMusicApi.QUALITY_DOLBY_ATMOS
+                isSpatialAudioCodec(codec) -> StreamingQuality.DOLBY_ATMOS
                 state.isLossless || isFlacLikeCodec(codec) -> when {
-                    (rateKHz ?: 0.0) > 96.0 -> LosslessMusicApi.QUALITY_MAX_HI_RES
-                    (depth ?: 0) > 16 || (rateKHz ?: 0.0) > 48.0 -> LosslessMusicApi.QUALITY_HI_RES_96
-                    else -> LosslessMusicApi.QUALITY_CD_LOSSLESS
+                    (rateKHz ?: 0.0) > 96.0 -> StreamingQuality.MAX_HI_RES
+                    (depth ?: 0) > 16 || (rateKHz ?: 0.0) > 48.0 -> StreamingQuality.HI_RES_96
+                    else -> StreamingQuality.CD_LOSSLESS
                 }
                 codec?.contains("OPUS", ignoreCase = true) == true ->
-                    if (bitrate != null && bitrate in 1..96) LosslessMusicApi.QUALITY_DATA_SAVER
-                    else LosslessMusicApi.QUALITY_YOUTUBE
-                bitrate != null && bitrate in 1..96 -> LosslessMusicApi.QUALITY_DATA_SAVER
+                    if (bitrate != null && bitrate in 1..96) StreamingQuality.DATA_SAVER
+                    else StreamingQuality.YOUTUBE
+                bitrate != null && bitrate in 1..96 -> StreamingQuality.DATA_SAVER
                 codec?.contains("MP3", ignoreCase = true) == true || (bitrate ?: 0) >= 280 ->
-                    LosslessMusicApi.QUALITY_MP3_320
-                codec != null || bitrate != null -> LosslessMusicApi.QUALITY_YOUTUBE
+                    StreamingQuality.MP3_320
+                codec != null || bitrate != null -> StreamingQuality.YOUTUBE
                 else -> null
             }
         }

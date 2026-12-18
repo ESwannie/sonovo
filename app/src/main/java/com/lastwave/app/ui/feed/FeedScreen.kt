@@ -307,13 +307,14 @@ fun FeedScreen(
             viewModel.loadMoreHomeShelves()
         }
     }
-    val greeting = remember {
-        when (java.time.LocalTime.now().hour) {
-            in 5..11 -> context.getString(R.string.feed_greeting_morning)
-            in 12..16 -> context.getString(R.string.feed_greeting_afternoon)
-            in 17..21 -> context.getString(R.string.feed_greeting_evening)
-            else -> context.getString(R.string.feed_greeting_night)
+    val (greeting, greetingSub) = remember {
+        val (title, sub) = when (java.time.LocalTime.now().hour) {
+            in 5..11 -> R.string.feed_greeting_morning to R.string.feed_greeting_sub_morning
+            in 12..16 -> R.string.feed_greeting_afternoon to R.string.feed_greeting_sub_afternoon
+            in 17..21 -> R.string.feed_greeting_evening to R.string.feed_greeting_sub_evening
+            else -> R.string.feed_greeting_night to R.string.feed_greeting_sub_night
         }
+        context.getString(title) to context.getString(sub)
     }
     LaunchedEffect(state.error, hasFeedContent) {
         val error = state.error ?: return@LaunchedEffect
@@ -707,7 +708,7 @@ fun FeedScreen(
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
-                val isInfiniteRadioVisible = showSynthetic && (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
+                val isInfiniteRadioVisible = showSynthetic && isSectionVisible(HomeSection.INFINITE_RADIO) && (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
                 val hasSectionsBelowQuickTiles = allContainerKeys.isNotEmpty()
@@ -912,6 +913,19 @@ fun FeedScreen(
                         }
                     } else {
                         if (showSynthetic) {
+                            item(key = "greeting_hero", contentType = "greeting_hero") {
+                                val last = state.feedData.jumpBackIn.firstOrNull()
+                                GreetingHero(
+                                    title = state.feedData.userName?.takeIf { it.isNotBlank() }?.let { "$greeting, ${it.substringBefore(' ')}" } ?: greeting,
+                                    subtitle = greetingSub,
+                                    resumeTitle = last?.name?.takeIf { it.isNotBlank() },
+                                    artworkUrl = last?.artworkUrl,
+                                    onResume = { viewModel.playRecentQueue(state.feedData.jumpBackIn, 0) },
+                                )
+                            }
+                        }
+
+                        if (showSynthetic && isSectionVisible(HomeSection.HERO_GREETING)) {
                             item(key = "hero_greeting", contentType = "hero_greeting") {
                                 MoodGrid(
                                     chips = state.homeChips,
@@ -1660,12 +1674,13 @@ fun FeedScreen(
             ) {
             ExpressiveHeader(
                 // The greeting is the page title; "Home" is already on the tab.
-                title = greeting,
+                title = remember { java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.getDefault())) },
+                compactTitle = true,
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
                     IconButton(onClick = onOpenSettings) {
-                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
+                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(40.dp))
                     }
                 },
             )

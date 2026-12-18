@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Δεν λήφθηκαν τραγούδια εκτός σύνδεσης</string>
     <string name="settings_connectors">Συνδέσεις</string>
     <string name="settings_connectors_sub">Μουσική YouTube, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Πρόσθετα Παρόχου</string>
-    <string name="settings_modules_sub">Επιπλέον πηγές ρώτησαν παράλληλα με το addon</string>
-    <string name="settings_modules_query_title">Πρόσθετα ερωτήματος κατά την αναπαραγωγή</string>
-    <string name="settings_modules_query_sub">Στο • module χτυπά το παιχνίδι αμέσως όταν το addon χάνει</string>
-    <string name="settings_modules_add">Προσθήκη πρόσθετου</string>
-    <string name="settings_modules_add_sub">Εγκαταστήστε ένα κρυπτογραφημένο πακέτο .lwp</string>
-    <string name="settings_modules_empty">Δεν έχουν εγκατασταθεί πρόσθετα</string>
     <string name="settings_section_appearance">Εμφάνιση</string>
     <string name="settings_theme_mode">Θέμα</string>
     <string name="settings_theme_mode_sub">Επιλέξτε προεπιλογή, φως, ή σκούρο</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Επαναφορά</string>
     <string name="settings_restore_sub">Φόρτωση αντιγράφου ασφαλείας ή λίστας αναπαραγωγής JSON</string>
     <string name="settings_section_about">Σχετικά</string>
-    <string name="settings_updates_support">Ενημερώσεις &amp; Υποστήριξη</string>
-    <string name="settings_more_from_us">Περισσότερα Από Εμάς</string>
     <string name="settings_diagnostics">Εξαγωγή διαγνωστικών</string>
     <string name="settings_diagnostics_sub">Κοινή χρήση αρχείων καταγραφής για την αντιμετώπιση προβλημάτων</string>
     <string name="settings_check_updates">Έλεγχος για ενημερώσεις</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Προβολή Καλλιτέχνη (%1$s)</string>
     <string name="dl_view_album">Προβολή Άλμπουμ (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Δοκιμή σύνδεσης</string>
-    <string name="mod_test">Δοκιμή</string>
-    <string name="mod_edit_cd">Επεξεργασία Addon URL</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Μετακίνηση πάνω</string>
-    <string name="mod_move_down_cd">Μετακίνηση κάτω</string>
-    <string name="mod_addon_race">Αγώνας</string>
-    <string name="mod_addon_race_desc">Κάθε πρόσθετο ζητείται αμέσως, το πρώτο που το παίζει</string>
-    <string name="mod_addon_order">Σειρά</string>
-    <string name="mod_addon_order_desc">Τα πρόσθετα ζητούνται το ένα μετά το άλλο, με τη σειρά που παραπάνω</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Εκκαθάριση</string>
     <string name="imp_paste_cd">Επικόλληση</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Εμφάνιση Κατά Την Παύση</string>
     <string name="set_discord_paused_on">Σε • μια κάρτα σε παύση παραμένει για έως και 10 λεπτά</string>
     <string name="set_discord_paused_off">Off • Η κάρτα καθαρίζει αμέσως μόλις σταματήσετε</string>
-    <string name="set_tg_sub">Γίνετε μέλος του @clashprojects στο Telegram</string>
-    <string name="set_discord_support">Υποστήριξη Discord</string>
-    <string name="set_discord_support_sub">Γίνετε μέλος της κοινότητας του Discord</string>
-    <string name="set_more_apps_sub">Συμμετοχή στο @MaterialYouApp στο Telegram</string>
-    <string name="toast_no_browser_tg">Δεν υπάρχει συμβατός περιηγητής ή εφαρμογή Telegram</string>
     <string name="toast_no_browser">Δεν υπάρχει διαθέσιμο συμβατό πρόγραμμα περιήγησης</string>
     <string name="toast_no_browser_plain">Δεν υπάρχει διαθέσιμο πρόγραμμα περιήγησης</string>
     <string name="toast_no_browser_lfm">Δεν υπάρχει διαθέσιμο πρόγραμμα περιήγησης για σύνδεση Last.fm</string>

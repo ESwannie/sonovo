@@ -1,7 +1,7 @@
 package com.lastwave.app.playback
 
 import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 
 /** What the quality policy needs to know about a resolved stream. */
 internal data class StreamQualityInfo(
@@ -28,13 +28,13 @@ internal object StreamingQualityPolicy {
     const val MP3_320_MAX_BPS = 320_000
 
     fun rank(tier: Int): Int = when (tier) {
-        LosslessMusicApi.QUALITY_DATA_SAVER -> 0
-        LosslessMusicApi.QUALITY_YOUTUBE -> 1
-        LosslessMusicApi.QUALITY_MP3_320 -> 2
-        LosslessMusicApi.QUALITY_CD_LOSSLESS -> 3
-        LosslessMusicApi.QUALITY_HI_RES_96 -> 4
-        LosslessMusicApi.QUALITY_MAX_HI_RES -> 5
-        LosslessMusicApi.QUALITY_DOLBY_ATMOS -> 6
+        StreamingQuality.DATA_SAVER -> 0
+        StreamingQuality.YOUTUBE -> 1
+        StreamingQuality.MP3_320 -> 2
+        StreamingQuality.CD_LOSSLESS -> 3
+        StreamingQuality.HI_RES_96 -> 4
+        StreamingQuality.MAX_HI_RES -> 5
+        StreamingQuality.DOLBY_ATMOS -> 6
         else -> -1
     }
 
@@ -47,15 +47,15 @@ internal object StreamingQualityPolicy {
 
     /** Atmos falls back to Hi-Res stereo when this device cannot render it. */
     fun effective(selected: Int, atmosSupported: Boolean): Int =
-        if (selected == LosslessMusicApi.QUALITY_DOLBY_ATMOS && !atmosSupported) {
-            LosslessMusicApi.QUALITY_MAX_HI_RES
+        if (selected == StreamingQuality.DOLBY_ATMOS && !atmosSupported) {
+            StreamingQuality.MAX_HI_RES
         } else {
             selected
         }
 
     /** YouTube is a provider choice and Data Saver is the floor, so neither adapts. */
     fun adapts(profile: Int): Boolean =
-        profile != LosslessMusicApi.QUALITY_YOUTUBE && profile != LosslessMusicApi.QUALITY_DATA_SAVER
+        profile != StreamingQuality.YOUTUBE && profile != StreamingQuality.DATA_SAVER
 
     /**
      * Tier for a link estimate. Moving up needs more headroom than staying
@@ -65,17 +65,17 @@ internal object StreamingQualityPolicy {
         if (!adapts(profile)) return profile
         val bandwidth = bandwidthKbps ?: return capTo(currentQuality ?: profile, profile)
         val tier = when (currentQuality) {
-            LosslessMusicApi.QUALITY_DATA_SAVER ->
-                if (bandwidth >= 2_000) LosslessMusicApi.QUALITY_MP3_320 else LosslessMusicApi.QUALITY_DATA_SAVER
-            LosslessMusicApi.QUALITY_MP3_320 -> when {
+            StreamingQuality.DATA_SAVER ->
+                if (bandwidth >= 2_000) StreamingQuality.MP3_320 else StreamingQuality.DATA_SAVER
+            StreamingQuality.MP3_320 -> when {
                 bandwidth >= 12_000 -> profile
-                bandwidth < 700 -> LosslessMusicApi.QUALITY_DATA_SAVER
-                else -> LosslessMusicApi.QUALITY_MP3_320
+                bandwidth < 700 -> StreamingQuality.DATA_SAVER
+                else -> StreamingQuality.MP3_320
             }
             else -> when {
-                bandwidth < 900 -> LosslessMusicApi.QUALITY_DATA_SAVER
+                bandwidth < 900 -> StreamingQuality.DATA_SAVER
                 bandwidth >= (if (currentQuality == null) 12_000 else 8_000) -> profile
-                else -> LosslessMusicApi.QUALITY_MP3_320
+                else -> StreamingQuality.MP3_320
             }
         }
         return capTo(tier, profile)
@@ -94,25 +94,25 @@ internal object StreamingQualityPolicy {
 
     /** One step down from what is playing; null when already at the floor. */
     fun stepDown(currentTier: Int): Int? = when (currentTier) {
-        LosslessMusicApi.QUALITY_DOLBY_ATMOS,
-        LosslessMusicApi.QUALITY_MAX_HI_RES,
-        LosslessMusicApi.QUALITY_HI_RES_96,
-        LosslessMusicApi.QUALITY_CD_LOSSLESS -> LosslessMusicApi.QUALITY_MP3_320
-        LosslessMusicApi.QUALITY_MP3_320,
-        LosslessMusicApi.QUALITY_YOUTUBE -> LosslessMusicApi.QUALITY_DATA_SAVER
+        StreamingQuality.DOLBY_ATMOS,
+        StreamingQuality.MAX_HI_RES,
+        StreamingQuality.HI_RES_96,
+        StreamingQuality.CD_LOSSLESS -> StreamingQuality.MP3_320
+        StreamingQuality.MP3_320,
+        StreamingQuality.YOUTUBE -> StreamingQuality.DATA_SAVER
         else -> null
     }
 
     fun tierOf(stream: StreamQualityInfo): Int = when {
-        stream.isSpatial -> LosslessMusicApi.QUALITY_DOLBY_ATMOS
-        stream.isYouTube && stream.youtubeWithinDataSaver -> LosslessMusicApi.QUALITY_DATA_SAVER
-        stream.isYouTube -> LosslessMusicApi.QUALITY_YOUTUBE
+        stream.isSpatial -> StreamingQuality.DOLBY_ATMOS
+        stream.isYouTube && stream.youtubeWithinDataSaver -> StreamingQuality.DATA_SAVER
+        stream.isYouTube -> StreamingQuality.YOUTUBE
         stream.providerTier != null -> stream.providerTier
         stream.isLossless && ((stream.bitDepth ?: 0) > 16 || (stream.samplingRateKHz ?: 0.0) > 48.0) ->
-            LosslessMusicApi.QUALITY_MAX_HI_RES
-        stream.isLossless -> LosslessMusicApi.QUALITY_CD_LOSSLESS
-        (stream.bitrateKbps ?: 0) in 1..96 -> LosslessMusicApi.QUALITY_DATA_SAVER
-        else -> LosslessMusicApi.QUALITY_MP3_320
+            StreamingQuality.MAX_HI_RES
+        stream.isLossless -> StreamingQuality.CD_LOSSLESS
+        (stream.bitrateKbps ?: 0) in 1..96 -> StreamingQuality.DATA_SAVER
+        else -> StreamingQuality.MP3_320
     }
 
     /**
@@ -123,14 +123,14 @@ internal object StreamingQualityPolicy {
         if (stream.isLocal) return true
         val tier = tierOf(stream)
         return when (requested) {
-            LosslessMusicApi.QUALITY_YOUTUBE -> stream.isYouTube
-            LosslessMusicApi.QUALITY_DATA_SAVER ->
-                tier == LosslessMusicApi.QUALITY_DATA_SAVER && !stream.isLossless &&
+            StreamingQuality.YOUTUBE -> stream.isYouTube
+            StreamingQuality.DATA_SAVER ->
+                tier == StreamingQuality.DATA_SAVER && !stream.isLossless &&
                     (stream.isYouTube || (stream.bitrateKbps ?: 0) in 1..96)
-            LosslessMusicApi.QUALITY_MP3_320 -> when {
+            StreamingQuality.MP3_320 -> when {
                 stream.isYouTube -> stream.youtubeWithin320
                 stream.isLossless || stream.isSpatial || (stream.bitrateKbps ?: 0) > 320 -> false
-                else -> rank(tier) in 0..rank(LosslessMusicApi.QUALITY_MP3_320)
+                else -> rank(tier) in 0..rank(StreamingQuality.MP3_320)
             }
             else -> rank(tier) in 0..rank(effective)
         }

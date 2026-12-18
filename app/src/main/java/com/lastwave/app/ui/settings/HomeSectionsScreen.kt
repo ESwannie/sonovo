@@ -67,6 +67,7 @@ import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -99,6 +100,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.R
+import com.lastwave.app.data.local.BALANCED_HOME_SECTIONS
+import com.lastwave.app.data.local.DEFAULT_HIDDEN_HOME_SECTIONS
+import com.lastwave.app.data.local.DEFAULT_HIDDEN_YT_SECTIONS
+import com.lastwave.app.data.local.MINIMAL_HOME_SECTIONS
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GlassHeaderLayout
@@ -157,6 +162,8 @@ data class UniversalSectionItem(
 )
 
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    UniversalSectionItem("hero_greeting", titleRes = R.string.home_section_mood_tiles_title, subtitleRes = R.string.home_section_mood_tiles_sub, isYouTube = false, icon = Icons.Rounded.Category),
+    UniversalSectionItem("infinite_radio", titleRes = R.string.home_section_infinite_radio_title, subtitleRes = R.string.home_section_infinite_radio_sub, isYouTube = false, icon = Icons.Rounded.Radio),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
@@ -234,14 +241,10 @@ class HomeSectionsViewModel @Inject constructor(
                 defaultList
             } else {
                 val itemMap = defaultList.associateBy { it.id }
-                val list = storedOrder
-                    .filter { it != "hero_greeting" && it != "infinite_radio" }
-                    .mapNotNull { itemMap[it] }
-                    .toMutableList()
-                for (defaultItem in defaultList) {
-                    if (list.none { it.id == defaultItem.id }) {
-                        list.add(defaultItem)
-                    }
+                val list = storedOrder.mapNotNull { itemMap[it] }.toMutableList()
+                for ((i, defaultItem) in defaultList.withIndex()) {
+                    // Sections added in newer versions slot in at their default position, not the end of a 46-row list.
+                    if (list.none { it.id == defaultItem.id }) list.add(i.coerceAtMost(list.size), defaultItem)
                 }
                 list
             }
@@ -322,12 +325,21 @@ class HomeSectionsViewModel @Inject constructor(
         saveState(current.sections, allHidden, current.pinnedSections)
     }
 
+    /** Show only [shown]; every other shelf is hidden (the user can switch more on afterwards). */
+    fun applyPreset(shown: Set<String>) {
+        val current = _uiState.value
+        if (!current.isLoaded) return
+        val hidden = current.sections.map { it.id }.filter { it !in shown }.toSet()
+        _uiState.update { it.copy(hiddenSections = hidden) }
+        saveState(current.sections, hidden, current.pinnedSections)
+    }
+
     fun resetAll() {
         if (!_uiState.value.isLoaded) return
         val defaultList = ALL_DEFAULT_UNIVERSAL_SECTIONS
         _uiState.value = UiState(
             sections = defaultList,
-            hiddenSections = emptySet(),
+            hiddenSections = DEFAULT_HIDDEN_HOME_SECTIONS + DEFAULT_HIDDEN_YT_SECTIONS.map { "yt:$it" },
             pinnedSections = emptySet(),
             isLoaded = true,
         )
@@ -385,6 +397,17 @@ fun HomeSectionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        val shownNow = uiState.sections.map { it.id }.filter { it !in uiState.hiddenSections }.toSet()
+                        FilterChip(
+                            selected = shownNow == MINIMAL_HOME_SECTIONS,
+                            onClick = { viewModel.applyPreset(MINIMAL_HOME_SECTIONS) },
+                            label = { Text(stringResource(R.string.home_sections_preset_minimal)) },
+                        )
+                        FilterChip(
+                            selected = shownNow == BALANCED_HOME_SECTIONS,
+                            onClick = { viewModel.applyPreset(BALANCED_HOME_SECTIONS) },
+                            label = { Text(stringResource(R.string.home_sections_preset_balanced)) },
+                        )
                         TextButton(
                             onClick = { viewModel.showAll() },
                             enabled = uiState.isLoaded && visibleCount < uiState.sections.size,

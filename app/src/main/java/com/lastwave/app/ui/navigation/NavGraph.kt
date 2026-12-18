@@ -24,7 +24,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.model.AuthState
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.auth.LoginScreen
@@ -40,8 +39,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /** Thin bridge so LastWaveNavHost (a plain composable, no direct Hilt
@@ -62,13 +59,12 @@ class ArtistAlbumNavBridge @Inject constructor(val navigator: ArtistAlbumNavigat
 @HiltViewModel
 class AppRouteNavBridge @Inject constructor(val routeNavigator: AppRouteNavigator) : ViewModel()
 
-/** Opens the app for connected accounts, returning guests, and users with enabled addons. */
+/** Opens the app for connected accounts and returning guests. */
 @HiltViewModel
 class LaunchGateViewModel @Inject constructor(
     authRepository: com.lastwave.app.data.repository.AuthRepository,
     sessionPreferences: com.lastwave.app.data.local.SessionPreferences,
     ytAuthManager: com.lastwave.app.data.ytmusic.YtMusicAuthManager,
-    settingsPreferences: SettingsPreferences,
 ) : ViewModel() {
     sealed interface GateTarget {
         data object Loading : GateTarget
@@ -82,11 +78,10 @@ class LaunchGateViewModel @Inject constructor(
             sessionPreferences.session,
             sessionPreferences.guestMode,
             ytAuthManager.connection,
-            settingsPreferences.settings.map { it.enabledHttpAddons.isNotEmpty() }.distinctUntilChanged(),
-        ) { authState, session, guestMode, ytConnection, hasAddon ->
+        ) { authState, session, guestMode, ytConnection ->
             when {
                 !session.isLoaded || authState is AuthState.Unknown -> GateTarget.Loading
-                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
+                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
         }.stateIn(
@@ -291,7 +286,7 @@ private fun RootNavHost(navController: NavHostController) {
         popExitTransition = { ExpressiveMotion.backExit() },
     ) {
 
-        // Wait for stored account and addon settings to avoid flashing Login.
+        // Wait for stored account settings to avoid flashing Login.
         composable(Screen.Splash.route) {
             val gateViewModel: LaunchGateViewModel = hiltViewModel()
             val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
@@ -413,7 +408,6 @@ private fun RootNavHost(navController: NavHostController) {
                     },
                     onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                     onOpenStorage = { navController.navigate(Screen.Storage.route) },
-                    onOpenModules = { navController.navigate(Screen.ProviderModules.route) },
                     onOpenHomeSections = { navController.navigate(Screen.HomeSections.route) },
                     onOpenExcludedSongs = { navController.navigate(Screen.ExcludedSongs.route) },
                     onOpenYouTubeImport = { navController.navigate(Screen.YouTubeImport.route) },
@@ -551,12 +545,6 @@ private fun RootNavHost(navController: NavHostController) {
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                 )
-            }
-        }
-
-        composable(Screen.ProviderModules.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.settings.ModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

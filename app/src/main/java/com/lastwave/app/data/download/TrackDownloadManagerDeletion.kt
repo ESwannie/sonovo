@@ -26,17 +26,8 @@ import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.lossless.LosslessAudioStream
-import com.lastwave.app.data.lossless.LosslessMusicApi
 import android.media.AudioManager
 import android.media.MediaCodecList
-import com.lastwave.app.data.plugin.ModuleManager
-import com.lastwave.app.data.plugin.ModuleOfflineLicense
-import com.lastwave.app.data.plugin.ModulePlaybackResolver
-import com.lastwave.app.data.plugin.OfflineKeys
-import com.lastwave.app.data.plugin.OfflineSidecar
-import com.lastwave.app.data.plugin.SegmentedDashBridge
-import com.lastwave.app.data.plugin.SegmentedStreamDescriptor
 import com.lastwave.app.data.local.DownloadFolderStructure
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
@@ -179,7 +170,6 @@ internal suspend fun TrackDownloadManager.deleteDownloadedTrackImpl(track: Downl
         // Only remove the row after the recorded media has been deleted. This
         // keeps failed deletes retryable and avoids sync re-importing the song.
         if (deleteRecordedDownload(track)) {
-            forgetOfflineSidecar(track)
             downloadedTrackDao.delete(track)
             return@withContext TrackDownloadManager.DeleteDownloadResult.Deleted
         }
@@ -190,14 +180,8 @@ internal suspend fun TrackDownloadManager.deleteDownloadedTrackImpl(track: Downl
     /** Call after the user approved the system delete prompt. */
 internal suspend fun TrackDownloadManager.finishConsentedDeleteImpl(track: DownloadedTrackEntity): Boolean = withContext(Dispatchers.IO) {
         if (!deleteRecordedDownload(track)) return@withContext false
-        forgetOfflineSidecar(track)
         downloadedTrackDao.delete(track)
         true
-    }
-
-    /** DRM module downloads keep a descriptor sidecar; drop it with the audio. */
-internal fun TrackDownloadManager.forgetOfflineSidecar(track: DownloadedTrackEntity) {
-        runCatching { moduleManager.deleteOfflineSidecar(track.title, track.artist) }
     }
 
     /**
@@ -306,7 +290,6 @@ internal suspend fun TrackDownloadManager.finishConsentedClearAllDownloadsImpl(t
             for (track in tracks) {
                 currentCoroutineContext().ensureActive()
                 if (deleteRecordedDownload(track)) {
-                    forgetOfflineSidecar(track)
                     downloadedTrackDao.delete(track)
                 } else {
                     allDeleted = false
@@ -321,7 +304,6 @@ internal suspend fun TrackDownloadManager.clearAllDownloadsAttempt(): List<Downl
         for (track in tracks) {
             currentCoroutineContext().ensureActive()
             if (deleteRecordedDownload(track)) {
-                forgetOfflineSidecar(track)
                 downloadedTrackDao.delete(track)
             } else {
                 failed += track

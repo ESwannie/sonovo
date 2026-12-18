@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Žádné offline skladby nebyly staženy</string>
     <string name="settings_connectors">Konektory</string>
     <string name="settings_connectors_sub">YouTube hudba, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Poskytovatel modulů</string>
-    <string name="settings_modules_sub">Dodatečné zdroje dotazované vedle doplňku</string>
-    <string name="settings_modules_query_title">Moduly dotazu během přehrávání</string>
-    <string name="settings_modules_query_sub">Zapnuto • modul okamžitě zasáhne, když doplněk chybí</string>
-    <string name="settings_modules_add">Přidat modul</string>
-    <string name="settings_modules_add_sub">Nainstalovat šifrovaný balíček .lwp</string>
-    <string name="settings_modules_empty">Nejsou nainstalovány žádné moduly</string>
     <string name="settings_section_appearance">Vzhled</string>
     <string name="settings_theme_mode">Téma</string>
     <string name="settings_theme_mode_sub">Zvolte výchozí nebo tmavý systém</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Obnovit</string>
     <string name="settings_restore_sub">Načíst zálohu nebo playlist JSON</string>
     <string name="settings_section_about">O aplikaci</string>
-    <string name="settings_updates_support">Aktualizace &amp; Podpora</string>
-    <string name="settings_more_from_us">Více od nás</string>
     <string name="settings_diagnostics">Exportovat diagnostiku</string>
     <string name="settings_diagnostics_sub">Sdílet protokoly pro řešení problémů</string>
     <string name="settings_check_updates">Zkontrolovat aktualizace</string>
@@ -1007,17 +998,7 @@
     <string name="dl_view_artist">Zobrazit umělce (%1$s)</string>
     <string name="dl_view_album">Zobrazit album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Testovat připojení</string>
-    <string name="mod_test">Zkouška</string>
-    <string name="mod_edit_cd">Upravit adresu URL doplňku</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Posunout nahoru</string>
-    <string name="mod_move_down_cd">Přesunout dolů</string>
-    <string name="mod_addon_race">Závod</string>
-    <string name="mod_addon_race_desc">Každý doplněk je dotázán najednou, první doplněk, který má skladbu</string>
-    <string name="mod_addon_order">Objednávka</string>
-    <string name="mod_addon_order_desc">Doplňky jsou dotázány za druhým, v pořadí výše</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Vyčistit</string>
     <string name="imp_paste_cd">Vložit</string>
@@ -1100,11 +1081,6 @@
     <string name="set_discord_paused_title">Zobrazit při pozastavení</string>
     <string name="set_discord_paused_on">Na • pozastavená karta zůstane až 10 minut</string>
     <string name="set_discord_paused_off">Vypnuto • karta bude vymazána, jakmile pozastavíte</string>
-    <string name="set_tg_sub">Připojte se na Telegram na @clashprojects</string>
-    <string name="set_discord_support">Discord podpora</string>
-    <string name="set_discord_support_sub">Připojte se k naší Discord komunitě</string>
-    <string name="set_more_apps_sub">Připojte se na Telegram na @MaterialYouApp</string>
-    <string name="toast_no_browser_tg">Není dostupný žádný kompatibilní prohlížeč nebo aplikace Telegram</string>
     <string name="toast_no_browser">Není dostupný žádný kompatibilní prohlížeč</string>
     <string name="toast_no_browser_plain">Není dostupný žádný prohlížeč</string>
     <string name="toast_no_browser_lfm">Žádný prohlížeč není k dispozici k připojení Last.fm</string>

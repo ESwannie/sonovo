@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Нет загруженных песен</string>
     <string name="settings_connectors">Коннекторы</string>
     <string name="settings_connectors_sub">Музыка YouTube, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Модули провайдера</string>
-    <string name="settings_modules_sub">Дополнительные источники, запрашиваемые вместе с дополнением</string>
-    <string name="settings_modules_query_title">Модули запроса во время воспроизведения</string>
-    <string name="settings_modules_query_sub">Вкл. • Модуль запускает воспроизведение мгновенно, если аддон промахивается.</string>
-    <string name="settings_modules_add">Добавить модуль</string>
-    <string name="settings_modules_add_sub">Установите зашифрованный пакет .lwp.</string>
-    <string name="settings_modules_empty">Модули не установлены</string>
     <string name="settings_section_appearance">Оформление</string>
     <string name="settings_theme_mode">Тема</string>
     <string name="settings_theme_mode_sub">Выберите систему по умолчанию, светлую или темную</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Восстановить</string>
     <string name="settings_restore_sub">Загрузить копию или JSON плейлиста</string>
     <string name="settings_section_about">О приложении</string>
-    <string name="settings_updates_support">Обновления и поддержка</string>
-    <string name="settings_more_from_us">Больше от нас</string>
     <string name="settings_diagnostics">Экспорт диагностики</string>
     <string name="settings_diagnostics_sub">Поделиться журналами для решения проблем</string>
     <string name="settings_check_updates">Проверить обновления</string>
@@ -1007,17 +998,7 @@
     <string name="dl_view_artist">Посмотреть исполнителя (%1$s)</string>
     <string name="dl_view_album">Посмотреть альбом (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">URL-адрес дополнения</string>
     <string name="mod_test_cd">Тестовое соединение</string>
-    <string name="mod_test">Тест</string>
-    <string name="mod_edit_cd">Изменить URL-адрес дополнения</string>
-    <string name="mod_remove_cd">Удалить аддон</string>
-    <string name="mod_move_up_cd">Вверх</string>
-    <string name="mod_move_down_cd">Сдвинуть вниз</string>
-    <string name="mod_addon_race">Гонка</string>
-    <string name="mod_addon_race_desc">Каждый аддон задается сразу, первый трек его воспроизводит</string>
-    <string name="mod_addon_order">Заказ</string>
-    <string name="mod_addon_order_desc">Аддоны запрашиваются один за другим, в порядке выше</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Очистить</string>
     <string name="imp_paste_cd">Вставить</string>
@@ -1100,11 +1081,6 @@
     <string name="set_discord_paused_title">Показать при паузе</string>
     <string name="set_discord_paused_on">На • Пауза карта остается до 10 минут</string>
     <string name="set_discord_paused_off">Выкл • карта очищается, как только вы приостановите</string>
-    <string name="set_tg_sub">Присоединяйтесь к @clashprojects в Telegram</string>
-    <string name="set_discord_support">Поддержка Дискорда</string>
-    <string name="set_discord_support_sub">Присоединяйтесь к нашему сообществу Discord</string>
-    <string name="set_more_apps_sub">Присоединяйтесь к @MaterialYouApp в Telegram</string>
-    <string name="toast_no_browser_tg">Совместимый браузер или приложение Telegram недоступны.</string>
     <string name="toast_no_browser">Совместимый браузер не доступен</string>
     <string name="toast_no_browser_plain">Браузер недоступен</string>
     <string name="toast_no_browser_lfm">Нет браузера для подключения Last.fm</string>

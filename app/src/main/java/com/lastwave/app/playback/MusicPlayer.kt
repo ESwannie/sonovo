@@ -75,7 +75,6 @@ import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.extractor.ts.AdtsExtractor
 import com.lastwave.app.R
 import com.lastwave.app.data.download.Fmp4IndexBuilder
-import com.lastwave.app.data.plugin.SegmentedMpdBuilder
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.lastwave.app.data.discover.DiscoverRepository
@@ -94,15 +93,10 @@ import com.lastwave.app.data.music.ConfirmedUnplayableMediaException
 import com.lastwave.app.data.music.YouTubeAudioStream
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YOUTUBE_WEB_USER_AGENT
-import com.lastwave.app.data.lossless.AddonTrackMatched
-import com.lastwave.app.data.lossless.LosslessAudioStream
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.jiosaavn.JioSaavnService
 import com.lastwave.app.data.network.NetworkMonitor
 import com.lastwave.app.data.playlist.PlaylistRepository
-import com.lastwave.app.data.plugin.ModuleDrmFactory
-import com.lastwave.app.data.plugin.SegmentedDashBridge
-import com.lastwave.app.data.plugin.stableCacheKey
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
@@ -177,12 +171,7 @@ class MusicPlayer @Inject constructor(
     internal val http: OkHttpClient,
     internal val innerTube: InnerTubeMusicApi,
     internal val recommendationRepository: RecommendationRepository,
-    internal val losslessMusicApi: LosslessMusicApi,
     private val jioSaavnService: JioSaavnService,
-    internal val moduleDrmFactory: ModuleDrmFactory,
-    internal val moduleManager: com.lastwave.app.data.plugin.ModuleManager,
-    internal val offlineLicense: com.lastwave.app.data.plugin.ModuleOfflineLicense,
-    private val segBridge: SegmentedDashBridge,
     internal val settingsPreferences: SettingsPreferences,
     internal val equalizerPreferences: EqualizerPreferences,
     private val discoverRepository: DiscoverRepository,
@@ -435,7 +424,6 @@ class MusicPlayer @Inject constructor(
     internal var queueEnrichmentJob: Job? = null
     private var recommendationJob: Job? = null
     internal var preloadJob: Job? = null
-    private var searchWarmJob: Job? = null
     private var searchResultWarmJob: Job? = null
     internal var currentTrackCacheJob: Job? = null
     internal val resolutionRequests = ConcurrentHashMap<List<Any?>, Pair<Long, Deferred<ResolvedStream>>>()
@@ -877,7 +865,7 @@ class MusicPlayer @Inject constructor(
             findPreparedStreamFor(
                 track = syntheticTrack,
                 videoId = videoId,
-                bypassLossless = requestedQuality == LosslessMusicApi.QUALITY_YOUTUBE,
+                bypassLossless = requestedQuality == StreamingQuality.YOUTUBE,
                 requestedQuality = requestedQuality,
             ),
         ).distinctBy { it.cacheKey }
@@ -1493,12 +1481,9 @@ class MusicPlayer @Inject constructor(
             val customCacheKey = player.currentMediaItem?.localConfiguration?.customCacheKey
             val isGenuineLocal = currentTrack?.isLocalTrack() == true || failedMediaId?.startsWith("local:") == true
             val failedLocalStream = isGenuineLocal && player.currentMediaItem?.localConfiguration?.uri?.scheme in setOf("file", "content")
-            val isCachedManifest = player.currentMediaItem?.localConfiguration?.uri?.toString()?.let {
-                it.contains("tidal_mpd") || it.contains("segdrm_mpd")
-            } == true
             val failedLosslessStream = !failedLocalStream && (
                 rejectedStream?.isLossless == true || customCacheKey?.startsWith("lossless:") == true ||
-                    isCachedManifest || (rejectedStream == null && _state.value.isLossless)
+                    (rejectedStream == null && _state.value.isLossless)
                 )
             val rejectedYouTubeCandidate = rejectedStream?.youtubeCandidate
             val videoId = rejectedYouTubeCandidate?.videoId ?: trackVideoId
@@ -1734,64 +1719,8 @@ class MusicPlayer @Inject constructor(
     // Bit-Perfect (or the USB Exclusive toggle) is on and a DAC is granted.
     // The sink graph is always NativeProcessingAudioSink so exclusive can
     // start mid-session without rebuilding ExoPlayer.
-    private fun createAudioMediaSourceFactory(
-        dataSourceFactory: DataSource.Factory,
-        fixedStream: ResolvedStream? = null,
-    ): MediaSource.Factory {
-        val drmProvider = DrmSessionManagerProvider { mediaItem ->
-            val stream = fixedStream ?: mediaItem.localConfiguration?.customCacheKey?.let(preparedStreams::get)
-            val descriptor = stream?.segmentedDrm
-            if (descriptor?.drm == null) DrmSessionManager.DRM_UNSUPPORTED
-            else moduleDrmFactory.sessionManagerFor(descriptor)
-        }
-        val defaultFactory = DefaultMediaSourceFactory(appContext, extractorsFactory)
-            .setDataSourceFactory(dataSourceFactory)
-            .setDrmSessionManagerProvider(drmProvider)
-        val dashFactory = DashMediaSource.Factory(dataSourceFactory)
-            .setManifestParser(com.lastwave.app.data.plugin.AlacDashManifestParser())
-            .setDrmSessionManagerProvider(drmProvider)
-
-        return object : MediaSource.Factory {
-            override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-                val config = mediaItem.localConfiguration
-                val mimeType = config?.mimeType.orEmpty()
-                val extension = config?.uri?.lastPathSegment
-                    ?.substringBefore('?')
-                    ?.substringAfterLast('.', "")
-                    ?.lowercase()
-                    .orEmpty()
-                val prepared = fixedStream ?: config?.customCacheKey?.let(preparedStreams::get)
-                val isDash = mimeType == MimeTypes.APPLICATION_MPD ||
-                    mimeType.contains("dash", ignoreCase = true) ||
-                    extension == "mpd" ||
-                    prepared?.mimeType == MimeTypes.APPLICATION_MPD ||
-                    prepared?.segmentedDrm != null
-                return if (isDash) {
-                    dashFactory.createMediaSource(mediaItem)
-                } else {
-                    defaultFactory.createMediaSource(mediaItem)
-                }
-            }
-
-            override fun getSupportedTypes(): IntArray = defaultFactory.supportedTypes
-
-            override fun setDrmSessionManagerProvider(
-                provider: DrmSessionManagerProvider,
-            ): MediaSource.Factory {
-                defaultFactory.setDrmSessionManagerProvider(provider)
-                dashFactory.setDrmSessionManagerProvider(provider)
-                return this
-            }
-
-            override fun setLoadErrorHandlingPolicy(
-                policy: LoadErrorHandlingPolicy,
-            ): MediaSource.Factory {
-                defaultFactory.setLoadErrorHandlingPolicy(policy)
-                dashFactory.setLoadErrorHandlingPolicy(policy)
-                return this
-            }
-        }
-    }
+    private fun createAudioMediaSourceFactory(dataSourceFactory: DataSource.Factory): MediaSource.Factory =
+        DefaultMediaSourceFactory(appContext, extractorsFactory).setDataSourceFactory(dataSourceFactory)
 
     internal fun createPlayer(
         engineProvider: () -> NativeAudioEngine? = { null },
@@ -2172,11 +2101,7 @@ class MusicPlayer @Inject constructor(
                             // retriever is used, through the shared hi-res rule
                             // (a rate above 48kHz is 24-bit in practice, so a
                             // reported 16 is corrected there).
-                            val manifestDepth = player.currentMediaItem?.localConfiguration?.customCacheKey
-                                ?.let(preparedStreams::get)?.url
-                                ?.let { runCatching { renditionDepthFromStreamUrl(it) }.getOrNull() }
-                            val sourceDepth = manifestDepth
-                                ?: resolveDepthForDisplay(
+                            val sourceDepth = resolveDepthForDisplay(
                                     updated.bitDepth,
                                     updated.samplingRateKHz ?: (if (rateHz > 0) rateHz / 1000.0 else null),
                                 ) ?: parseQualityFromCodec(updated.audioCodec)?.substringBefore('/')?.toIntOrNull()
@@ -2185,7 +2110,7 @@ class MusicPlayer @Inject constructor(
                                 updated = updated.copy(
                                     audioCodec = detectedCodec,
                                     isLossless = false,
-                                    playingQualityTier = LosslessMusicApi.QUALITY_DOLBY_ATMOS,
+                                    playingQualityTier = StreamingQuality.DOLBY_ATMOS,
                                 )
                             } else if (!isSpatialAudioCodec(updated.audioCodec) && detectedCodec != null) {
                                 val currentIsExplicit = isExplicitQuality(updated.audioCodec, updated.bitDepth, updated.samplingRateKHz)
@@ -2214,7 +2139,7 @@ class MusicPlayer @Inject constructor(
                                 val nextIsLossless = detectedCodec == "FLAC" || isDsdCodec
                                 updated = updated.copy(
                                     audioCodec = finalCodec,
-                                    bitDepth = if (isDsdCodec) 1 else (manifestDepth ?: updated.bitDepth ?: sourceDepth),
+                                    bitDepth = if (isDsdCodec) 1 else (updated.bitDepth ?: sourceDepth),
                                     bitrateKbps = if (detectedCodec == "FLAC" || isDsdCodec) (updated.bitrateKbps ?: bitrate) else (updated.bitrateKbps ?: bitrate ?: if (detectedCodec == "OPUS") 160 else null),
                                     isLossless = nextIsLossless,
                                     playingQualityTier = if (nextIsLossless != snapshot.isLossless) null else updated.playingQualityTier,
@@ -4828,54 +4753,6 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
-     * Warms the addon's server-side search cache for the few items after
-     * [nextIndex] (the next item itself gets a full preload). A tap or skip
-     * to any of them then skips the cold upstream lookup. Sequential, once
-     * per track, after a short delay so it never competes with the real
-     * next-track resolve.
-     */
-    @MainThread
-    private fun warmUpcomingSearches(nextIndex: Int) {
-        val timeline = player.currentTimeline
-        if (timeline.isEmpty || nextIndex !in 0 until timeline.windowCount) return
-        val shuffle = player.shuffleModeEnabled
-        val upcoming = ArrayList<PlayableTrack>(SEARCH_WARM_AHEAD)
-        var idx = nextIndex
-        var steps = 0
-        while (upcoming.size < SEARCH_WARM_AHEAD && steps < SEARCH_WARM_AHEAD * 3) {
-            steps++
-            idx = timeline.getNextWindowIndex(idx, Player.REPEAT_MODE_OFF, shuffle)
-            if (idx == C.INDEX_UNSET || idx == player.currentMediaItemIndex) break
-            val item = player.getMediaItemAt(idx)
-            if (item.localConfiguration?.uri?.scheme != "lastwave") continue
-            val track = item.toPlayableTrack()
-            if (track.playbackUrl != null || track.title.isBlank() || track.artist.isBlank()) continue
-            upcoming += track
-        }
-        if (upcoming.isEmpty()) return
-        val generation = playRequestGeneration.get()
-        searchWarmJob?.cancel()
-        searchWarmJob = applicationScope.launch(Dispatchers.IO) {
-            delay(SEARCH_WARM_DELAY_MS)
-            if (!canWarmPlayback(generation)) return@launch
-            val misc = latestPlaybackSettings
-            if ((!misc.preferLosslessStreaming && !misc.jioSaavnEnabled) ||
-                selectedStreamingQuality(misc) == LosslessMusicApi.QUALITY_YOUTUBE
-            ) return@launch
-            val quality = effectiveLosslessQuality(misc)
-            for (track in upcoming) {
-                if (!canWarmPlayback(generation) || (losslessMusicApi.isCoolingDown && !misc.jioSaavnEnabled)) return@launch
-                runCatching {
-                    losslessMusicApi.warmSearch(
-                        track.title, track.artist, track.album, quality,
-                        expectedDurationSeconds = track.durationMs?.takeIf { it > 0 }?.div(1_000)?.toInt(),
-                    )
-                }.onFailure { if (it is CancellationException) throw it }
-            }
-        }
-    }
-
-    /**
      * Warms stream lookup for likely taps on an unmetered connection. The first
      * candidate with a known video ID can also reuse its opening audio bytes.
      */
@@ -4896,16 +4773,6 @@ class MusicPlayer @Inject constructor(
             for (track in targets) {
                 if (!canWarmPlayback(generation)) break
                 coroutineScope {
-                    if ((misc.preferLosslessStreaming || misc.jioSaavnEnabled) && quality != LosslessMusicApi.QUALITY_YOUTUBE &&
-                        track.artist.isNotBlank() && (!losslessMusicApi.isCoolingDown || misc.jioSaavnEnabled)
-                    ) launch {
-                        runCatching {
-                            losslessMusicApi.warmSearch(
-                                track.title, track.artist, track.album, effectiveLosslessQuality(misc, quality),
-                                expectedDurationSeconds = track.durationMs?.takeIf { it > 0 }?.div(1_000)?.toInt(),
-                            )
-                        }.onFailure { if (it is CancellationException) throw it }
-                    }
                     val identity = track.playbackIdentity()
                     if (identity != null && streamResolver.playback.requested != identity) launch youtubeWarm@{
                         val stream = resolvePreloadYoutube(track, quality) ?: return@youtubeWarm
@@ -4983,16 +4850,10 @@ class MusicPlayer @Inject constructor(
                     prefixJob?.cancel()
                     return@withContext true
                 }
-                if (prefixJob == null) warmUpcomingSearches(nextIndex)
                 prefixJob?.cancel()
-                val publishedUri = player.getMediaItemAt(nextIndex).localConfiguration?.uri
                 prefixJob = preloadScope.launch {
                     delay(NEXT_TRACK_PREFETCH_DELAY_MS)
-                    if (stream.mimeType == MimeTypes.APPLICATION_MPD) {
-                        publishedUri?.let { warmDashPrefix(it, generation) }
-                    } else {
-                        warmStreamPrefix(stream, generation)
-                    }
+                    warmStreamPrefix(stream, generation)
                 }
                 true
             }
@@ -5012,8 +4873,7 @@ class MusicPlayer @Inject constructor(
 
             val misc = latestPlaybackSettings
             val quality = selectedStreamingQuality(misc)
-            val wantProvider = (misc.preferLosslessStreaming || misc.jioSaavnEnabled) &&
-                quality != LosslessMusicApi.QUALITY_YOUTUBE && (!losslessMusicApi.isCoolingDown || misc.jioSaavnEnabled)
+            val wantProvider = misc.jioSaavnEnabled && quality != StreamingQuality.YOUTUBE
             val direct = misc.hiResStart == HiResStart.DIRECT
             val providerJob = if (wantProvider) launch {
                 val candidate = withTimeoutOrNull(LOSSLESS_BACKGROUND_BUDGET_MS) {
@@ -5028,11 +4888,7 @@ class MusicPlayer @Inject constructor(
                     }.onFailure { if (it is CancellationException) throw it }.getOrNull()
                 }
                 val probeTimeoutMs = if (direct) STARTUP_PROVIDER_RESOLVE_MS else STARTUP_PROVIDER_PROBE_MS
-                // A DASH manifest cannot be byte-probed: the probe refused every
-                // one, so the next track always started on Opus.
-                val manifest = candidate != null &&
-                    (candidate.segmentedDrm != null || !candidate.mimeType.startsWith("audio/"))
-                if (candidate != null && (if (manifest) direct else isProviderReadyForStartup(candidate, probeTimeoutMs))) {
+                if (candidate != null && isProviderReadyForStartup(candidate, probeTimeoutMs)) {
                     publish(candidate)
                 }
             } else null
@@ -5121,7 +4977,7 @@ class MusicPlayer @Inject constructor(
     }
 
     private suspend fun warmStreamPrefix(stream: ResolvedStream, generation: Long) {
-        if (!canWarmPlayback(generation) || stream.isExpired() || stream.segmentedDrm != null ||
+        if (!canWarmPlayback(generation) || stream.isExpired() ||
             stream.mimeType == MimeTypes.APPLICATION_MPD || stream.mimeType.contains("mpegurl", ignoreCase = true)
         ) return
         val misc = latestPlaybackSettings
@@ -5154,34 +5010,6 @@ class MusicPlayer @Inject constructor(
             // A speculative prefix may fail while the stream remains usable.
         } finally {
             runCatching { source.close() }
-        }
-    }
-
-    /** Caches the opening DASH segments under the keys the player's chunk source reads. */
-    private suspend fun warmDashPrefix(manifestUri: Uri, generation: Long) {
-        if (!canWarmPlayback(generation)) return
-        try {
-            val manifest = androidx.media3.exoplayer.upstream.ParsingLoadable.load(
-                cacheDataSourceFactory.createDataSource(),
-                com.lastwave.app.data.plugin.AlacDashManifestParser(),
-                manifestUri,
-                C.DATA_TYPE_MANIFEST,
-            )
-            // shortcut: first representation only, fine while manifests carry one; pick by track selection if that changes.
-            val representation = manifest.getPeriod(0).adaptationSets.firstOrNull()?.representations?.firstOrNull() ?: return
-            val index = representation.index ?: return
-            val baseUrl = representation.baseUrls.firstOrNull()?.url ?: return
-            val available = index.getSegmentCount(manifest.getPeriodDurationUs(0)).takeIf { it > 0 } ?: NEXT_TRACK_PREFETCH_SEGMENTS
-            val first = index.firstSegmentNum
-            val segments = listOfNotNull(representation.initializationUri) +
-                (first until first + minOf(available, NEXT_TRACK_PREFETCH_SEGMENTS)).map(index::getSegmentUrl)
-            for (segment in segments) {
-                if (!canWarmPlayback(generation)) return
-                cacheSingleChunk(androidx.media3.exoplayer.dash.DashUtil.buildDataSpec(representation, baseUrl, segment, 0))
-            }
-            android.util.Log.i("MusicPlayer", "[PRELOAD] warmed ${segments.size} DASH segments")
-        } catch (_: java.io.IOException) {
-            // A speculative prefix may fail while the stream remains usable.
         }
     }
 
@@ -6508,8 +6336,6 @@ class MusicPlayer @Inject constructor(
         val samplingRateKHz: Double? = null,
         val youtubeCandidate: YouTubeAudioStream? = null,
         val durationMs: Long? = null,
-        /** Provider chunk descriptor; when set, playback is DASH+Widevine. */
-        val segmentedDrm: com.lastwave.app.data.plugin.SegmentedStreamDescriptor? = null,
         /** Wall-clock ms when the minted URL dies (addon `exp`, YouTube
          *  `expire`); null = unknown or never expires. Stale prefetches are
          *  re-resolved instead of handed dead to ExoPlayer. */
@@ -6582,16 +6408,6 @@ class MusicPlayer @Inject constructor(
 
         if (!isAccessible) return null
 
-        // Module offline download: same bytes as streaming, keys in the
-        // sidecar. Unusable here (no keys / unrenewable expiry) -> null so
-        // playback falls through to streaming instead of failing on ciphertext.
-        offlineModuleStream(
-            targetUrl = targetUrl,
-            uri = uri,
-            displayTitle = displayTitle,
-            displayArtist = displayArtist,
-        )?.let { return it }
-
         val pathLower = (uri.path ?: targetUrl).lowercase()
         val initialInspection = AudioHeaderInspector.inspectLocalTrackQuality(
             context = appContext,
@@ -6634,73 +6450,6 @@ class MusicPlayer @Inject constructor(
             bitDepth = if (isLossless) initialInspection.bitDepth?.takeIf { it > 0 } else null,
             samplingRateKHz = initialInspection.samplingRateKHz?.takeIf { it > 0.0 },
             durationMs = effectiveDurationMs,
-        )
-    }
-
-    /**
-     * Offline playback for module downloads: local MPD over the downloaded
-     * bytes + persisted CDM keys. Returns null unless this exact file has
-     * usable keys (fresh or renewed), letting remote streaming take over.
-     */
-    private suspend fun offlineModuleStream(
-        targetUrl: String,
-        uri: Uri,
-        displayTitle: String,
-        displayArtist: String,
-    ): ResolvedStream? {
-        val sidecar = moduleManager.readOfflineSidecar(displayTitle, displayArtist) ?: return null
-        if (sidecar.keySetIdB64.isBlank()) return null
-        val filePath = when {
-            targetUrl.startsWith("content://") -> null
-            targetUrl.startsWith("file://") -> uri.path
-            else -> targetUrl
-        }
-        val matches = (filePath != null && sidecar.audioFilePath == filePath) ||
-            (sidecar.mediaStoreUri.isNotBlank() && sidecar.mediaStoreUri == targetUrl) ||
-            (sidecar.bytes > 0 && filePath != null &&
-                runCatching { File(filePath).length() == sidecar.bytes }.getOrDefault(false))
-        if (!matches) return null
-        val initialDesc = runCatching {
-            persistenceJson.decodeFromString<com.lastwave.app.data.plugin.SegmentedStreamDescriptor>(
-                sidecar.descriptorJson,
-            )
-        }.getOrNull()
-        val drm = initialDesc?.drm ?: return null
-        val readyDesc = initialDesc.copy(drm = drm.copy(keySetIdB64 = sidecar.keySetIdB64, licenseUrl = sidecar.licenseUrl))
-        val finalDesc = if (System.currentTimeMillis() > sidecar.licenseExpiresAtMs) {
-            val renewed = withTimeoutOrNull(OFFLINE_LICENSE_RENEW_TIMEOUT_MS) {
-                offlineLicense.renew(readyDesc, sidecar.keySetIdB64)
-            } ?: return null
-            val updated = readyDesc.copy(
-                drm = readyDesc.drm?.copy(keySetIdB64 = renewed.keySetIdB64),
-            )
-            moduleManager.writeOfflineSidecar(
-                displayTitle, displayArtist,
-                sidecar.copy(
-                    keySetIdB64 = renewed.keySetIdB64,
-                    licenseExpiresAtMs = renewed.licenseExpiresAtMs,
-                    descriptorJson = moduleManager.encodeDescriptor(updated),
-                ),
-            )
-            updated
-        } else {
-            readyDesc
-        }
-        var descriptor = finalDesc
-        val s = descriptor.stream
-        return ResolvedStream(
-            url = segBridge.mpdUriForBase(descriptor, targetUrl).toString(),
-            mimeType = MimeTypes.APPLICATION_MPD,
-            bitrateKbps = s.bandwidth.takeIf { it > 0 }?.div(1000),
-            audioCodec = segBridge.audioBadge(descriptor),
-            cacheKey = "offline:${displayArtist.lowercase()}_${displayTitle.lowercase()}",
-            isLossless = !s.codec.equals("opus", ignoreCase = true),
-            bitDepth = s.bitDepth?.takeIf { it > 0 },
-            samplingRateKHz = s.sampleRate.takeIf { it > 0 }?.div(1000.0),
-            // Seed the slider denominator: the MPD timeline alone may take a
-            // while to parse, and without this the bar sat dead until then.
-            durationMs = descriptor.durationSec.takeIf { it > 0 }?.times(1_000L),
-            segmentedDrm = descriptor,
         )
     }
 
@@ -6965,7 +6714,7 @@ class MusicPlayer @Inject constructor(
         stream: ResolvedStream,
         timeoutMs: Long = STARTUP_PROVIDER_PROBE_MS,
     ): Boolean {
-        if (stream.segmentedDrm != null || !stream.mimeType.startsWith("audio/")) return false
+        if (!stream.mimeType.startsWith("audio/")) return false
         if (stream.isExpired()) return false
         if (mediaCache.isCached(stream.cacheKey, 0L, STARTUP_PROBE_BYTES)) return true
         val uri = Uri.parse(stream.url)
@@ -7049,8 +6798,8 @@ class MusicPlayer @Inject constructor(
         if (allowLocalDownloads) {
             resolveLocalDownloadedAudioStream(track, deepScan = false)?.let { return@coroutineScope it }
         }
-        val wantProvider = allowLossless && (miscSnapshot.preferLosslessStreaming || miscSnapshot.jioSaavnEnabled) &&
-            requestedQuality != LosslessMusicApi.QUALITY_YOUTUBE &&
+        val wantProvider = allowLossless && miscSnapshot.jioSaavnEnabled &&
+            requestedQuality != StreamingQuality.YOUTUBE &&
             losslessBudget != LosslessBudget.Disabled
         PlaybackStartupLog.cacheLookupStart()
         val prepared = findPreparedStreamFor(track, videoId, bypassLossless = !wantProvider, requestedQuality)
@@ -7072,10 +6821,9 @@ class MusicPlayer @Inject constructor(
         // A loader resolving a future queue item must never replace the active track's upgrade.
         val canPromote = claimPlayback && _state.value.current?.mediaIdKey() == track.mediaIdKey()
         val preparedProvider = prepared?.takeIf { it.youtubeCandidate == null }
-        val addonMatched = AddonTrackMatched()
-        val provider = if (wantProvider && (preparedProvider != null || !losslessMusicApi.isCoolingDown || miscSnapshot.jioSaavnEnabled)) {
+        val provider = if (wantProvider) {
             val resolveScope = if (canPromote) applicationScope else this
-            resolveScope.async(Dispatchers.IO + addonMatched, start = CoroutineStart.LAZY) {
+            resolveScope.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 preparedProvider ?: try {
                     resolveLosslessTrackAudioStream(
                         track = track,
@@ -7095,10 +6843,9 @@ class MusicPlayer @Inject constructor(
             }
         } else null
 
-        // "Best quality first" waits for the addon, with YouTube resolving
-        // alongside from 0:00: 5 s, or 8 s if by then the addon has found the
-        // song and is still fetching its stream. An addon that answers
-        // nothing (none enabled, no match) hands over to YouTube at once.
+        // "Best quality first" waits up to 5 s for the provider, with YouTube
+        // resolving alongside from 0:00. A provider with no match hands over
+        // to YouTube at once.
         val startDirect = miscSnapshot.hiResStart == HiResStart.DIRECT
         val startedAtMs = SystemClock.elapsedRealtime()
         suspend fun awaitProviderUntil(deadlineMs: Long): ResolvedStream? =
@@ -7113,7 +6860,6 @@ class MusicPlayer @Inject constructor(
                 fallbackFailed -> awaitProviderUntil(startedAtMs + LOSSLESS_BACKGROUND_BUDGET_MS)
                 !startDirect -> awaitProviderUntil(startedAtMs + STARTUP_PROVIDER_RESOLVE_MS)
                 else -> awaitProviderUntil(startedAtMs + BEST_QUALITY_WAIT_MS)
-                    ?: if (addonMatched.matched) awaitProviderUntil(startedAtMs + BEST_QUALITY_RESOLVING_WAIT_MS) else null
             }
         } catch (error: CancellationException) {
             currentCoroutineContext().ensureActive()
@@ -7154,8 +6900,8 @@ class MusicPlayer @Inject constructor(
         } catch (_: Exception) {
             null
         }
-        // DASH/DRM cannot be byte-probed; it needs a full player prepare.
-        fun isManifest(stream: ResolvedStream) = !stream.mimeType.startsWith("audio/") || stream.segmentedDrm != null
+        // A manifest cannot be byte-probed; it needs a full player prepare.
+        fun isManifest(stream: ResolvedStream) = !stream.mimeType.startsWith("audio/")
         suspend fun playableProvider(acceptManifest: Boolean, fallbackFailed: Boolean = false): ResolvedStream? =
             awaitProvider(fallbackFailed)?.takeIf {
                 val probeTimeout = if (fallbackFailed) STARTUP_PROVIDER_RESOLVE_MS else probeTimeoutMs()
@@ -7354,296 +7100,39 @@ class MusicPlayer @Inject constructor(
         expectedDurationSeconds: Int? = null,
         requestedQuality: Int? = null,
     ): ResolvedStream? {
-        val atmosSupported = isSpatialAudioSupportedOnDevice()
         val effectiveQuality = effectiveLosslessQuality(misc, requestedQuality)
-        suspend fun resolveNativeSaavn(): ResolvedStream? {
-            if (!misc.jioSaavnEnabled || effectiveQuality == LosslessMusicApi.QUALITY_YOUTUBE) return null
-            val saavn = jioSaavnService.resolveStream(
-                title = track.title,
-                artist = track.artist,
-                expectedDurationSeconds = expectedDurationSeconds
-                    ?: track.durationMs?.div(1_000L)?.toInt(),
-                expectedAlbum = track.album,
-                maxBitrateKbps = when (effectiveQuality) {
-                    LosslessMusicApi.QUALITY_DATA_SAVER -> 96
-                    LosslessMusicApi.QUALITY_MP3_320 -> 320
-                    else -> null
-                },
-                excludedUrls = excludedLosslessUrls,
-            ) ?: return null
-            android.util.Log.i(
-                "MusicPlayer",
-                "[JIOSAAVN] matched '${track.title}' at ${saavn.bitrateKbps?.let { "$it kbps" } ?: "unknown bitrate"}",
-            )
-            return ResolvedStream(
-                url = saavn.url,
-                mimeType = saavn.mimeType,
-                bitrateKbps = saavn.bitrateKbps,
-                audioCodec = saavn.bitrateKbps?.let { "$it kbps" } ?: "JioSaavn",
-                cacheKey = "jiosaavn:${track.mediaIdKey()}:${saavn.songId}:${saavn.bitrateKbps ?: "unknown"}",
-                qualityTier = saavn.qualityTier,
-                requestHeaders = saavn.requestHeaders,
-                isLossless = false,
-                durationMs = saavn.durationSeconds?.takeIf { it > 0 }?.times(1_000L)
-                    ?: track.durationMs
-                    ?: findKnownDuration(track),
-                sourceName = "JioSaavn",
-            )
-        }
-
-        // Selected lossy presets can use JioSaavn directly. Lossless tiers
-        // prefer configured LastWave providers/addons and use JioSaavn only as
-        // fallback; JioSaavn AAC/MP3 is never labelled lossless.
-        if (effectiveQuality in setOf(
-                LosslessMusicApi.QUALITY_DATA_SAVER,
-                LosslessMusicApi.QUALITY_MP3_320,
-            )
-        ) {
-            resolveNativeSaavn()?.let { return it }
-        }
-
-        var stream = losslessMusicApi.resolveStream(
+        if (!misc.jioSaavnEnabled || effectiveQuality == StreamingQuality.YOUTUBE) return null
+        val saavn = jioSaavnService.resolveStream(
             title = track.title,
             artist = track.artist,
-            expectedDurationSeconds = expectedDurationSeconds,
+            expectedDurationSeconds = expectedDurationSeconds
+                ?: track.durationMs?.div(1_000L)?.toInt(),
             expectedAlbum = track.album,
-            preferredQuality = effectiveQuality,
+            maxBitrateKbps = when (effectiveQuality) {
+                StreamingQuality.DATA_SAVER -> 96
+                StreamingQuality.MP3_320 -> 320
+                else -> null
+            },
             excludedUrls = excludedLosslessUrls,
+        ) ?: return null
+        android.util.Log.i(
+            "MusicPlayer",
+            "[JIOSAAVN] matched '${track.title}' at ${saavn.bitrateKbps?.let { "$it kbps" } ?: "unknown bitrate"}",
         )
-        if (stream == null && effectiveQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS) {
-            android.util.Log.i(
-                "MusicPlayer",
-                "[LOSSLESS] Atmos resolve returned null for '${track.title}'; trying stereo hi-res fallback",
-            )
-            stream = losslessMusicApi.resolveStream(
-                title = track.title,
-                artist = track.artist,
-                expectedDurationSeconds = expectedDurationSeconds,
-                expectedAlbum = track.album,
-                preferredQuality = LosslessMusicApi.QUALITY_MAX_HI_RES,
-                excludedUrls = excludedLosslessUrls,
-            )
-        }
-        if (stream == null && effectiveQuality != LosslessMusicApi.QUALITY_YOUTUBE) {
-            resolveNativeSaavn()?.let { return it }
-        }
-        stream = stream ?: return null
-
-        if (stream.url.isBlank() || stream.url in excludedLosslessUrls) return null
-        // 320 kbps and Data Saver are caps, not minimums. Some addons answer a
-        // lower-tier request with a higher rendition; reject it so Wi-Fi and
-        // cellular profiles never silently exceed the selected quality limit.
-        if (effectiveQuality in setOf(LosslessMusicApi.QUALITY_MP3_320, LosslessMusicApi.QUALITY_DATA_SAVER) &&
-            stream.formatId != effectiveQuality
-        ) {
-            android.util.Log.i(
-                "MusicPlayer",
-                "[LOSSLESS] requested tier $effectiveQuality but addon returned ${stream.formatId}; keeping playback within the selected quality cap",
-            )
-            return null
-        }
-
-        val manifestCodec = LosslessMusicApi.manifestCodecOf(stream.url)?.lowercase()
-        val manifestIsLossy = manifestCodec?.let {
-            it.contains("opus") || it.contains("mp4a") || it.contains("aac") || it.contains("mp3")
-        } == true
-        val manifestIsSpatial = manifestCodec?.let {
-            it.contains("ec-3") || it.contains("eac3") || it.contains("ac-3") ||
-                it.contains("mha1") || it.contains("mhm1")
-        } == true
-        // Immersive mixes are premium but never bit-exact: exclude them
-        // from the lossless flag even though their carrier is not lossy.
-        val isLossless = !manifestIsLossy && !manifestIsSpatial &&
-            stream.formatId != LosslessMusicApi.QUALITY_DOLBY_ATMOS &&
-            stream.formatId != LosslessMusicApi.QUALITY_MP3_320 &&
-            stream.formatId != LosslessMusicApi.QUALITY_DATA_SAVER &&
-            !stream.mimeType.contains("mp3", ignoreCase = true) &&
-            !stream.mimeType.contains("aac", ignoreCase = true)
-
-        val manifestCodecBadge = when {
-            manifestCodec?.contains("ec-3") == true || manifestCodec?.contains("eac3") == true ||
-                manifestCodec?.contains("ac-3") == true -> "DOLBY ATMOS"
-            manifestCodec?.contains("mha1") == true || manifestCodec?.contains("mhm1") == true -> "SPATIAL AUDIO"
-            manifestCodec?.contains("flac") == true ->
-                if (stream.bitDepth > 16 || stream.samplingRate > 48.0) "HI-RES FLAC" else "FLAC"
-            manifestCodec?.contains("opus") == true -> "OPUS"
-            manifestCodec?.contains("mp4a") == true || manifestCodec?.contains("aac") == true -> "AAC"
-            manifestCodec?.contains("mp3") == true -> "MP3"
-            else -> null
-        }
-        val effectiveRate = if (stream.samplingRate > 1000.0) stream.samplingRate / 1000.0 else stream.samplingRate
-        // Unknown depth stays unknown at â‰¤48kHz (renders rate-only, honest).
-        // Only a hi-res rate implies 24-bit; never invent 16.
-        val streamBitDepth = if (isLossless) (stream.bitDepth.takeIf { it > 0 }
-            ?: if (effectiveRate > 48.0) 24 else null) else null
-        val resolvedBitDepth: Int? = if (isLossless) (resolveDepthForDisplay(streamBitDepth, effectiveRate)
-            ?: parseQualityFromCodec(stream.audioCodecOverride)?.substringBefore('/')?.toIntOrNull()
-            ?: streamBitDepth) else null
-        val badge = when {
-            stream.audioCodecOverride != null -> stream.audioCodecOverride
-            // Spatial badges only from manifest evidence: the request's
-            // preferred format must never dress a stereo fallback as Atmos.
-            manifestCodecBadge == "DOLBY ATMOS" || manifestCodecBadge == "SPATIAL AUDIO" ->
-                manifestCodecBadge
-            stream.formatId == LosslessMusicApi.QUALITY_MP3_320 -> "320 kbps"
-            stream.formatId == LosslessMusicApi.QUALITY_DATA_SAVER -> "96 kbps"
-            isLossless && (resolvedBitDepth ?: 0) > 0 && effectiveRate > 0.0 ->
-                "$resolvedBitDepth/${formatSampleRateKHz(effectiveRate)}kHz"
-            manifestCodecBadge != null -> manifestCodecBadge
-            isLossless && ((resolvedBitDepth ?: 0) > 16 || effectiveRate > 48.0) -> "HI-RES FLAC"
-            isLossless -> if ((resolvedBitDepth ?: 0) > 0 && effectiveRate > 0.0) "$resolvedBitDepth/${formatSampleRateKHz(effectiveRate)}kHz" else "LOSSLESS"
-            else -> "AUDIO"
-        }
-        // Device-capability veto: a spatial manifest that slips through on a
-        // device that cannot render Atmos (no spatializer, no JOC decoder)
-        // is unplayable by construction. Re-request from the addon with a
-        // stereo quality tier so the waterfall tries hi-res â†’ CD â†’ lossless
-        // before we give up and fall to YouTube.
-        val spatialResult = manifestCodecBadge == "DOLBY ATMOS" ||
-            manifestCodecBadge == "SPATIAL AUDIO" ||
-            stream.audioCodecOverride == "DOLBY ATMOS"
-        if (spatialResult && !atmosSupported) {
-            android.util.Log.w(
-                "MusicPlayer",
-                "[LOSSLESS] veto: spatial manifest for '${track.title}' on incapable device; re-requesting stereo tier",
-            )
-            // Re-request with hi-res stereo quality so the addon waterfall
-            // tries hi_res â†’ lossless â†’ high instead of skipping to YouTube.
-            val stereoQuality = if (effectiveQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS) {
-                LosslessMusicApi.QUALITY_MAX_HI_RES
-            } else {
-                effectiveQuality
-            }
-            val stereoStream = losslessMusicApi.resolveStream(
-                title = track.title,
-                artist = track.artist,
-                expectedDurationSeconds = expectedDurationSeconds,
-                expectedAlbum = track.album,
-                preferredQuality = stereoQuality,
-                excludedUrls = excludedLosslessUrls,
-            )
-            if (stereoStream == null) {
-                android.util.Log.w("MusicPlayer", "[LOSSLESS] stereo fallback also returned null for '${track.title}'")
-                return null
-            }
-            // Verify the stereo fallback isn't spatial too
-            val stereoManifestCodec = LosslessMusicApi.manifestCodecOf(stereoStream.url)?.lowercase()
-            val stereoIsSpatial = stereoManifestCodec?.let {
-                it.contains("ec-3") || it.contains("eac3") || it.contains("ac-3") ||
-                    it.contains("mha1") || it.contains("mhm1")
-            } == true || stereoStream.audioCodecOverride == "DOLBY ATMOS"
-            if (stereoIsSpatial) {
-                android.util.Log.w("MusicPlayer", "[LOSSLESS] stereo fallback still spatial for '${track.title}'; giving up")
-                return null
-            }
-            // Use the stereo stream instead â€” re-derive badge and metadata
-            // from the new stream by recursing with the stereo quality.
-            // (We can't just drop through because badge/playUrl were computed
-            // from the original spatial stream.)
-            android.util.Log.i("MusicPlayer", "[LOSSLESS] stereo fallback succeeded for '${track.title}'")
-            return resolveLosslessTrackAudioStream(
-                track = track,
-                misc = misc,
-                excludedLosslessUrls = excludedLosslessUrls,
-                expectedDurationSeconds = expectedDurationSeconds,
-                requestedQuality = stereoQuality,
-            )
-        }
-
-        val playUrl: String
-        val mimeType: String
-        val isDashDataUrl = stream.url.startsWith("data:application/dash+xml")
-        val isRawXml = stream.url.trimStart().startsWith("<")
-        if (isDashDataUrl || isRawXml) {
-            val rawXml = when {
-                stream.url.startsWith("data:application/dash+xml;base64,") -> {
-                    String(
-                        android.util.Base64.decode(stream.url.substringAfter("base64,"), android.util.Base64.DEFAULT),
-                        Charsets.UTF_8,
-                    )
-                }
-                stream.url.startsWith("data:application/dash+xml,") -> {
-                    java.net.URLDecoder.decode(stream.url.substringAfter(","), "UTF-8")
-                }
-                isRawXml -> stream.url.trimStart()
-                else -> {
-                    val payload = stream.url.substringAfter(",")
-                    runCatching {
-                        String(android.util.Base64.decode(payload, android.util.Base64.DEFAULT), Charsets.UTF_8)
-                    }.getOrElse { payload }
-                }
-            }
-            val xml = SegmentedMpdBuilder.sanitizeMpdXml(rawXml)
-            // Content-addressed manifest: a re-resolve (expiry refresh, error
-            // retry) must never overwrite the file a playing item is still
-            // opening/reading. A torn or swapped manifest corrupts the DASH
-            // timeline â€” frozen/creeping position that later jumps while audio
-            // plays from the wrong point. Same scheme as the segdrm bridge.
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest(xml.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
-                .take(16)
-            val dir = File(appContext.cacheDir, "tidal_mpd").apply { mkdirs() }
-            val prefix = "tidal_${stream.trackId}_${stream.formatId}_"
-            val file = File(dir, "$prefix$digest.mpd")
-            if (!file.exists()) {
-                runCatching {
-                    val tmp = File(dir, "${file.name}.tmp")
-                    tmp.writeText(xml, Charsets.UTF_8)
-                    if (!tmp.renameTo(file)) file.writeText(xml, Charsets.UTF_8)
-                }.getOrElse {
-                    file.writeText(xml, Charsets.UTF_8)
-                }
-                // Best-effort: drop superseded manifests for the same track so
-                // rotated manifests can't accumulate without bound.
-                runCatching {
-                    dir.listFiles { f -> f.name.startsWith(prefix) && f.name != file.name }
-                        ?.forEach { runCatching { it.delete() } }
-                }
-            }
-            playUrl = Uri.fromFile(file).toString()
-            mimeType = MimeTypes.APPLICATION_MPD
-        } else {
-            playUrl = stream.url
-            val lower = playUrl.substringBefore('?').lowercase()
-            val isExplicitDash = lower.endsWith(".mpd") || lower.contains(".mpd") || lower.contains("/mpd")
-            mimeType = when {
-                stream.mimeType.isNotBlank() && stream.mimeType != MimeTypes.APPLICATION_MPD -> stream.mimeType
-                // The resolver already identified a manifest: never hand it to
-                // the progressive source ("Invalid content type: application/dash+xml").
-                isExplicitDash || stream.mimeType == MimeTypes.APPLICATION_MPD -> MimeTypes.APPLICATION_MPD
-                lower.endsWith(".m3u8") || lower.contains(".m3u8") -> "application/x-mpegURL"
-                lower.endsWith(".mp3") || stream.formatId == LosslessMusicApi.QUALITY_MP3_320 -> "audio/mpeg"
-                lower.endsWith(".aac") -> "audio/aac"
-                lower.endsWith(".mp4") || lower.endsWith(".m4a") ||
-                    stream.formatId == LosslessMusicApi.QUALITY_DATA_SAVER ||
-                    stream.formatId == LosslessMusicApi.QUALITY_DOLBY_ATMOS -> "audio/mp4"
-                lower.endsWith(".flac") ||
-                    stream.formatId == LosslessMusicApi.QUALITY_CD_LOSSLESS ||
-                    stream.formatId == LosslessMusicApi.QUALITY_HI_RES_96 ||
-                    stream.formatId == LosslessMusicApi.QUALITY_MAX_HI_RES -> "audio/flac"
-                lower.endsWith(".ogg") || lower.endsWith(".opus") -> "audio/ogg"
-                else -> stream.mimeType.ifBlank { "audio/flac" }
-            }
-        }
-
+        // JioSaavn AAC/MP3 is never labelled lossless.
         return ResolvedStream(
-            url = playUrl,
-            mimeType = mimeType,
-            bitrateKbps = stream.bitrateKbps,
-            audioCodec = badge,
-            cacheKey = "lossless:${track.mediaIdKey()}:${stream.formatId}:${stream.trackId}",
-            qualityTier = stream.formatId,
-            isLossless = isLossless,
-            bitDepth = resolvedBitDepth?.takeIf { it > 0 } ?: streamBitDepth,
-            samplingRateKHz = effectiveRate.takeIf { it > 0.0 },
-            durationMs = stream.durationSeconds.takeIf { it > 0 }?.times(1_000L)
+            url = saavn.url,
+            mimeType = saavn.mimeType,
+            bitrateKbps = saavn.bitrateKbps,
+            audioCodec = saavn.bitrateKbps?.let { "$it kbps" } ?: "JioSaavn",
+            cacheKey = "jiosaavn:${track.mediaIdKey()}:${saavn.songId}:${saavn.bitrateKbps ?: "unknown"}",
+            qualityTier = saavn.qualityTier,
+            requestHeaders = saavn.requestHeaders,
+            isLossless = false,
+            durationMs = saavn.durationSeconds?.takeIf { it > 0 }?.times(1_000L)
                 ?: track.durationMs
                 ?: findKnownDuration(track),
-            expiresAtEpochMs = addonUrlExpiryMs(stream.url)
-                ?: addonUrlExpiryMs(playUrl)
-                ?: (System.currentTimeMillis() + 2 * 60 * 60 * 1000L),
-            sourceName = stream.sourceName,
+            sourceName = "JioSaavn",
         )
     }
 
@@ -7705,16 +7194,16 @@ class MusicPlayer @Inject constructor(
         claimPlayback: Boolean,
         requestedQuality: Int,
     ): StreamCache {
-        if (requestedQuality != LosslessMusicApi.QUALITY_DATA_SAVER) {
+        if (requestedQuality != StreamingQuality.DATA_SAVER) {
             val entry = if (claimPlayback) streamResolver.resolvePlayback(identity, durationMs)
                 else streamResolver.resolveTrackStream(identity, durationMs)
-            if (requestedQuality != LosslessMusicApi.QUALITY_MP3_320 ||
+            if (requestedQuality != StreamingQuality.MP3_320 ||
                 entry.toYouTubeAudioStream().meetsBitrateLimit(StreamingQualityPolicy.MP3_320_MAX_BPS)
             ) return entry
         }
         // The ordinary YouTube cache is keyed by track, not bitrate. Keep
         // constrained candidates in the extractor's bitrate-aware cache.
-        val maxBitrateBps = if (requestedQuality == LosslessMusicApi.QUALITY_DATA_SAVER) {
+        val maxBitrateBps = if (requestedQuality == StreamingQuality.DATA_SAVER) {
             StreamingQualityPolicy.DATA_SAVER_MAX_BPS
         } else {
             StreamingQualityPolicy.MP3_320_MAX_BPS
@@ -7994,7 +7483,7 @@ class MusicPlayer @Inject constructor(
     ): Boolean {
         if (current.cacheKey == candidate.cacheKey || !isStreamAllowedForQuality(candidate, requestedQuality, misc)) return false
         if (!isStreamAllowedForQuality(current, requestedQuality, misc)) return true
-        if (requestedQuality == LosslessMusicApi.QUALITY_DATA_SAVER) return false
+        if (requestedQuality == StreamingQuality.DATA_SAVER) return false
         return StreamingQualityPolicy.rank(streamQualityTier(candidate)) > StreamingQualityPolicy.rank(streamQualityTier(current)) ||
             isWorthSwapping(current, candidate)
     }
@@ -8130,7 +7619,7 @@ class MusicPlayer @Inject constructor(
             expectedMediaId = mediaItem.mediaId,
             generation = playRequestGeneration.get(),
             currentStream = stream,
-            requestedQualityOverride = LosslessMusicApi.QUALITY_YOUTUBE,
+            requestedQualityOverride = StreamingQuality.YOUTUBE,
         )
     }
 
@@ -8148,17 +7637,17 @@ class MusicPlayer @Inject constructor(
         // already gave lossless its chance at 0:00, "Never upgrade" never does.
         // Both still let a 96k stream recover to 320k, and a downgrade through.
         if (misc.hiResStart != HiResStart.FAST &&
-            requestedQuality >= LosslessMusicApi.QUALITY_CD_LOSSLESS &&
+            requestedQuality >= StreamingQuality.CD_LOSSLESS &&
             streamQualityTier(currentStream) < requestedQuality
         ) return false
         val aboveLimit = !isStreamAllowedForQuality(currentStream, requestedQuality, misc)
-        val wantLossless = misc.preferLosslessStreaming && requestedQuality != LosslessMusicApi.QUALITY_YOUTUBE
+        val wantLossless = misc.jioSaavnEnabled && requestedQuality != StreamingQuality.YOUTUBE
         if (expectedMediaId == activeUpgradeMediaId && requestedQuality == activeUpgradeTargetQuality &&
             activeUpgradeJob?.isActive == true
         ) return false
         if (isStreamSwapLocked(allowLateSwap = aboveLimit)) return false
         // Data Saver is the floor: an allowed stream has nothing to promote to.
-        if (!explicitlyChanging && requestedQuality == LosslessMusicApi.QUALITY_DATA_SAVER) return false
+        if (!explicitlyChanging && requestedQuality == StreamingQuality.DATA_SAVER) return false
         if (!explicitlyChanging && (!wantLossless || currentStream.isLossless ||
                 isSpatialAudioCodec(currentStream.audioCodec) || currentStream.cacheKey.startsWith("lossless:") ||
                 currentStream.cacheKey.startsWith("local:") || currentStream.cacheKey.startsWith("offline:"))
@@ -8206,7 +7695,7 @@ class MusicPlayer @Inject constructor(
                     val liveSettings = latestPlaybackSettings
                     return !candidate.isExpired() &&
                         isStreamAllowedForQuality(candidate, requestedQuality, misc) &&
-                        (requestedQuality == LosslessMusicApi.QUALITY_YOUTUBE ||
+                        (requestedQuality == StreamingQuality.YOUTUBE ||
                             isStreamAllowedForQuality(candidate, selectedStreamingQuality(liveSettings), liveSettings))
                 }
                 suspend fun resolveYoutubeCandidate(): ResolvedStream? = try {
@@ -8241,7 +7730,6 @@ class MusicPlayer @Inject constructor(
                 for (attempt in 1..maxAttempts) {
                     currentCoroutineContext().ensureActive()
                     if (generation != playRequestGeneration.get()) return@launch
-                    while (!youtubeFirst && losslessMusicApi.isCoolingDown && searchRemainingMs() > 0L) delay(500L)
                     if (searchRemainingMs() <= 0L) break
 
                     upgraded = withTimeoutOrNull(searchRemainingMs()) {
@@ -8313,7 +7801,7 @@ class MusicPlayer @Inject constructor(
                 if (generation != playRequestGeneration.get()) return@launch
                 // YouTube's standard stream (-1) sits between Data Saver and the provider tiers.
                 fun rank(stream: ResolvedStream) = streamQualityTier(stream).let {
-                    if (it == LosslessMusicApi.QUALITY_YOUTUBE) LosslessMusicApi.QUALITY_DATA_SAVER * 2 + 1 else it * 2
+                    if (it == StreamingQuality.YOUTUBE) StreamingQuality.DATA_SAVER * 2 + 1 else it * 2
                 }
                 announced = QualitySwitch(
                     upgrade = rank(upgraded) > rank(currentStream),
@@ -8507,8 +7995,8 @@ class MusicPlayer @Inject constructor(
                             misc,
                             excludedLosslessUrls = emptySet(),
                             expectedDurationSeconds = expectedSec,
-                            requestedQuality = if (requestedQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS) {
-                                LosslessMusicApi.QUALITY_MAX_HI_RES
+                            requestedQuality = if (requestedQuality == StreamingQuality.DOLBY_ATMOS) {
+                                StreamingQuality.MAX_HI_RES
                             } else {
                                 requestedQuality
                             },
@@ -8754,7 +8242,7 @@ class MusicPlayer @Inject constructor(
                 dataSpec
             }
         }
-        return createAudioMediaSourceFactory(resolvingFactory, fixedStream)
+        return createAudioMediaSourceFactory(resolvingFactory)
     }
 
     /** A muted player with the real decode path and no queue or session listeners. */
@@ -8911,7 +8399,7 @@ class MusicPlayer @Inject constructor(
             expectedMediaId = item.mediaId,
             generation = playRequestGeneration.get(),
             currentStream = stream,
-            requestedQualityOverride = LosslessMusicApi.QUALITY_YOUTUBE,
+            requestedQualityOverride = StreamingQuality.YOUTUBE,
         )
         if (!scheduled) return
         losslessBypassMediaIds += track.mediaIdKey()
@@ -9580,48 +9068,10 @@ class MusicPlayer @Inject constructor(
         expiresAtEpochMs?.let { it - now <= RESOLVED_URL_EXPIRY_MARGIN_MS }
             ?: (youtubeCandidate?.expiresAtEpochMs?.let { it - now <= RESOLVED_URL_EXPIRY_MARGIN_MS } == true)
 
-    /** Addon media URLs carry `exp` (ms epoch; far-future = never expires).
-     *  Tolerates s-epoch in case a proxy ever rewrites the param. */
-    private fun addonUrlExpiryMs(url: String): Long? {
-        val raw = runCatching { Uri.parse(url).getQueryParameter("exp") }.getOrNull() ?: return null
-        val num = raw.toLongOrNull()?.takeIf { it > 0L } ?: return null
-        return if (num > 1_000_000_000_000L) num else num * 1_000L
-    }
-
     private fun Throwable.httpStatusCodeOrNull(): Int? = causeChain()
         .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
         .firstOrNull()
         ?.responseCode
-
-    /**
-     * Rendition depth for the bytes actually playing. Handles every URL shape
-     * this pipeline stores: base64 data URLs (pre-resolve), the MPD file we
-     * wrote from them (file:// post-resolve), and raw XML. Network URLs
-     * return null â€” never fetch here; the resolve path already measured them.
-     */
-    private fun renditionDepthFromStreamUrl(url: String): Int? {
-        if (url.startsWith("data:application/dash+xml")) {
-            return runCatching { LosslessMusicApi.manifestBitDepthOf(url) }.getOrNull()
-        }
-        if (url.trimStart().startsWith("<")) {
-            return runCatching { LosslessMusicApi.manifestBitDepthOf(url) }.getOrNull()
-        }
-        val path = when {
-            url.startsWith("file://") -> runCatching { Uri.parse(url).path }.getOrNull()
-            url.startsWith("/") -> url
-            else -> null
-        } ?: return null
-        return runCatching {
-            val f = java.io.File(path)
-            if (!f.exists() || f.length() <= 0L || f.length() > 256 * 1024L) return@runCatching null
-            val head = ByteArray(32 * 1024)
-            java.io.FileInputStream(f).use { ins ->
-                val n = ins.read(head)
-                if (n <= 0) return@runCatching null
-                LosslessMusicApi.manifestBitDepthOf(String(head, 0, n, Charsets.UTF_8))
-            }
-        }.getOrNull()
-    }
 
     private fun playbackRetryDelayMs(error: PlaybackException, retry: Int): Long {
         val status = error.httpStatusCodeOrNull()
@@ -10039,9 +9489,6 @@ class MusicPlayer @Inject constructor(
         const val HOT_SWAP_SETTLE_READS = 12
         const val HOT_SWAP_SETTLE_STABLE_MS = 3L
         const val HOT_SWAP_SETTLE_STABLE_READS = 2
-        /** Queue items past the next one whose addon search is pre-warmed. */
-        const val SEARCH_WARM_AHEAD = 4
-        const val SEARCH_WARM_DELAY_MS = 1_500L
         /** Top search results warmed per settled result set (each also costs one server plan prep). */
         const val SEARCH_RESULT_WARM_COUNT = 2
         const val SEARCH_RESULT_WARM_DWELL_MS = 500L
@@ -10107,7 +9554,6 @@ class MusicPlayer @Inject constructor(
         const val PLAYBACK_RETRY_BASE_DELAY_MS = 350L
         const val PLAYBACK_RETRY_JITTER_MS = 250L
         const val NEXT_TRACK_PREFETCH_BYTES = 128L * 1024
-        const val NEXT_TRACK_PREFETCH_SEGMENTS = 3L
         const val NEXT_TRACK_PREFETCH_DELAY_MS = 500L
         /** Delayed start keeps current-track caching off the startup path. */
         const val CURRENT_TRACK_CACHE_START_DELAY_MS = 6_000L
@@ -10122,8 +9568,6 @@ class MusicPlayer @Inject constructor(
         /** Cap for the explicit shuffle-Previous listening history. */
         const val MAX_PLAY_HISTORY = 1_000 // shuffle reads it as "already played"; cover big playlists
         const val RESOLVED_URL_EXPIRY_MARGIN_MS = 2 * 60 * 1000L
-        /** Offline license renewal attempt before giving up to streaming. */
-        const val OFFLINE_LICENSE_RENEW_TIMEOUT_MS = 8_000L
         val PERMANENT_PLAYBACK_ERROR_CODES = setOf(
             PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
             PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
@@ -10165,14 +9609,7 @@ internal fun PlayableTrack.toMediaItem(resolved: MusicPlayer.ResolvedStream? = n
         .setUri(playbackUri)
         .apply {
             (resolved?.mimeType ?: playbackMimeType)?.takeIf(String::isNotBlank)?.let(::setMimeType)
-            resolved?.let {
-                setCustomCacheKey(it.cacheKey)
-                // Segmented provider module: MPD uri + Widevine config so the
-                // stock DASH source decrypts chunk-by-chunk via MediaCrypto.
-                it.segmentedDrm?.let { descriptor ->
-                    SegmentedDashBridge.drmConfigurationFor(descriptor)?.let(::setDrmConfiguration)
-                }
-            }
+            resolved?.let { setCustomCacheKey(it.cacheKey) }
         }
         .setMediaMetadata(
             MediaMetadata.Builder()
@@ -10223,7 +9660,7 @@ internal fun com.lastwave.app.playback.resolve.StreamCache.toPlayerStream(): Mus
         bitrateKbps = trueBitrate,
         audioCodec = codec,
         cacheKey = ytStream.mediaCacheKey,
-        qualityTier = LosslessMusicApi.QUALITY_YOUTUBE,
+        qualityTier = StreamingQuality.YOUTUBE,
         requestHeaders = headers,
         isLossless = false,
         samplingRateKHz = ytStream.sampleRateHz?.let { it / 1_000.0 },
@@ -10243,15 +9680,12 @@ internal fun PlayableTrack.mediaIdKey(): String = when {
 
 fun PlayableTrack.isLocalTrack(): Boolean =
     playbackUrl?.let { url ->
-        (url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")) &&
-            !url.contains("tidal_mpd") && !url.contains("segdrm_mpd")
-    } == true || (mediaIdKey().startsWith("local:") && !mediaIdKey().contains("tidal_mpd") && !mediaIdKey().contains("segdrm_mpd"))
+        url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
+    } == true || mediaIdKey().startsWith("local:")
 
 internal fun MediaItem.toPlayableTrack(): PlayableTrack {
     val uriStr = localConfiguration?.uri?.toString()
-    val isCachedManifest = uriStr?.contains("tidal_mpd") == true ||
-        uriStr?.contains("segdrm_mpd") == true ||
-        uriStr?.endsWith(".mpd") == true
+    val isCachedManifest = uriStr?.endsWith(".mpd") == true
     val localUri = when {
         mediaId.startsWith("local:") -> {
             when {

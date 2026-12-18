@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Ingen frakoblede sanger lastet ned</string>
     <string name="settings_connectors">Kontakter</string>
     <string name="settings_connectors_sub">YouTube musikk, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Moduler for søkeleverandører</string>
-    <string name="settings_modules_sub">Ekstra kilder koblet sammen med tillegget</string>
-    <string name="settings_modules_query_title">Spørringsmoduler under avspilling</string>
-    <string name="settings_modules_query_sub">På • modul treffer spillet umiddelbart når tillegg savner</string>
-    <string name="settings_modules_add">Legg til modul</string>
-    <string name="settings_modules_add_sub">Installer en kryptert .lwp pakke</string>
-    <string name="settings_modules_empty">Ingen moduler installert</string>
     <string name="settings_section_appearance">Utseende</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Velg system standard, lys eller mørk</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Gjenopprett</string>
     <string name="settings_restore_sub">Last inn en sikkerhetskopi eller \"spilleliste JSON\"</string>
     <string name="settings_section_about">Om</string>
-    <string name="settings_updates_support">Oppdaterer &amp; støtte</string>
-    <string name="settings_more_from_us">Mer fra oss</string>
     <string name="settings_diagnostics">Eksporter diagnostikk</string>
     <string name="settings_diagnostics_sub">Del logger for feilsøking</string>
     <string name="settings_check_updates">Se etter oppdateringer</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Vis artist (%1$s)</string>
     <string name="dl_view_album">Vis Album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Test tilkoblingen</string>
-    <string name="mod_test">Prøve</string>
-    <string name="mod_edit_cd">Rediger Addon URL</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Flytt opp</string>
-    <string name="mod_move_down_cd">Flytt ned</string>
-    <string name="mod_addon_race">Etnisitet</string>
-    <string name="mod_addon_race_desc">Hver tillegg blir spurt samtidig, den første som har sporet den</string>
-    <string name="mod_addon_order">Ordre</string>
-    <string name="mod_addon_order_desc">Tillegg spør hverandre etter hverandre, i ordren ovenfor</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Tøm</string>
     <string name="imp_paste_cd">Lim</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Vis når Pauset</string>
     <string name="set_discord_paused_on">På • et Paused kort forblir opp i opptil 10 minutter</string>
     <string name="set_discord_paused_off">Av • kortet nullstilles så snart du setter på pause</string>
-    <string name="set_tg_sub">Bli med på @clashprojects på Telegram</string>
-    <string name="set_discord_support">Discord Støtte</string>
-    <string name="set_discord_support_sub">Bli med i vårt Discord fellesskap</string>
-    <string name="set_more_apps_sub">Bli med @MaterialYouApp på Telegram</string>
-    <string name="toast_no_browser_tg">Ingen kompatibel nettleser eller Telegram-app er tilgjengelig</string>
     <string name="toast_no_browser">Ingen kompatibel nettleser</string>
     <string name="toast_no_browser_plain">Ingen nettleser er tilgjengelig</string>
     <string name="toast_no_browser_lfm">Ingen nettleser tilgjengelig for å koble til Last.fm</string>

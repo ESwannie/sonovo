@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">No hi ha cap cançó baixada fora de línia</string>
     <string name="settings_connectors">Connectors</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify i Scrobblers</string>
-    <string name="settings_modules_title">Mòduls de proveïdors</string>
-    <string name="settings_modules_sub">Fonts addicionals consultades juntament amb el complement</string>
-    <string name="settings_modules_query_title">Consulta els mòduls durant la reproducció</string>
-    <string name="settings_modules_query_sub">Activat • les coincidències dels mòduls es reprodueixen a l\'instant quan falla el complement</string>
-    <string name="settings_modules_add">Afegeix un mòdul</string>
-    <string name="settings_modules_add_sub">Instal·la un paquet .lwp xifrat</string>
-    <string name="settings_modules_empty">No hi ha cap mòdul instal·lat</string>
     <string name="settings_section_appearance">Aparença</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Tria el tema predeterminat del sistema, clar o fosc</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Restaura</string>
     <string name="settings_restore_sub">Carrega una còpia de seguretat o un JSON de llista de reproducció</string>
     <string name="settings_section_about">Quant a</string>
-    <string name="settings_updates_support">Actualitzacions i suport</string>
-    <string name="settings_more_from_us">Més de nosaltres</string>
     <string name="settings_diagnostics">Exporta els diagnòstics</string>
     <string name="settings_diagnostics_sub">Comparteix registres per solucionar problemes</string>
     <string name="settings_check_updates">Cerca actualitzacions</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Mostra l\'artista (%1$s)</string>
     <string name="dl_view_album">Mostra l\'àlbum (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">URL del complement</string>
     <string name="mod_test_cd">Prova la connexió</string>
-    <string name="mod_test">Prova</string>
-    <string name="mod_edit_cd">Edita l\'URL del complement</string>
-    <string name="mod_remove_cd">Elimina el complement</string>
-    <string name="mod_move_up_cd">Mou amunt</string>
-    <string name="mod_move_down_cd">Mou avall</string>
-    <string name="mod_addon_race">Cursa</string>
-    <string name="mod_addon_race_desc">Es consulta tots els complements alhora; el primer que tingui la pista la reprodueix</string>
-    <string name="mod_addon_order">Ordre</string>
-    <string name="mod_addon_order_desc">Es consulta els complements un darrere l\'altre, en l\'ordre anterior</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Neteja</string>
     <string name="imp_paste_cd">Enganxa</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Mostra en pausa</string>
     <string name="set_discord_paused_on">Activat • la targeta d\'En pausa es manté visible fins a 10 minuts</string>
     <string name="set_discord_paused_off">Desactivat • la targeta s\'esborra tan bon punt pauses la reproducció</string>
-    <string name="set_tg_sub">Uneix-te a @clashprojects a Telegram</string>
-    <string name="set_discord_support">Assistència a Discord</string>
-    <string name="set_discord_support_sub">Uneix-te a la nostra comunitat de Discord</string>
-    <string name="set_more_apps_sub">Uneix-te a @MaterialYouApp a Telegram</string>
-    <string name="toast_no_browser_tg">No hi ha cap navegador compatible ni aplicació de Telegram disponible</string>
     <string name="toast_no_browser">No hi ha cap navegador compatible disponible</string>
     <string name="toast_no_browser_plain">No hi ha cap navegador disponible</string>
     <string name="toast_no_browser_lfm">No hi ha cap navegador disponible per connectar Last.fm</string>

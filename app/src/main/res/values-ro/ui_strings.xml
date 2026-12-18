@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Activă • Tranziție identică cu fraza (Auto)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Adaptări la conexiunea dvs. • Până la calitatea Wi-Fi"</string>
     <string name="player_add" formatted="false">"Adăugare"</string>
-    <string name="mod_add_server_sub" formatted="false">"Adaugă un alt server simultan de adăugare de streaming"</string>
     <string name="player_add_another_copy" formatted="false">"Adaugă o altă copie"</string>
     <string name="set_add_key" formatted="false">"Adaugă cheie"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Adaugă supliment de streaming"</string>
     <string name="player_add_to_value">"Adaugă la %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Adaugă la YouTube Liked"</string>
     <string name="auth_api_key_hint" formatted="false">"Adăugați mai întâi cheia API mai jos, apoi conectați-vă."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Alege una sau mai multe liste de redare"</string>
     <string name="set_quality_hint" formatted="false">"Alegeți calitatea preferată pentru această conexiune"</string>
     <string name="player_choose_video" formatted="false">"Alege videoclipul"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@ciocnire pe Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"Suport proiecte ClashProjects"</string>
     <string name="player_close_video" formatted="false">"Închide videoclipul"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Închide video, arată coperta de album"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Comunitatea &amp; discuții"</string>
     <string name="set_connect_an_account_first" formatted="false">"Conectează mai întâi un cont"</string>
     <string name="set_account" formatted="false">"Conectare cont Spotify"</string>
-    <string name="mod_connect_sub" formatted="false">"Conectează-te la URL-ul serverului tău personal sau personalizat Addon"</string>
-    <string name="profile_connect_with_us" formatted="false">"Conectează-te cu noi"</string>
     <string name="set_connected" formatted="false">"Conectat"</string>
     <string name="set_connected_sp_dc" formatted="false">"Conectat (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Se conectează la Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Nu afişa din nou"</string>
     <string name="common_downloads" formatted="false">"Descărcări"</string>
     <string name="player_echo_freeze_tail" formatted="false">"TAIL DE LIBERTATEA ECHO"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Editează Addon Streaming"</string>
     <string name="set_enabled" formatted="false">"Activat"</string>
     <string name="player_engine_routing" formatted="false">"Rutarea motorului"</string>
     <string name="set_engine_routing" formatted="false">"Rutare motor"</string>
-    <string name="mod_service_url_hint" formatted="false">"Introduceți URL-ul serviciului Addon personal (de ex. http://10.0.2.2:8787/a/&lt;token&gt;/ sau gazdă personalizată):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Ieșire din Fullscreen"</string>
     <string name="set_canvas_sub" formatted="false">"Preia și redă videoclipurile vizuale ale Spotify în fundal"</string>
     <string name="player_find_the_right_video" formatted="false">"Găsește videoclipul potrivit"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Pulsuri de rezistenţă completă pentru picăturile de bas"</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Versuri ecran complet"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Obțineți recomandări mai bune"</string>
-    <string name="set_community_support_sub" formatted="false">"Primește asistență în timp real, raportează erori, descoperă noi versiuni și conectează-te direct cu comunitatea dezvoltatorilor."</string>
     <string name="set_haptic_mode" formatted="false">"Mod Haptic"</string>
     <string name="haptics_usb_paused" formatted="false">"Hapticele au fost suspendate în timp ce bypass USB Bit-Perfect USB este activ"</string>
     <string name="set_hardware" formatted="false">"Hardware"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Ascunde"</string>
     <string name="player_high_definition" formatted="false">"Definiție Înaltă"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Importă token sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Importă playlisturile tale Spotify și melodiile preferate în biblioteca acestei aplicații"</string>
     <string name="player_in_app_volume" formatted="false">"Volum în aplicație"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Tempo independent şi teren"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensitate"</string>
-    <string name="profile_join_support" formatted="false">"Alătură-te suportului"</string>
     <string name="set_sync_library_sub" formatted="false">"Păstrează-ți biblioteca de muzică YT sincronizată cu Sonovo"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm permite doar scrobbling printr-o sesiune semnată, iar singura modalitate de a obține unul fără browser este parola ta. Este trimis o singură dată, direct la Last.fm peste HTTPS, și nu a fost niciodată stocat."</string>
     <string name="set_sync_retry" formatted="false">"Ultima trecere a eșuat — se va reîncerca automat"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Frazare vocală principală · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • potrivire probabilă"</string>
     <string name="player_linked" formatted="false">"Legat"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Opțiuni versuri"</string>
     <string name="common_lyrics_style" formatted="false">"Stil versuri"</string>
-    <string name="profile_material_you_apps" formatted="false">"Material Aplicații"</string>
-    <string name="profile_material_you_channel" formatted="false">"Materiale pe care le canalizezi"</string>
     <string name="player_minimize_to_player" formatted="false">"Minimizează la redarea acum"</string>
     <string name="set_more_from_us" formatted="false">"Mai multe de la noi"</string>
     <string name="common_music_haptics" formatted="false">"Haptice muzicale"</string>
     <string name="haptics_native_filters" formatted="false">"Nativ pentru melodia întreagă; DSP pentru filtre"</string>
-    <string name="profile_browser_hint" formatted="false">"Nici un browser disponibil pentru a deschide link-ul"</string>
-    <string name="profile_no_browser" formatted="false">"Nici un browser sau Telegramă disponibilă"</string>
     <string name="video_no_match_hint" formatted="false">"Nici o potrivire probabilă găsită. Lipiţi exact linkul YouTube de mai sus."</string>
     <string name="pl_create_hint" formatted="false">"Nicio listă de redare încă. Creează-ți prima ta listă de redare mai jos."</string>
     <string name="profile_ok_thanks" formatted="false">"Bine, mulțumesc"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Coada a trecut la un amestec de melodii %1$s"</string>
     <string name="common_quick_actions" formatted="false">"Acțiuni rapide"</string>
-    <string name="set_rejected_value">"Respins: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Elimină de pe YouTube Liked"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Resetare viteză și pas"</string>
     <string name="set_restore_backup" formatted="false">"Restaurare backup?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Statistici"</string>
     <string name="set_radio_off_sub" formatted="false">"Oprește când se termină coada; nimic nu se adaugă automat"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream către TV sau difuzor"</string>
-    <string name="set_streaming_addons" formatted="false">"Addon-uri pentru streaming"</string>
     <string name="set_haptics_light_sub" formatted="false">"Puţin 35% puls pentru ascultarea relaxată"</string>
     <string name="haptics_light_pulses" formatted="false">"Pulsuri subtile pentru ascultare relaxată."</string>
     <string name="haptics_battery_hint" formatted="false">"Suspendă haptics pentru a economisi energie"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"E-mail: 55% îngheţare"</string>
     <string name="player_tail_dry" formatted="false">"Zilnic: Uscat"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Du-mă la autentificarea în YT Muzică"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Preia cererile direct de la serviciile Addon personale sau comunitare. Mai multe interogări de addons activate concomitent pentru cel mai bun flux audio."</string>
     <string name="set_tap_to_download_value">"Atingeți pentru a descărca %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Atingeți pentru a descărca noua versiune"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Atingeți pentru a gestiona sesiunea"</string>
     <string name="player_tap_to_retry" formatted="false">"Atingeți pentru a reîncerca"</string>
-    <string name="profile_telegram_support" formatted="false">"Suport Telegram"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch legat"</string>
     <string name="player_text_size" formatted="false">"Dimensiune text"</string>
     <string name="pl_merge_confirm">"Aceasta va îmbina lista (listele) de redare %1$s din fișierul local JSON și va reconecta sincronizarea automată."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Indisponibil pe acest dispozitiv (revenire la DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"Album necunoscut"</string>
     <string name="pl_unknown_artist" formatted="false">"Artist Necunoscut"</string>
-    <string name="set_unreachable_value">"Inaccesibil: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Până la 24-bit / 192 kHz • FLAC pierdere"</string>
     <string name="dl_studio_quality_sub" formatted="false">"Până la 24-bit / 192 kHz • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Până la 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s melodii • %2$s artiști • %3$s"</string>
     <string name="set_20s">"20sec"</string>
     <string name="set_30s">"30sec"</string>
-    <string name="addon_active_connected">Activ și conectat</string>
-    <string name="addon_active_connected_info">Activ și conectat • %1$s</string>
     <string name="lyrics_contribute">Contribuie versuri</string>
     <string name="lyrics_contribute_on">Partajează versuri sincronizate și codurile cântecului găsite de aplicație cu Versuri Sonovo</string>
     <string name="lyrics_contribute_off">Nimic nu este partajat</string>
-    <string name="jiosaavn_enabled_sub">Activat • cădere autohtonă JioSaavn</string>
-    <string name="jiosaavn_disabled_sub">Dezactivat • JioSaavn nu va fi utilizat</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Reîmprospătare statistici</string>
     <string name="stats_loading">Citește istoricul de ascultare</string>

@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">לא הורדו שירים למצב לא מקוון</string>
     <string name="settings_connectors">מחברים</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify ו-Scrobblers</string>
-    <string name="settings_modules_title">מודולי ספקים</string>
-    <string name="settings_modules_sub">מקורות נוספים הנבדקים לצד התוסף</string>
-    <string name="settings_modules_query_title">בדיקת מודולים במהלך ההשמעה</string>
-    <string name="settings_modules_query_sub">פעיל • תוצאות ממודולים מושמעות מיידית כשהתוסף לא מוצא</string>
-    <string name="settings_modules_add">הוסף מודול</string>
-    <string name="settings_modules_add_sub">התקן חבילת .lwp מוצפנת</string>
-    <string name="settings_modules_empty">אין מודולים מותקנים</string>
     <string name="settings_section_appearance">מראה</string>
     <string name="settings_theme_mode">ערכת נושא</string>
     <string name="settings_theme_mode_sub">בחירת ברירת מחדל של המערכת, בהירה או כהה</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">שחזור</string>
     <string name="settings_restore_sub">טעינת קובץ גיבוי או פלייליסט בפורמט JSON</string>
     <string name="settings_section_about">אודות</string>
-    <string name="settings_updates_support">עדכונים &amp; תמיכה</string>
-    <string name="settings_more_from_us">עוד מאיתנו</string>
     <string name="settings_diagnostics">ייצוא נתוני אבחון</string>
     <string name="settings_diagnostics_sub">שיתוף יומנים לפתרון תקלות</string>
     <string name="settings_check_updates">בדיקת עדכונים</string>
@@ -1006,17 +997,7 @@
     <string name="dl_view_artist">הצג אמן (%1$s)</string>
     <string name="dl_view_album">צפה באלבום (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">כתובת אתר של תוסף</string>
     <string name="mod_test_cd">בדיקת חיבור</string>
-    <string name="mod_test">מבחן</string>
-    <string name="mod_edit_cd">ערוך כתובת URL של תוסף</string>
-    <string name="mod_remove_cd">הסר Addon</string>
-    <string name="mod_move_up_cd">לזוז למעלה</string>
-    <string name="mod_move_down_cd">לזוז למטה</string>
-    <string name="mod_addon_race">גזע</string>
-    <string name="mod_addon_race_desc">כל תוספת מתבקשת בבת אחת; הראשון שיש לו את הרצועה מנגן אותו</string>
-    <string name="mod_addon_order">סדר</string>
-    <string name="mod_addon_order_desc">התוספות מתבקשות בזה אחר זה, לפי הסדר שלמעלה</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">ברור</string>
     <string name="imp_paste_cd">הדבק</string>
@@ -1099,11 +1080,6 @@
     <string name="set_discord_paused_title">הצג כאשר מושהה</string>
     <string name="set_discord_paused_on">מופעל • כרטיס מושהה נשאר עד 10 דקות</string>
     <string name="set_discord_paused_off">כבוי • הכרטיס מתנקה ברגע שתשהה</string>
-    <string name="set_tg_sub">הצטרף ל-@clashprojects בטלגרם</string>
-    <string name="set_discord_support">תמיכה ב-Discord</string>
-    <string name="set_discord_support_sub">הצטרף לקהילת Discord שלנו</string>
-    <string name="set_more_apps_sub">הצטרף ל-@MaterialYouApp בטלגרם</string>
-    <string name="toast_no_browser_tg">אין דפדפן תואם או אפליקציית טלגרם זמינה</string>
     <string name="toast_no_browser">אין דפדפן תואם זמין</string>
     <string name="toast_no_browser_plain">אין דפדפן זמין</string>
     <string name="toast_no_browser_lfm">אין דפדפן זמין לחיבור Last.fm</string>

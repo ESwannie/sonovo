@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Actieve • Phrase-match transitie (Auto)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Aanpassen aan uw verbinding • Tot aan uw wifi-kwaliteit"</string>
     <string name="player_add" formatted="false">"Toevoegen"</string>
-    <string name="mod_add_server_sub" formatted="false">"Voeg een andere gelijktijdige streaming addon server toe"</string>
     <string name="player_add_another_copy" formatted="false">"Nog een kopie toevoegen"</string>
     <string name="set_add_key" formatted="false">"Sleutel toevoegen"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Stream Addon toevoegen"</string>
     <string name="player_add_to_value">"Toevoegen aan %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Toevoegen aan Youtube Liked"</string>
     <string name="auth_api_key_hint" formatted="false">"Voeg eerst je API-sleutel toe en maak daarna verbinding."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Kies een of meer afspeellijsten"</string>
     <string name="set_quality_hint" formatted="false">"Kies de gewenste kwaliteit voor deze verbinding"</string>
     <string name="player_choose_video" formatted="false">"Kies video"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashProjecten op Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjecten Ondersteuning"</string>
     <string name="player_close_video" formatted="false">"Video sluiten"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Sluit video, toon albumhoes"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussies"</string>
     <string name="set_connect_an_account_first" formatted="false">"Verbind eerst een account"</string>
     <string name="set_account" formatted="false">"Verbind Spotify-account"</string>
-    <string name="mod_connect_sub" formatted="false">"Verbind met uw persoonlijke of aangepaste Addon server URL"</string>
-    <string name="profile_connect_with_us" formatted="false">"Verbind met ons"</string>
     <string name="set_connected" formatted="false">"Verbonden"</string>
     <string name="set_connected_sp_dc" formatted="false">"Verbonden (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Verbinden met Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Niet meer weergeven"</string>
     <string name="common_downloads" formatted="false">"downloads"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO GRATIS TAIL"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Bewerk streaming add-on"</string>
     <string name="set_enabled" formatted="false">"Ingeschakeld"</string>
     <string name="player_engine_routing" formatted="false">"Motor routering"</string>
     <string name="set_engine_routing" formatted="false">"Motor routering"</string>
-    <string name="mod_service_url_hint" formatted="false">"Voer de URL in van uw persoonlijke Addon-service (bijv. http://10.0.2.2:8787/a/&lt;token&gt;/ of aangepaste host):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Volledig scherm afsluiten"</string>
     <string name="set_canvas_sub" formatted="false">"Ophalen en afspelen van visuele video's van Spotify's op de achtergrond"</string>
     <string name="player_find_the_right_video" formatted="false">"Zoek de juiste video"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Full-strength pulseert voor basstromen."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Volledig scherm songteksten"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Betere aanbevelingen verkrijgen"</string>
-    <string name="set_community_support_sub" formatted="false">"Krijg real-time bijstand, rapporteer bugs, ontdek nieuwe releases en maak rechtstreeks verbinding met de developer community."</string>
     <string name="set_haptic_mode" formatted="false">"Haptische modus"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics geschorst terwijl Bit-Perfect USB DAC bypass actief is"</string>
     <string name="set_hardware" formatted="false">"Hardware"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Verbergen"</string>
     <string name="player_high_definition" formatted="false">"Hoge Resolutie"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Importeer sp_dc token"</string>
     <string name="set_import_sub" formatted="false">"Importeer je Spotify-afspeellijsten en Liked Nummers in de bibliotheek van deze app"</string>
     <string name="player_in_app_volume" formatted="false">"In-App Volume"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Onafhankelijk tempo en toonhoogte stretch"</string>
     <string name="set_india" formatted="false">"Indië"</string>
     <string name="player_intensity" formatted="false">"Intensiteit"</string>
-    <string name="profile_join_support" formatted="false">"Aansluiten bij ondersteuning"</string>
     <string name="set_sync_library_sub" formatted="false">"Houd je YT Music bibliotheek gesynchroniseerd met Sonovo"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm kan alleen scrobben door een ondertekende sessie, en de enige manier om er een te krijgen zonder een browser is met uw wachtwoord. Het wordt eenmaal verzonden, rechtstreeks naar Last.fm boven HTTPS, en nooit opgeslagen."</string>
     <string name="set_sync_retry" formatted="false">"Laatste pas mislukt - zal automatisch opnieuw proberen"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Leadzangfrasering · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • waarschijnlijke wedstrijd"</string>
     <string name="player_linked" formatted="false">"Gekoppeld"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Songtekst opties"</string>
     <string name="common_lyrics_style" formatted="false">"Songtekst stijl"</string>
-    <string name="profile_material_you_apps" formatted="false">"Materiaal U Apps"</string>
-    <string name="profile_material_you_channel" formatted="false">"Materiaal uw kanaal"</string>
     <string name="player_minimize_to_player" formatted="false">"Minimaliseer naar nu aan het spelen"</string>
     <string name="set_more_from_us" formatted="false">"Meer van ons"</string>
     <string name="common_music_haptics" formatted="false">"Muziek captieken"</string>
     <string name="haptics_native_filters" formatted="false">"Oorspronkelijk voor het hele nummer; DSP voor filters"</string>
-    <string name="profile_browser_hint" formatted="false">"Geen browser beschikbaar om link te openen"</string>
-    <string name="profile_no_browser" formatted="false">"Geen browser of Telegram app beschikbaar"</string>
     <string name="video_no_match_hint" formatted="false">"Geen waarschijnlijke overeenkomsten gevonden. Plak de exacte YouTube-link hierboven."</string>
     <string name="pl_create_hint" formatted="false">"Nog geen afspeellijsten. Maak hieronder je eerste afspeellijst."</string>
     <string name="profile_ok_thanks" formatted="false">"OK, bedankt"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Wachtrij is overgeschakeld naar een mix van %1$s nummers"</string>
     <string name="common_quick_actions" formatted="false">"Snelle acties"</string>
-    <string name="set_rejected_value">"Afgewezen: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Verwijderen van YouTube als leuk"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Reset snelheid en toonhoogte"</string>
     <string name="set_restore_backup" formatted="false">"Back-up terugzetten?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Statistieken"</string>
     <string name="set_radio_off_sub" formatted="false">"Stop wanneer de wachtrij eindigt; er wordt niets automatisch toegevoegd"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream naar TV of luidspreker"</string>
-    <string name="set_streaming_addons" formatted="false">"Streaming Addons"</string>
     <string name="set_haptics_light_sub" formatted="false">"Subtle 35% puls voor ontspannen luisteren"</string>
     <string name="haptics_light_pulses" formatted="false">"Subtiele pulsen om ontspannen te luisteren."</string>
     <string name="haptics_battery_hint" formatted="false">"Formulieren onderbreken om energie te besparen"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Tail: 55% bevriezing"</string>
     <string name="player_tail_dry" formatted="false">"Tijd: Droog"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Breng me naar YT Music login"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Neem aanvragen rechtstreeks van persoonlijke of gemeenschap Addon-diensten. Meerdere add-ons zijn gelijktijdig ingeschakeld voor de beste audio-stream."</string>
     <string name="set_tap_to_download_value">"Tik om %1$s te downloaden"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Tik om nieuwe versie te downloaden"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Tik om sessie te beheren"</string>
     <string name="player_tap_to_retry" formatted="false">"Tik om opnieuw te proberen"</string>
-    <string name="profile_telegram_support" formatted="false">"Telegram Ondersteuning"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch gekoppeld"</string>
     <string name="player_text_size" formatted="false">"Tekst grootte"</string>
     <string name="pl_merge_confirm">"Dit zal %1$s afspeellijst(en) samenvoegen van het lokale JSON-bestand en opnieuw verbinden met automatische synchronisatie."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Niet beschikbaar op deze hardware (terugvallen naar DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"Onbekend album"</string>
     <string name="pl_unknown_artist" formatted="false">"Onbekende artiest"</string>
-    <string name="set_unreachable_value">"Onbereikbaar: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Tot 24-bit / 192 kHz • Verlies FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"Tot 24-bit / 192 kHz • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Tot 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s nummers • %2$s artiesten • %3$s"</string>
     <string name="set_20s">"20 seconden"</string>
     <string name="set_30s">"30 sec."</string>
-    <string name="addon_active_connected">Actief en verbonden</string>
-    <string name="addon_active_connected_info">Actief en verbonden • %1$s</string>
     <string name="lyrics_contribute">Songtekst bijdragen</string>
     <string name="lyrics_contribute_on">Deel gesynchroniseerde songteksten en nummer codes die de app vondst met Sonovo Lyrics</string>
     <string name="lyrics_contribute_off">Er wordt niets gedeeld</string>
-    <string name="jiosaavn_enabled_sub">Ingeschakeld • native JioSaavn fallback</string>
-    <string name="jiosaavn_disabled_sub">Uitgeschakeld • JioSaavn zal niet worden gebruikt</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Statistieken vernieuwen</string>
     <string name="stats_loading">Lees je luistergeschiedenis</string>

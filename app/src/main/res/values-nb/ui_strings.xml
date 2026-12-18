@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Aktiv • Feilmatchet overgang (Auto)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Tilpass til tilkoblingen din • Opptil Wi-Fi-kvalitet"</string>
     <string name="player_add" formatted="false">"Legg til"</string>
-    <string name="mod_add_server_sub" formatted="false">"Legg til en annen samtidig stream-addon server"</string>
     <string name="player_add_another_copy" formatted="false">"Legg til enda en kopi"</string>
     <string name="set_add_key" formatted="false">"Legg til nøkkel"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Legg til Streaming-tillegg"</string>
     <string name="player_add_to_value">"Legg til i %1$s"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"Legg til YouTube likt"</string>
     <string name="auth_api_key_hint" formatted="false">"Legg til din API-nøkkel nedenfor først og tilkoble til."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Velg en eller flere spillelister"</string>
     <string name="set_quality_hint" formatted="false">"Velg foretrukket kvalitet for denne tilkoblingen"</string>
     <string name="player_choose_video" formatted="false">"Velg video"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects på Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Støtte"</string>
     <string name="player_close_video" formatted="false">"Lukk video"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Lukk video, vis albumgrafikk"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Samfunnet &amp; diskusjoner"</string>
     <string name="set_connect_an_account_first" formatted="false">"Koble til en konto først"</string>
     <string name="set_account" formatted="false">"Koble til Spotify-konto"</string>
-    <string name="mod_connect_sub" formatted="false">"Koble til din personlige eller egendefinerte Addon server URL"</string>
-    <string name="profile_connect_with_us" formatted="false">"Koble til oss"</string>
     <string name="set_connected" formatted="false">"Tilkoblet"</string>
     <string name="set_connected_sp_dc" formatted="false">"Tilkoblet (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Kobler til Last.fm…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Ikke vis igjen"</string>
     <string name="common_downloads" formatted="false">"Nedlastinger"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO GRATIS-glass"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Rediger Streaming-tillegget"</string>
     <string name="set_enabled" formatted="false">"Aktivert"</string>
     <string name="player_engine_routing" formatted="false">"Motor ruting"</string>
     <string name="set_engine_routing" formatted="false">"Rute motor"</string>
-    <string name="mod_service_url_hint" formatted="false">"Skriv inn URL-adressen til din personlige tilleggstjeneste (f.eks. http://10.0.2.2:8787/a/&lt;token&gt;/ eller egendefinert vert):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Avslutt fullskjerm"</string>
     <string name="set_canvas_sub" formatted="false">"Hent og spill av Spotifys løkkevisning visuelle videoer i bakgrunnen"</string>
     <string name="player_find_the_right_video" formatted="false">"Finn den høyre videoen"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Fullstyrkepuls for basedråper"</string>
     <string name="player_fullscreen_lyrics" formatted="false">"Fullskjerm tekster"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Få bedre anbefalinger"</string>
-    <string name="set_community_support_sub" formatted="false">"Få sanntids assistanse, rapportere feil, oppdage nye utgaver og få kontakt med utviklersamfunnet."</string>
     <string name="set_haptic_mode" formatted="false">"Haptisk modus"</string>
     <string name="haptics_usb_paused" formatted="false">"Hapetikk suspendert mens Bit-Perfect USB DAC omgå er aktiv"</string>
     <string name="set_hardware" formatted="false">"Maskinvare"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Skjul"</string>
     <string name="player_high_definition" formatted="false">"Høy Oppløsning"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Importer sp_dc token"</string>
     <string name="set_import_sub" formatted="false">"Importer dine Spotify-spillelister og Likte sanger inn i dette programmets bibliotek"</string>
     <string name="player_in_app_volume" formatted="false">"In-App Volum"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Uavhengig temo og fallstrek"</string>
     <string name="set_india" formatted="false">"India"</string>
     <string name="player_intensity" formatted="false">"Intensitet"</string>
-    <string name="profile_join_support" formatted="false">"Bli med brukerstøtte"</string>
     <string name="set_sync_library_sub" formatted="false">"Hold YT musikkbiblioteket ditt synkronisert med Sonovo"</string>
     <string name="player_kick_cue_value_ms">"KIKK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm tillater bare scrobbling gjennom en signert økt, og den eneste måten å få tak i en nettleser uten passordet. Den sendes en gang, direkte til Last.fm over HTTPS, og er aldri stor."</string>
     <string name="set_sync_retry" formatted="false">"Siste passasje feilet - vil forsøke på nytt automatisk"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Lead vokal frasing · 300-3200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • sannsynlig samsvar"</string>
     <string name="player_linked" formatted="false">"Koblet"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Tekst alternativer"</string>
     <string name="common_lyrics_style" formatted="false">"Stil for sangtekst"</string>
-    <string name="profile_material_you_apps" formatted="false">"Materiale Du Apper"</string>
-    <string name="profile_material_you_channel" formatted="false">"Material din kanal"</string>
     <string name="player_minimize_to_player" formatted="false">"Minimer til nå spilling"</string>
     <string name="set_more_from_us" formatted="false">"Mer fra oss"</string>
     <string name="common_music_haptics" formatted="false">"Musikk sam"</string>
     <string name="haptics_native_filters" formatted="false">"Lokal for hele sangen; DSP for filtre"</string>
-    <string name="profile_browser_hint" formatted="false">"Ingen nettleser tilgjengelig for å åpne lenken"</string>
-    <string name="profile_no_browser" formatted="false">"Ingen nettleser eller Telegram-app tilgjengelig"</string>
     <string name="video_no_match_hint" formatted="false">"Finner ingen sannsynlige treff. Lim inn den eksakte YouTube-lenken ovenfor."</string>
     <string name="pl_create_hint" formatted="false">"Ingen spillelister enda. Opprett din første spilleliste nedenfor."</string>
     <string name="profile_ok_thanks" formatted="false">"Ok, takk"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Kø byttet til en blanding av %1$s sanger"</string>
     <string name="common_quick_actions" formatted="false">"Hurtig valg"</string>
-    <string name="set_rejected_value">"Avvist: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Fjern fra YouTube likt"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Tilbakestille hastighet og pitch"</string>
     <string name="set_restore_backup" formatted="false">"Gjenopprette sikkerhetskopien?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Statistikk"</string>
     <string name="set_radio_off_sub" formatted="false">"Stopp når køen er avsluttet; ingenting legges til automatisk"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Strøm til TV eller høyttaler"</string>
-    <string name="set_streaming_addons" formatted="false">"Streaming Utvidelser"</string>
     <string name="set_haptics_light_sub" formatted="false">"Lilla 35 % puls for avslappet lytting"</string>
     <string name="haptics_light_pulses" formatted="false">"Lilla pulser for avslappende lytting."</string>
     <string name="haptics_battery_hint" formatted="false">"Stopp haptikk for å spare strøm"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Post: 55% Frys"</string>
     <string name="player_tail_dry" formatted="false">"Jern: Tørk"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Ta meg til YT musikk-innlogging"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"Ta forespørsler direkte fra personlige data eller fra offentlige tilleggsfunksjoner. Flere aktiverte addons spørring samtidig for den beste lydstrømmen."</string>
     <string name="set_tap_to_download_value">"Trykk for å laste ned %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Trykk for å laste ned ny versjon"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Trykk for å behandle økt"</string>
     <string name="player_tap_to_retry" formatted="false">"Trykk for å prøve på nytt"</string>
-    <string name="profile_telegram_support" formatted="false">"Telegram-støtte"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch koblet"</string>
     <string name="player_text_size" formatted="false">"Størrelse på tekst"</string>
     <string name="pl_merge_confirm">"This will merge %1$s playlist(s) from the local JSON file and reconnect automatic syncing."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Ikke tilgjengelig på denne maskinvaren (faller tilbake til DSP)"</string>
     <string name="pl_unknown_album" formatted="false">"Ukjent album"</string>
     <string name="pl_unknown_artist" formatted="false">"Ukjent artist"</string>
-    <string name="set_unreachable_value">"Utilgjengelig: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Opp til 24-bit / 192 kHz • Lossless FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"Opp til 24-bit / 192 kHz • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Opptil 320 kbps • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s sanger • %2$s artister • %3$s"</string>
     <string name="set_20s">"20"</string>
     <string name="set_30s">"30s"</string>
-    <string name="addon_active_connected">Aktiv og tilkoblet</string>
-    <string name="addon_active_connected_info">Aktiv og tilkoblet • %1$s</string>
     <string name="lyrics_contribute">Bidra med sangtekster</string>
     <string name="lyrics_contribute_on">Del synkroniserte tekster og sangkoder appen funn med Sonovo Lyrics</string>
     <string name="lyrics_contribute_off">Ingenting deles</string>
-    <string name="jiosaavn_enabled_sub">Aktivert • nativ JioSaavn fallback</string>
-    <string name="jiosaavn_disabled_sub">Deaktivert • JioSaavn vil ikke bli brukt</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Oppdatere statistikk</string>
     <string name="stats_loading">Leser din lyttehistorie</string>

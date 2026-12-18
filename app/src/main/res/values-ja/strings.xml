@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">オフライン曲がありません</string>
     <string name="settings_connectors">コネクタ</string>
     <string name="settings_connectors_sub">YouTube音楽、Spotifyは &amp; Scrobblers</string>
-    <string name="settings_modules_title">プロバイダーモジュール</string>
-    <string name="settings_modules_sub">アドオンと一緒にクエリされる追加のソース</string>
-    <string name="settings_modules_query_title">再生中にモジュールをクエリする</string>
-    <string name="settings_modules_query_sub">オン • モジュールがアドオンをミスしたときに即座に再生をヒットします</string>
-    <string name="settings_modules_add">モジュールの追加</string>
-    <string name="settings_modules_add_sub">暗号化された .lwp パッケージをインストールする</string>
-    <string name="settings_modules_empty">モジュールがインストールされていません</string>
     <string name="settings_section_appearance">外観</string>
     <string name="settings_theme_mode">テーマ</string>
     <string name="settings_theme_mode_sub">システムのデフォルト、明るい、または暗いを選択します</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">復元</string>
     <string name="settings_restore_sub">バックアップまたはプレイリスト JSON を読み込む</string>
     <string name="settings_section_about">このアプリについて</string>
-    <string name="settings_updates_support">アップデートとサポート</string>
-    <string name="settings_more_from_us">開発者の他のアプリ</string>
     <string name="settings_diagnostics">診断情報をエクスポート</string>
     <string name="settings_diagnostics_sub">トラブルシューティング用にログを共有</string>
     <string name="settings_check_updates">アップデートを確認</string>
@@ -1004,17 +995,7 @@
     <string name="dl_view_artist">アーティストを見る (%1$s)</string>
     <string name="dl_view_album">アルバムを見る (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">アドオンURL</string>
     <string name="mod_test_cd">テスト接続</string>
-    <string name="mod_test">テスト</string>
-    <string name="mod_edit_cd">アドオンURLの編集</string>
-    <string name="mod_remove_cd">アドオンを削除する</string>
-    <string name="mod_move_up_cd">上へ移動</string>
-    <string name="mod_move_down_cd">下に移動</string>
-    <string name="mod_addon_race">レース</string>
-    <string name="mod_addon_race_desc">すべてのアドオンは一度に求められます。トラックを持つ最初のアドオンはそれを再生します</string>
-    <string name="mod_addon_order">ご注文</string>
-    <string name="mod_addon_order_desc">アドオンは上記の順番で次々と求められます</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">クリア</string>
     <string name="imp_paste_cd">ペースト</string>
@@ -1097,11 +1078,6 @@
     <string name="set_discord_paused_title">一時停止時に表示</string>
     <string name="set_discord_paused_on">• 一時停止されたカードは 10 分まで残ります</string>
     <string name="set_discord_paused_off">• 一時停止後すぐにカードがクリアされます</string>
-    <string name="set_tg_sub">Telegram で @clashprojects に参加してください</string>
-    <string name="set_discord_support">Discordのサポート</string>
-    <string name="set_discord_support_sub">Discord コミュニティに参加してください</string>
-    <string name="set_more_apps_sub">Telegram で @MaterialYouApp に参加してください</string>
-    <string name="toast_no_browser_tg">互換性のあるブラウザまたは Telegram アプリが利用できません</string>
     <string name="toast_no_browser">対応するブラウザがありません</string>
     <string name="toast_no_browser_plain">使用できるブラウザがありません</string>
     <string name="toast_no_browser_lfm">Last.fm に接続できるブラウザがありません</string>

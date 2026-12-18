@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Ingen offline sange hentet</string>
     <string name="settings_connectors">Forbindelser</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Udbyder Moduler</string>
-    <string name="settings_modules_sub">Ekstra kilder forespørgt ved siden af tilføjelsen</string>
-    <string name="settings_modules_query_title">Forespørgselsmoduler under afspilning</string>
-    <string name="settings_modules_query_sub">På • modul rammer spillet med det samme, når tilføjelsen går glip af</string>
-    <string name="settings_modules_add">Tilføj modul</string>
-    <string name="settings_modules_add_sub">Installer en krypteret .lwp pakke</string>
-    <string name="settings_modules_empty">Ingen moduler installeret</string>
     <string name="settings_section_appearance">Udseende</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Vælg system standard, lys eller mørk</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Gendan</string>
     <string name="settings_restore_sub">Indlæs en sikkerhedskopi eller afspilningsliste JSON</string>
     <string name="settings_section_about">Om</string>
-    <string name="settings_updates_support">Opdaterer &amp; Understøttelse</string>
-    <string name="settings_more_from_us">Mere Fra Os</string>
     <string name="settings_diagnostics">Eksporter diagnostik</string>
     <string name="settings_diagnostics_sub">Del logs til fejlfinding</string>
     <string name="settings_check_updates">Søg efter opdateringer</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Vis Kunstner (%1$s)</string>
     <string name="dl_view_album">Se Album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Test forbindelse</string>
-    <string name="mod_test">Test</string>
-    <string name="mod_edit_cd">Rediger Addon URL</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Flyt op</string>
-    <string name="mod_move_down_cd">Flyt ned</string>
-    <string name="mod_addon_race">Race</string>
-    <string name="mod_addon_race_desc">Hver addon bliver spurgt på en gang; den første, der har sporet spiller det</string>
-    <string name="mod_addon_order">Ordre</string>
-    <string name="mod_addon_order_desc">Tilføjelser bliver spurgt den ene efter den anden, i rækkefølgen ovenfor</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Ryd</string>
     <string name="imp_paste_cd">Indsæt</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Vis Når Pause</string>
     <string name="set_discord_paused_on">På • et Pauset kort forbliver op i op til 10 minutter</string>
     <string name="set_discord_paused_off">Slukket • kortet ryddes, så snart du holder pause</string>
-    <string name="set_tg_sub">Tilmeld dig @clashprojects på Telegram</string>
-    <string name="set_discord_support">Discord Support</string>
-    <string name="set_discord_support_sub">Tilmeld dig vores Discord fællesskab</string>
-    <string name="set_more_apps_sub">Tilmeld dig @MaterialeYouApp på Telegram</string>
-    <string name="toast_no_browser_tg">Ingen kompatibel browser eller Telegram app er tilgængelig</string>
     <string name="toast_no_browser">Ingen kompatibel browser er tilgængelig</string>
     <string name="toast_no_browser_plain">Ingen browser er tilgængelig</string>
     <string name="toast_no_browser_lfm">Ingen browser tilgængelig til at forbinde til Last.fm</string>

@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">暂无离线歌曲</string>
     <string name="settings_connectors">服务连接</string>
     <string name="settings_connectors_sub">YouTube Music、Spotify &amp; 听歌记录服务</string>
-    <string name="settings_modules_title">提供者模块</string>
-    <string name="settings_modules_sub">与插件一起查询的额外来源</string>
-    <string name="settings_modules_query_title">播放时查询模块</string>
-    <string name="settings_modules_query_sub">开启 • 当插件未命中时，模块会立即播放</string>
-    <string name="settings_modules_add">添加模块</string>
-    <string name="settings_modules_add_sub">安装加密的 .lwp 包</string>
-    <string name="settings_modules_empty">没有安装模块</string>
     <string name="settings_section_appearance">外观</string>
     <string name="settings_theme_mode">主题</string>
     <string name="settings_theme_mode_sub">选择系统默认值、浅色或深色</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">恢复</string>
     <string name="settings_restore_sub">加载备份或歌单 JSON</string>
     <string name="settings_section_about">关于</string>
-    <string name="settings_updates_support">更新与支持</string>
-    <string name="settings_more_from_us">我们的更多作品</string>
     <string name="settings_diagnostics">导出诊断日志</string>
     <string name="settings_diagnostics_sub">分享日志以排查问题</string>
     <string name="settings_check_updates">检查更新</string>
@@ -1004,17 +995,7 @@
     <string name="dl_view_artist">查看艺人：%1$s</string>
     <string name="dl_view_album">查看专辑：%1$s</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">插件网址</string>
     <string name="mod_test_cd">测试连接</string>
-    <string name="mod_test">测试</string>
-    <string name="mod_edit_cd">编辑插件 URL</string>
-    <string name="mod_remove_cd">删除插件</string>
-    <string name="mod_move_up_cd">上移</string>
-    <string name="mod_move_down_cd">下移</string>
-    <string name="mod_addon_race">并行查找</string>
-    <string name="mod_addon_race_desc">同时向所有插件查找歌曲，由最先找到歌曲的插件播放</string>
-    <string name="mod_addon_order">按顺序查找</string>
-    <string name="mod_addon_order_desc">按上方顺序逐个向插件查找歌曲</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">清除</string>
     <string name="imp_paste_cd">粘贴</string>
@@ -1097,11 +1078,6 @@
     <string name="set_discord_paused_title">暂停时显示状态</string>
     <string name="set_discord_paused_on">开启 • 暂停状态卡片最多保留 10 分钟</string>
     <string name="set_discord_paused_off">关闭 • 暂停播放后立即清除状态卡片</string>
-    <string name="set_tg_sub">在 Telegram 上加入 @clashprojects</string>
-    <string name="set_discord_support">不和谐支持</string>
-    <string name="set_discord_support_sub">加入我们的 Discord 社区</string>
-    <string name="set_more_apps_sub">在 Telegram 上加入 @MaterialYouApp</string>
-    <string name="toast_no_browser_tg">没有可用的兼容浏览器或 Telegram 应用程序</string>
     <string name="toast_no_browser">没有可用的兼容浏览器</string>
     <string name="toast_no_browser_plain">没有可用的浏览器</string>
     <string name="toast_no_browser_lfm">没有可用于连接 Last.fm 的浏览器</string>

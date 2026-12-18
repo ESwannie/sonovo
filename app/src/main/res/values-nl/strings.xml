@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Geen offline nummers gedownload</string>
     <string name="settings_connectors">Connectoren</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Provider modules</string>
-    <string name="settings_modules_sub">Extra bronnen die opgaven naast de add-on</string>
-    <string name="settings_modules_query_title">Query modules tijdens het afspelen</string>
-    <string name="settings_modules_query_sub">Op • module raakt direct wanneer de addon mist</string>
-    <string name="settings_modules_add">Module toevoegen</string>
-    <string name="settings_modules_add_sub">Installeer een versleuteld .lwp pakket</string>
-    <string name="settings_modules_empty">Geen modules geïnstalleerd</string>
     <string name="settings_section_appearance">Uiterlijk</string>
     <string name="settings_theme_mode">Thema</string>
     <string name="settings_theme_mode_sub">Kies systeemstandaard, licht of donker</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Herstellen</string>
     <string name="settings_restore_sub">Laad een back-up of afspeellijst JSON</string>
     <string name="settings_section_about">Informatie</string>
-    <string name="settings_updates_support">Updates &amp; Ondersteuning</string>
-    <string name="settings_more_from_us">Meer van ons</string>
     <string name="settings_diagnostics">Diagnose exporteren</string>
     <string name="settings_diagnostics_sub">Deel logs voor het oplossen van problemen</string>
     <string name="settings_check_updates">Controleren op updates</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Bekijk artiest (%1$s)</string>
     <string name="dl_view_album">Bekijk Album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Verbindingstest testen</string>
-    <string name="mod_test">Test</string>
-    <string name="mod_edit_cd">Addon URL bewerken</string>
-    <string name="mod_remove_cd">Remove Addon</string>
-    <string name="mod_move_up_cd">Verplaats omhoog</string>
-    <string name="mod_move_down_cd">Verplaats naar beneden</string>
-    <string name="mod_addon_race">Race</string>
-    <string name="mod_addon_race_desc">Elke addon wordt tegelijk gevraagd; de eerste die de track heeft speelt</string>
-    <string name="mod_addon_order">Bestelling</string>
-    <string name="mod_addon_order_desc">De ene na de andere wordt gevraagd in de volgorde hierboven</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Verwijderen</string>
     <string name="imp_paste_cd">Plakken</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Toon wanneer gepauzeerd</string>
     <string name="set_discord_paused_on">Op • een onderbroken kaart blijft tot 10 minuten staan</string>
     <string name="set_discord_paused_off">Uit • de kaart verwijdert zodra je pauzeert</string>
-    <string name="set_tg_sub">Doe mee met @clashprojects op Telegram</string>
-    <string name="set_discord_support">Discord Ondersteuning</string>
-    <string name="set_discord_support_sub">Word lid van onze Discord gemeenschap</string>
-    <string name="set_more_apps_sub">Doe mee met @MaterialYouApp op Telegram</string>
-    <string name="toast_no_browser_tg">Geen compatibele browser of Telegram app beschikbaar</string>
     <string name="toast_no_browser">Geen compatibele browser beschikbaar</string>
     <string name="toast_no_browser_plain">Geen browser beschikbaar</string>
     <string name="toast_no_browser_lfm">Geen browser beschikbaar om Last.fm te verbinden</string>

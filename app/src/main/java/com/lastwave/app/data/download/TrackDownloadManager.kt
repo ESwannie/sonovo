@@ -26,20 +26,12 @@ import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.lossless.LosslessAudioStream
-import com.lastwave.app.data.lossless.LosslessMusicApi
 import android.media.AudioManager
 import android.media.MediaCodecList
-import com.lastwave.app.data.plugin.ModuleManager
-import com.lastwave.app.data.plugin.ModuleOfflineLicense
-import com.lastwave.app.data.plugin.ModulePlaybackResolver
-import com.lastwave.app.data.plugin.OfflineKeys
-import com.lastwave.app.data.plugin.OfflineSidecar
-import com.lastwave.app.data.plugin.SegmentedDashBridge
-import com.lastwave.app.data.plugin.SegmentedStreamDescriptor
 import com.lastwave.app.data.local.DownloadFolderStructure
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
 import com.lastwave.app.data.local.MiscSettings
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.sanitizeDownloadFolderName
 import com.lastwave.app.data.artwork.ArtworkNormalizer
@@ -50,14 +42,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -109,12 +99,6 @@ class TrackDownloadManager internal constructor(
     internal val downloadedTrackDao: DownloadedTrackDao,
     internal val settingsPreferences: SettingsPreferences,
     internal val applicationScope: CoroutineScope,
-    internal val moduleResolver: ModulePlaybackResolver,
-    internal val segBridge: SegmentedDashBridge,
-    internal val offlineLicense: ModuleOfflineLicense,
-    internal val moduleManager: ModuleManager,
-    internal val flacTranscoder: ModuleFlacTranscoder,
-    internal val losslessMusicApi: LosslessMusicApi,
     internal val cachedPlaybackProvider: ((title: String, artist: String, videoId: String?, requestedQuality: Int, targetFile: File) -> com.lastwave.app.playback.CachedPlaybackMatch?)? = null,
 ) {
     @Inject
@@ -128,12 +112,6 @@ class TrackDownloadManager internal constructor(
         downloadedTrackDao: DownloadedTrackDao,
         settingsPreferences: SettingsPreferences,
         applicationScope: CoroutineScope,
-        moduleResolver: ModulePlaybackResolver,
-        segBridge: SegmentedDashBridge,
-        offlineLicense: ModuleOfflineLicense,
-        moduleManager: ModuleManager,
-        flacTranscoder: ModuleFlacTranscoder,
-        losslessMusicApi: LosslessMusicApi,
         musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>,
     ) : this(
         context = context,
@@ -145,12 +123,6 @@ class TrackDownloadManager internal constructor(
         downloadedTrackDao = downloadedTrackDao,
         settingsPreferences = settingsPreferences,
         applicationScope = applicationScope,
-        moduleResolver = moduleResolver,
-        segBridge = segBridge,
-        offlineLicense = offlineLicense,
-        moduleManager = moduleManager,
-        flacTranscoder = flacTranscoder,
-        losslessMusicApi = losslessMusicApi,
         cachedPlaybackProvider = { title, artist, videoId, requestedQuality, targetFile ->
             runCatching {
                 musicPlayer.get().findCachedPlaybackForDownload(title, artist, videoId, requestedQuality, targetFile)
@@ -722,10 +694,6 @@ class TrackDownloadManager internal constructor(
                 // advertised a bit depth nothing had measured yet.
                 var formatBadge = "FLAC"
                 var isLossless = false
-                // Capture the caller's duration before the local var below
-                // shadows the parameter: the recording-mismatch veto needs the
-                // real catalog length even when no match was preloaded.
-                val callerDurationMs = durationMs
                 var durationMs = 0L
                 var downloadHeaders = emptyMap<String, String>()
                 var expectedContentLength: Long? = null
@@ -736,31 +704,10 @@ class TrackDownloadManager internal constructor(
                 val requestedDownloadQuality = qualityOverride?.takeIf {
                     it in com.lastwave.app.data.local.AUTO_SAVE_QUALITY_OVERRIDES
                 } ?: misc.downloadQuality.takeUnless { it == DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME }
-                    ?: LosslessMusicApi.QUALITY_MAX_HI_RES
-                val isYouTubeRequested = requestedDownloadQuality == LosslessMusicApi.QUALITY_YOUTUBE
-
-                // 1. Provider module (.lwp engine): progressive clear FLAC/MP3 or segmented DASH (Dolby Atmos / Tidal Hi-Res)
-                var moduleDescriptor: SegmentedStreamDescriptor? = null
-                var moduleLicenseDeferred: Deferred<OfflineKeys?>? = null
-                var isDashModuleDownload = false
-                var dashInitUrl: String? = null
-                var dashMediaTemplate: String? = null
-                var dashSegmentCount = 0
-                var dashStartNumber = 1
-                var dashSegmentUrls: List<String> = emptyList()
-                /** Real codec from the DASH manifest (`flac` / `mp4a.40.2` / `ec-3`). */
-                var dashManifestCodec = ""
-                /** Manifest really carries FLAC (so the .m4a wrapper should be unwrapped). */
-                var dashIsFlacInMp4 = false
-                /** Quality badge to use if a progressive .m4a turns out to hold FLAC. */
-                var flacInMp4Badge: String? = null
+                    ?: StreamingQuality.MAX_HI_RES
                 var bytesReadTotal = 0L
                 var totalBytesRecorded = -1L
                 var downloadSucceeded = false
-                // Playback demotes Atmos to stereo on incapable devices; do
-                // the same here so an Atmos request still yields playable
-                // stereo FLAC instead of an unplayable spatial file.
-                val atmosCapable by lazy { isAtmosCapableDevice() }
 
                 // 0. Reuse bytes already streamed/cached in MusicPlayer's SimpleCache when available
                 // and matching the requested quality tier (complete hit = 0 network bytes; partial hit = Range resume).
@@ -771,7 +718,7 @@ class TrackDownloadManager internal constructor(
                         cacheProvider(finalTitle, finalArtist, resolvedYtVideoId, requestedDownloadQuality, cacheRawFile)
                     }.getOrNull()
                     if (cachedMatch != null) {
-                        val isAtmosCache = cachedMatch.qualityTier == LosslessMusicApi.QUALITY_DOLBY_ATMOS ||
+                        val isAtmosCache = cachedMatch.qualityTier == StreamingQuality.DOLBY_ATMOS ||
                             cachedMatch.audioCodec == "DOLBY ATMOS"
                         val cacheMime = cachedMatch.mimeType.ifBlank { if (isAtmosCache) "audio/mp4" else "audio/flac" }
                         val detectedCacheContainer = detectValidContainer(cacheRawFile)
@@ -790,9 +737,6 @@ class TrackDownloadManager internal constructor(
                             isAtmosCache -> "DOLBY ATMOS"
                             isLossless -> formatDetailedQualityBadge(depth, rateKHz)
                             else -> extension.uppercase()
-                        }
-                        if (!isAtmosCache && isLossless && extension == "m4a") {
-                            flacInMp4Badge = formatBadge
                         }
                         durationMs = cachedMatch.durationMs?.takeIf { it > 0L } ?: 0L
 
@@ -847,7 +791,6 @@ class TrackDownloadManager internal constructor(
                                 android.util.Log.w("TrackDownloadManager", "Cached partial resume failed for $finalTitle; falling back to upstream", partialErr)
                                 runCatching { cacheRawFile.delete() }
                                 tempDownloadFile = null
-                                flacInMp4Badge = null
                                 bytesReadTotal = 0L
                                 totalBytesRecorded = -1L
                                 downloadSucceeded = false
@@ -858,416 +801,7 @@ class TrackDownloadManager internal constructor(
                     }
                 }
 
-                if (!downloadSucceeded && !isYouTubeRequested && losslessMusicApi.isCoolingDown) {
-                    android.util.Log.i(
-                        "TrackDownloadManager",
-                        "Lossless backend cooling down; '$finalTitle' goes straight to YouTube",
-                    )
-                    updateStage("YouTube • lossless cooling down", notify = true)
-                }
-
-                if (!downloadSucceeded && !isYouTubeRequested && !losslessMusicApi.isCoolingDown) {
-                    updateStage("Finding lossless stream…")
-                    // Single source of truth: same tier order as streaming
-                    // (LosslessMusicApi.getQualityAttemptOrder). Rules:
-                    // - YouTube requested: strict, never reaches here.
-                    // - Atmos (28): atmos -> hi-res -> CD -> 320, then YouTube. Only path with 28.
-                    // - Hi-Res (27/7): step DOWN only, never up to Atmos. YouTube last.
-                    // - Lower tiers: preferred first, then higher above, then lower. Never Atmos.
-                    // Data Saver (96k) is skipped unless explicitly chosen (YouTube beats it).
-                    val qualitiesToAttempt =
-                        LosslessMusicApi.getQualityAttemptOrder(requestedDownloadQuality)
-                    for (downloadQuality in qualitiesToAttempt) {
-                    // Spatial-tier veto: if the device cannot render spatial audio,
-                    // fallback to stereo tiers unless the user explicitly configured
-                    // Download Quality = Dolby Atmos.
-                    if (downloadQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS &&
-                        !atmosCapable &&
-                        requestedDownloadQuality != LosslessMusicApi.QUALITY_DOLBY_ATMOS
-                    ) {
-                        android.util.Log.i(
-                            "TrackDownloadManager",
-                            "Atmos veto for $finalTitle by $finalArtist: device cannot render spatial; trying stereo tiers",
-                        )
-                        continue
-                    }
-                    try {
-                        val expectedDurationSec = callerDurationMs?.takeIf { it > 0 }?.let { (it / 1000L).toInt() }
-                            ?: preloadedBestMatch?.durationSeconds?.takeIf { it > 0 }
-                        // One retry: a transient blip must not kill the tier.
-                        var losslessStream: LosslessAudioStream? = null
-                        for (resolveAttempt in 0..1) {
-                            losslessStream = runCatching {
-                                losslessMusicApi.resolveStream(
-                                    title = finalTitle,
-                                    artist = finalArtist,
-                                    expectedDurationSeconds = expectedDurationSec,
-                                    expectedAlbum = resolvedAlbum,
-                                    preferredQuality = downloadQuality,
-                                    isDownload = true,
-                                )
-                            }.getOrNull()
-                            if (losslessStream != null) break
-                            if (resolveAttempt == 0) delay(400)
-                        }
-                        if (losslessStream != null && losslessStream.url.isBlank()) losslessStream = null
-                        // Duration guard: never store a different
-                        // recording/edition under this song's name.
-                        if (losslessStream != null && expectedDurationSec != null && expectedDurationSec > 0) {
-                            val streamSec = losslessStream.durationSeconds
-                            if (streamSec > 0 && kotlin.math.abs(streamSec - expectedDurationSec) > 45) {
-                                android.util.Log.w(
-                                    "TrackDownloadManager",
-                                    "Lossless duration mismatch for $finalTitle by $finalArtist: want ${expectedDurationSec}s got ${streamSec}s; trying next tier",
-                                )
-                                losslessStream = null
-                            }
-                        }
-                        if (losslessStream == null) {
-                            android.util.Log.i(
-                                "TrackDownloadManager",
-                                "Lossless tier $downloadQuality missed for $finalTitle by $finalArtist; trying next tier",
-                            )
-                        }
-
-                        if (losslessStream != null && losslessStream.url.isNotBlank()) {
-                            val parsedDash = if (isDashUrl(losslessStream.url, losslessStream.mimeType)) {
-                                parseTidalDashManifest(losslessStream.url)
-                            } else {
-                                null
-                            }
-                            if (parsedDash != null) {
-                                    val manifestCodec = parsedDash.codec.ifBlank { "flac" }
-                                    // A stereo rendition served for an Atmos
-                                    // request is fine (flac codec); a genuine
-                                    // spatial manifest on an incapable device
-                                    // is unplayable — cascade to stereo tiers.
-                                    if (!atmosCapable &&
-                                        requestedDownloadQuality != LosslessMusicApi.QUALITY_DOLBY_ATMOS &&
-                                        (manifestCodec.startsWith("ec-3") ||
-                                            manifestCodec.startsWith("eac3") ||
-                                            manifestCodec.startsWith("ac-3"))
-                                    ) {
-                                        android.util.Log.w(
-                                            "TrackDownloadManager",
-                                            "Spatial manifest veto for $finalTitle by $finalArtist on incapable device; cascading to stereo tiers",
-                                        )
-                                        continue
-                                    }
-                                    val isAtmosStream = losslessStream.formatId == LosslessMusicApi.QUALITY_DOLBY_ATMOS ||
-                                        manifestCodec.startsWith("ec-3") ||
-                                        manifestCodec.startsWith("eac3") ||
-                                        manifestCodec.startsWith("ac-3")
-                                    val isFlacStream = manifestCodec.contains("flac")
-                                    isDashModuleDownload = true
-                                    dashInitUrl = parsedDash.initUrl
-                                    dashMediaTemplate = parsedDash.mediaTemplate
-                                    dashSegmentCount = parsedDash.segmentCount
-                                    dashStartNumber = parsedDash.startNumber
-                                    dashSegmentUrls = parsedDash.segmentUrls
-                                    dashManifestCodec = manifestCodec
-                                    dashIsFlacInMp4 = isFlacStream
-                                    resolvedUrl = parsedDash.initUrl
-                                    extension = "m4a"
-                                    mimeType = "audio/mp4"
-                                    val rateKHz = if (losslessStream.samplingRate > 1000.0) losslessStream.samplingRate / 1000.0 else losslessStream.samplingRate
-                                    val depth = losslessStream.bitDepth.takeIf { it > 0 }
-                                    formatBadge = when {
-                                        isAtmosStream -> "DOLBY ATMOS"
-                                        losslessStream.formatId == LosslessMusicApi.QUALITY_MP3_320 -> "320 kbps"
-                                        losslessStream.formatId == LosslessMusicApi.QUALITY_DATA_SAVER -> "96 kbps"
-                                        isFlacStream -> formatDetailedQualityBadge(depth, rateKHz)
-                                        manifestCodec.startsWith("mp4a.40.5") -> "96 kbps"
-                                        manifestCodec.startsWith("mp4a") -> "320 kbps"
-                                        else -> "AAC"
-                                    }
-                                    isLossless = isAtmosStream || isFlacStream
-                                    durationMs = (losslessStream.durationSeconds * 1000L).takeIf { it > 0 } ?: 0L
-                            } else if (!isDashUrl(losslessStream.url, losslessStream.mimeType) ||
-                                (losslessStream.url.startsWith("http", ignoreCase = true) &&
-                                    !losslessStream.url.substringBefore('?').endsWith(".mpd", ignoreCase = true) &&
-                                    !losslessStream.mimeType.contains("dash", ignoreCase = true))
-                            ) {
-                                val isAtmosStream = losslessStream.formatId == LosslessMusicApi.QUALITY_DOLBY_ATMOS ||
-                                    losslessStream.audioCodecOverride == "DOLBY ATMOS"
-                                resolvedUrl = losslessStream.url
-                                mimeType = losslessStream.mimeType.ifBlank { if (isAtmosStream) "audio/mp4" else "audio/flac" }
-                                extension = when {
-                                    mimeType.contains("mp3", ignoreCase = true) -> "mp3"
-                                    isAtmosStream || mimeType.contains("mp4", ignoreCase = true) || mimeType.contains("m4a", ignoreCase = true) -> "m4a"
-                                    mimeType.contains("aac", ignoreCase = true) -> "m4a"
-                                    mimeType.contains("opus", ignoreCase = true) || mimeType.contains("ogg", ignoreCase = true) -> "opus"
-                                    else -> "flac"
-                                }
-                                isLossless = !extension.equals("mp3", ignoreCase = true) &&
-                                    !extension.equals("m4a", ignoreCase = true) &&
-                                    !extension.equals("opus", ignoreCase = true) &&
-                                    losslessStream.formatId != LosslessMusicApi.QUALITY_MP3_320 &&
-                                    losslessStream.formatId != LosslessMusicApi.QUALITY_DATA_SAVER &&
-                                    !mimeType.contains("aac", ignoreCase = true)
-                                val rateKHz = if (losslessStream.samplingRate > 1000.0) losslessStream.samplingRate / 1000.0 else losslessStream.samplingRate
-                                val depth = losslessStream.bitDepth.takeIf { it > 0 }
-                                formatBadge = when {
-                                    isAtmosStream -> "DOLBY ATMOS"
-                                    losslessStream.formatId == LosslessMusicApi.QUALITY_MP3_320 -> "320 kbps"
-                                    losslessStream.formatId == LosslessMusicApi.QUALITY_DATA_SAVER -> "96 kbps"
-                                    isLossless -> formatDetailedQualityBadge(depth, rateKHz)
-                                    else -> if (extension.equals("mp3", ignoreCase = true)) "MP3" else "AAC"
-                                }
-                                // Lossless tiers served as .m4a are FLAC in an MP4
-                                // wrapper. The file is checked after download.
-                                if (!isAtmosStream &&
-                                    losslessStream.formatId != LosslessMusicApi.QUALITY_MP3_320 &&
-                                    losslessStream.formatId != LosslessMusicApi.QUALITY_DATA_SAVER
-                                ) {
-                                    flacInMp4Badge = formatDetailedQualityBadge(depth, rateKHz)
-                                    // Show the expected lossless quality in the progress
-                                    // notification; it falls back to AAC if the check fails.
-                                    if (extension == "m4a") formatBadge = flacInMp4Badge ?: formatBadge
-                                }
-                                durationMs = (losslessStream.durationSeconds * 1000L).takeIf { it > 0 } ?: 0L
-                            }
-                        }
-
-                        val desc = if (resolvedUrl != null) null else runCatching {
-                            moduleResolver.resolve(finalTitle, finalArtist, downloadQuality)
-                        }.getOrNull()
-                        if (desc != null && desc.stream.baseUrl.isNotBlank()) {
-                            val s = desc.stream
-                            val isAtmos = s.codec.equals("atmos", ignoreCase = true)
-                            if ((s.type == "progressive" || s.segments.isEmpty()) && !isDashUrl(s.baseUrl, s.mimeType) && s.type != "dash_xml") {
-                                resolvedUrl = s.baseUrl
-                                downloadHeaders = desc.headers
-                                mimeType = s.mimeType.ifBlank { "audio/flac" }
-                                extension = when {
-                                    s.codec.equals("mp3", ignoreCase = true) -> "mp3"
-                                    s.codec.equals("aac", ignoreCase = true) -> "m4a"
-                                    else -> "flac"
-                                }
-                                isLossless = !s.codec.equals("opus", ignoreCase = true) &&
-                                    !s.codec.equals("mp3", ignoreCase = true) &&
-                                    !s.codec.equals("aac", ignoreCase = true) &&
-                                    !s.codec.contains("mp4a", ignoreCase = true)
-                                val rateKHz = if (s.sampleRate > 1000) s.sampleRate / 1000.0 else s.sampleRate.toDouble()
-                                val depth = s.bitDepth?.takeIf { it > 0 }
-                                formatBadge = if (isLossless) {
-                                    formatDetailedQualityBadge(depth, rateKHz)
-                                } else s.codec.uppercase()
-                                durationMs = desc.durationSec * 1000L
-                            } else if (s.type == "dash_xml" || isDashUrl(s.baseUrl, s.mimeType)) {
-                                val parsedDash = parseTidalDashManifest(s.baseUrl)
-                                if (parsedDash != null) {
-                                    // Trust the manifest's own codec, not the descriptor's
-                                    // assumption. Tidal answers HI_RES/LOSSLESS with
-                                    // FLAC-in-MP4 but LOW/HIGH with plain AAC (mp4a),
-                                    // and the old code labelled every DASH download as
-                                    // FLAC and named it .m4a either way — so a lossless
-                                    // request could be stored as AAC while claiming FLAC.
-                                    val manifestCodec = parsedDash.codec.ifBlank { s.codec.lowercase() }
-                                    if (!atmosCapable &&
-                                        requestedDownloadQuality != LosslessMusicApi.QUALITY_DOLBY_ATMOS &&
-                                        (manifestCodec.startsWith("ec-3") ||
-                                            manifestCodec.startsWith("eac3") ||
-                                            manifestCodec.startsWith("ac-3"))
-                                    ) {
-                                        android.util.Log.w(
-                                            "TrackDownloadManager",
-                                            "Spatial module manifest veto for $finalTitle by $finalArtist on incapable device; cascading to stereo tiers",
-                                        )
-                                        continue
-                                    }
-                                    val isAtmosStream = isAtmos ||
-                                        manifestCodec.startsWith("ec-3") ||
-                                        manifestCodec.startsWith("eac3") ||
-                                        manifestCodec.startsWith("ac-3")
-                                    val isFlacStream = manifestCodec.contains("flac")
-                                    isDashModuleDownload = true
-                                    dashInitUrl = parsedDash.initUrl
-                                    dashMediaTemplate = parsedDash.mediaTemplate
-                                    dashSegmentCount = parsedDash.segmentCount
-                                    dashStartNumber = parsedDash.startNumber
-                                    dashSegmentUrls = parsedDash.segmentUrls
-                                    dashManifestCodec = manifestCodec
-                                    // Unwrap whenever the container really holds FLAC,
-                                    // including Atmos-flagged releases: this backend serves
-                                    // their stereo 24/96 FLAC rendition (never E-AC-3 JOC),
-                                    // and an .m4a holding FLAC reads as AAC to players.
-                                    dashIsFlacInMp4 = isFlacStream
-                                    resolvedUrl = parsedDash.initUrl
-                                    downloadHeaders = desc.headers
-                                    extension = "m4a"
-                                    mimeType = "audio/mp4"
-                                    val rateKHz = if (s.sampleRate > 1000) s.sampleRate / 1000.0 else s.sampleRate.toDouble()
-                                    val depth = s.bitDepth?.takeIf { it > 0 }
-                                    formatBadge = when {
-                                        isAtmosStream -> "DOLBY ATMOS"
-                                        isFlacStream -> formatDetailedQualityBadge(depth, rateKHz)
-                                        manifestCodec.startsWith("mp4a.40.5") -> "96 kbps"
-                                        manifestCodec.startsWith("mp4a") -> "320 kbps"
-                                        else -> "AAC"
-                                    }
-                                    isLossless = isAtmosStream || isFlacStream
-                                    durationMs = desc.durationSec * 1000L
-                                }
-                            } else if (desc.drm != null && s.segments.isNotEmpty()) {
-                                moduleDescriptor = desc
-                                resolvedUrl = s.baseUrl
-                                downloadHeaders = desc.headers
-                                expectedContentLength = s.segments
-                                    .mapNotNull { it.range.substringAfterLast("-").toLongOrNull() }
-                                    .maxOrNull()?.plus(1)
-                                useParallelDownload = true
-                                extension = "m4a"
-                                mimeType = "audio/mp4"
-                                formatBadge = segBridge.audioBadge(desc)
-                                isLossless = !s.codec.equals("opus", ignoreCase = true) &&
-                                    !s.codec.equals("mp3", ignoreCase = true) &&
-                                    !s.codec.equals("aac", ignoreCase = true) &&
-                                    !s.codec.contains("mp4a", ignoreCase = true)
-                                durationMs = desc.durationSec * 1000L
-                                // Offline license in parallel with the bytes.
-                                moduleLicenseDeferred = applicationScope.async(Dispatchers.IO) {
-                                    runCatching { offlineLicense.acquire(desc) }.getOrNull()
-                                }
-                            }
-                        }
-
-                        if (resolvedUrl != null) {
-                            val rawFile = File.createTempFile("dl_raw_", ".$extension", context.cacheDir)
-                                tempDownloadFile = rawFile
-
-                                if (isDashModuleDownload && dashInitUrl != null && dashMediaTemplate != null && dashSegmentCount > 0) {
-                                    val dashResult = downloadDashSegmentsToTempFile(
-                                        downloadKey = key,
-                                        notificationId = notifId,
-                                        title = title,
-                                        artist = artist,
-                                        formatBadge = formatBadge,
-                                        initUrl = dashInitUrl!!,
-                                        mediaTemplate = dashMediaTemplate!!,
-                                        segmentCount = dashSegmentCount,
-                                        startNumber = dashStartNumber,
-                                        segmentUrls = dashSegmentUrls,
-                                        headers = downloadHeaders,
-                                        target = rawFile,
-                                    )
-                                    bytesReadTotal = dashResult.bytesWritten
-                                    totalBytesRecorded = bytesReadTotal
-                                    // A truncated segment list used to be kept
-                                    // as a successful (short) file. Fail loudly
-                                    // instead so the next tier or YouTube gets
-                                    // a chance — unless enough audio arrived
-                                    // that the manifest simply over-declared.
-                                    if (dashResult.stoppedEarly) {
-                                        val minBytes = if (durationMs > 0) {
-                                            (durationMs / 1000L) * 16_000L
-                                        } else {
-                                            256_000L
-                                        }
-                                        if (bytesReadTotal < minBytes) {
-                                            throw IOException(
-                                                "Incomplete DASH download for $title by $artist: " +
-                                                    "${dashResult.completedSegments}/${dashResult.expectedSegments} segments",
-                                            )
-                                        }
-                                        android.util.Log.w(
-                                            "TrackDownloadManager",
-                                            "DASH over-declared segments for $title by $artist " +
-                                                "(${dashResult.completedSegments}/${dashResult.expectedSegments}); keeping ${bytesReadTotal} bytes",
-                                        )
-                                    }
-                                } else {
-                                    val transfer = downloadStreamWithProgress(
-                                        downloadKey = key,
-                                        notificationId = notifId,
-                                        title = title,
-                                        artist = artist,
-                                        formatBadge = formatBadge,
-                                        url = checkNotNull(resolvedUrl),
-                                        target = rawFile,
-                                        requestHeaders = downloadHeaders,
-                                        expectedContentLength = expectedContentLength,
-                                        useParallelRanges = useParallelDownload,
-                                    )
-                                    val contentType = transfer.contentType.lowercase()
-                                    if (contentType.contains("webm")) {
-                                        extension = "webm"
-                                        mimeType = "audio/webm"
-                                        formatBadge = "WEBM OPUS"
-                                    } else if (contentType.contains("ogg") || contentType.contains("opus")) {
-                                        extension = "opus"
-                                        mimeType = "audio/ogg"
-                                        formatBadge = "OPUS"
-                                    } else if (contentType.contains("mpeg") || contentType.contains("mp3")) {
-                                        extension = "mp3"
-                                        mimeType = "audio/mpeg"
-                                        formatBadge = "MP3"
-                                    } else if (contentType.contains("mp4") || contentType.contains("m4a") || contentType.contains("aac")) {
-                                        extension = "m4a"
-                                        mimeType = "audio/mp4"
-                                        formatBadge = flacInMp4Badge ?: "M4A AAC"
-                                    }
-                                    bytesReadTotal = transfer.bytesDownloaded
-                                    totalBytesRecorded = transfer.totalBytes
-                                }
-
-                                if (!isDashModuleDownload) {
-                                    val detected = detectValidContainer(rawFile)
-                                    if (detected != null) {
-                                        extension = detected
-                                        mimeType = when (detected) {
-                                            "m4a" -> "audio/mp4"
-                                            "webm" -> "audio/webm"
-                                            "opus" -> "audio/ogg"
-                                            "mp3" -> "audio/mpeg"
-                                            "flac" -> "audio/flac"
-                                            else -> mimeType
-                                        }
-                                    } else if (useParallelDownload && !hasExpectedContainer(rawFile, extension)) {
-                                        throw IOException("Downloaded payload is not a valid ${extension.uppercase()} audio file")
-                                    }
-                                }
-                                downloadSucceeded = true
-                            }
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (moduleError: Throwable) {
-                        android.util.Log.w("TrackDownloadManager", "Download (quality=$downloadQuality) failed for $title by $artist; trying next tier or YouTube", moduleError)
-                        moduleLicenseDeferred?.cancel()
-                        moduleLicenseDeferred = null
-                        moduleDescriptor = null
-                        isDashModuleDownload = false
-                        resolvedUrl = null
-                        tempDownloadFile?.let { runCatching { if (it.exists()) it.delete() } }
-                        tempDownloadFile = null
-                        downloadSucceeded = false
-                        // Reset state for potential retry at lower quality
-                        mimeType = "audio/flac"
-                        extension = "flac"
-                        // Depth is unknown again until the retry resolves one.
-                        formatBadge = "FLAC"
-                        isLossless = false
-                        durationMs = 0L
-                        downloadHeaders = emptyMap()
-                        expectedContentLength = null
-                        useParallelDownload = false
-                        dashInitUrl = null
-                        dashMediaTemplate = null
-                        dashSegmentCount = 0
-                        dashStartNumber = 1
-                        dashSegmentUrls = emptyList()
-                        dashManifestCodec = ""
-                        dashIsFlacInMp4 = false
-                        flacInMp4Badge = null
-                        bytesReadTotal = 0L
-                        totalBytesRecorded = -1L
-                        continue
-                    }
-                    if (downloadSucceeded) break
-                    } // end quality retry loop
-                }
-
-                // 2. Fallback to YouTube Music if module was not requested or module download failed
+                // 2. YouTube Music
                 // A failed YouTube transfer (URL expired, refused mid-file, bad
                 // payload) is retried on a fresh resolve: reporting the stream
                 // cools its client down, so the next pass lands on another one.
@@ -1539,107 +1073,6 @@ class TrackDownloadManager internal constructor(
                         }
                     }
 
-                    // 2b. Tidal lossless DASH is FLAC carried inside MP4. Users who
-                    // asked for FLAC expect a real .flac file, and an .m4a holding
-                    // FLAC reads as "AAC" to players and tag tools. Unwrap the
-                    // container losslessly — STREAMINFO from the dfLa box plus the
-                    // raw frames from every mdat; nothing is decoded or re-encoded,
-                    // so 24-bit hi-res stays bit-exact. On failure the .m4a is kept
-                    // rather than losing a completed download.
-                    // Addon streams can also be progressive FLAC-in-MP4 (served
-                    // as audio/mp4), so check the file and not only the manifest.
-                    // The bytes decide Atmos: the addon can omit its atmos flag
-                    // (codec defaults to "flac") and the loopback always answers
-                    // audio/mp4, which used to relabel E-AC-3 as FLAC or "M4A AAC".
-                    if (extension == "m4a" && Mp4FlacRemuxer.isMp4Spatial(currentAudioFile)) {
-                        formatBadge = "DOLBY ATMOS"
-                        flacInMp4Badge = null
-                        dashIsFlacInMp4 = false
-                    }
-                    val progressiveFlacInMp4 = !dashIsFlacInMp4 && extension == "m4a" &&
-                        flacInMp4Badge != null && Mp4FlacRemuxer.isMp4Flac(currentAudioFile)
-                    if (progressiveFlacInMp4) {
-                        isLossless = true
-                        formatBadge = flacInMp4Badge ?: "FLAC"
-                    } else if (!dashIsFlacInMp4 && extension == "m4a" && flacInMp4Badge != null) {
-                        // Lossless tier, but the file really is AAC.
-                        isLossless = false
-                        formatBadge = "M4A AAC"
-                    }
-                    if ((dashIsFlacInMp4 || progressiveFlacInMp4) && extension == "m4a") {
-                        val nativeFlac = File.createTempFile("dl_flac_", ".flac", context.cacheDir)
-                        if (Mp4FlacRemuxer.remux(currentAudioFile, nativeFlac)) {
-                            runCatching { currentAudioFile.delete() }
-                            currentAudioFile = nativeFlac
-                            tempDownloadFile = nativeFlac
-                            extension = "flac"
-                            mimeType = "audio/flac"
-                            isLossless = true
-                        } else {
-                            runCatching { nativeFlac.delete() }
-                            android.util.Log.w(
-                                "TrackDownloadManager",
-                                "FLAC unwrap failed for $title by $artist (codec=$dashManifestCodec); keeping .m4a",
-                            )
-                        }
-                    }
-
-                    // 3a. Served clear? The box-walk proves no sample-encryption
-                    // boxes anywhere: bytes are already pure playable audio.
-                    // Skip transcode, license and sidecar entirely.
-                    val moduleClear = moduleDescriptor?.takeIf { it.drm != null }?.let { desc ->
-                        desc.stream.type != "progressive" &&
-                            !Mp4EncryptionScanner.isEncrypted(currentAudioFile)
-                    } == true
-
-                    // 3b. Module DRM: transcode decrypted PCM into true FLAC so the
-                    // stored file plays in any local player. Any failure falls
-                    // through to the license-persisted encrypted path below.
-                    var transcodedFlac: File? = null
-                    val transcodeDesc = moduleDescriptor?.takeIf { it.drm != null && !moduleClear }?.takeIf { desc ->
-                        // Extension decides; missing/unreachable policy keeps current behavior.
-                        try {
-                            moduleResolver.shouldTranscode(desc)
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (_: Exception) {
-                            true
-                        }
-                    }
-                    if (transcodeDesc != null) {
-                        val transResult = try {
-                            flacTranscoder.transcodeToFlac(
-                                sourceFile = currentAudioFile,
-                                descriptor = transcodeDesc,
-                                title = finalTitle,
-                                artist = finalArtist,
-                                album = resolvedAlbum,
-                                artworkUri = resolvedArtworkUrl,
-                            )
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (_: Exception) {
-                            null
-                        }
-                        transcodedFlac = transResult?.file
-                        if (transcodedFlac != null) {
-                            runCatching { currentAudioFile.delete() }
-                            currentAudioFile = transcodedFlac
-                            tempDownloadFile = transcodedFlac
-                            moduleLicenseDeferred?.cancel()
-                            extension = "flac"
-                            mimeType = "audio/flac"
-                            formatBadge = try {
-                                moduleResolver.badgeFor(transcodeDesc, segBridge.audioBadge(transcodeDesc))
-                            } catch (cancellation: CancellationException) {
-                                throw cancellation
-                            } catch (_: Exception) {
-                                segBridge.audioBadge(transcodeDesc)
-                            }
-                            isLossless = true
-                        }
-                    }
-
                     val safeFilename = sanitizeFilename("$finalArtist - $finalTitle") + ".$extension"
 
                     // 4. Resolve exact audio duration, lyrics, artwork, and embed file tags
@@ -1759,10 +1192,6 @@ class TrackDownloadManager internal constructor(
                     syncedLyrics = syncedLyrics,
                     plainLyrics = plainLyrics,
                     metadataEmbedded = metadataEmbedded,
-                    moduleDescriptor = moduleDescriptor,
-                    transcodedFlac = transcodedFlac,
-                    moduleClear = moduleClear,
-                    awaitModuleLicense = { moduleLicenseDeferred?.await() },
                     bytesReadTotal = bytesReadTotal,
                     totalBytesRecorded = totalBytesRecorded,
                     notifId = notifId,
@@ -1956,10 +1385,6 @@ class TrackDownloadManager internal constructor(
         syncedLyrics: String?,
         plainLyrics: String?,
         metadataEmbedded: Boolean,
-        moduleDescriptor: SegmentedStreamDescriptor?,
-        transcodedFlac: File?,
-        moduleClear: Boolean,
-        awaitModuleLicense: suspend () -> OfflineKeys?,
         bytesReadTotal: Long,
         totalBytesRecorded: Long,
         notifId: Int,
@@ -1994,30 +1419,6 @@ class TrackDownloadManager internal constructor(
         )
         downloadedTrackDao.insert(entity)
         unhideFromHistory(entity)
-
-        val drm = moduleDescriptor?.drm
-        if (moduleDescriptor != null && drm != null && transcodedFlac == null && !moduleClear) {
-            val keys = try {
-                awaitModuleLicense()
-            } catch (_: Exception) {
-                null
-            } ?: throw IOException("Offline license refused by provider; retry while online")
-            val withKeys = moduleDescriptor.copy(drm = drm.copy(keySetIdB64 = keys.keySetIdB64))
-            moduleManager.writeOfflineSidecar(
-                finalTitle,
-                finalArtist,
-                OfflineSidecar(
-                    descriptorJson = moduleManager.encodeDescriptor(withKeys),
-                    keySetIdB64 = keys.keySetIdB64,
-                    licenseUrl = drm.licenseUrl,
-                    licenseExpiresAtMs = keys.licenseExpiresAtMs,
-                    audioFilePath = finalPath,
-                    mediaStoreUri = mediaStoreUri?.toString().orEmpty(),
-                    bytes = fileSizeBytes,
-                    downloadedAtMs = System.currentTimeMillis(),
-                ),
-            )
-        }
 
         updateProgress(
             DownloadProgress(

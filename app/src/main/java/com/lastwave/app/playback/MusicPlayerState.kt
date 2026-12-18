@@ -66,7 +66,6 @@ import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.extractor.ts.AdtsExtractor
 import com.lastwave.app.R
 import com.lastwave.app.data.download.Fmp4IndexBuilder
-import com.lastwave.app.data.plugin.SegmentedMpdBuilder
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.lastwave.app.data.discover.DiscoverRepository
@@ -83,13 +82,9 @@ import com.lastwave.app.data.music.ConfirmedUnplayableMediaException
 import com.lastwave.app.data.music.YouTubeAudioStream
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YOUTUBE_WEB_USER_AGENT
-import com.lastwave.app.data.lossless.LosslessAudioStream
-import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.local.StreamingQuality
 import com.lastwave.app.data.network.NetworkMonitor
 import com.lastwave.app.data.playlist.PlaylistRepository
-import com.lastwave.app.data.plugin.ModuleDrmFactory
-import com.lastwave.app.data.plugin.SegmentedDashBridge
-import com.lastwave.app.data.plugin.stableCacheKey
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
@@ -219,7 +214,7 @@ data class MusicPlayerState(
     val isLossless: Boolean = false,
     val bitDepth: Int? = null,
     val samplingRateKHz: Double? = null,
-    /** Resolved download-compatible tier (`LosslessMusicApi.QUALITY_*`) for the active stream. */
+    /** Resolved download-compatible tier (`StreamingQuality.*`) for the active stream. */
     val playingQualityTier: Int? = null,
     /** True while [MusicPlayer.scheduleQualityUpgrade] has an active upgrade resolution job. */
     val isQualityUpgradePending: Boolean = false,

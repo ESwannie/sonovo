@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Nessun brano offline scaricato</string>
     <string name="settings_connectors">Connettori</string>
     <string name="settings_connectors_sub">YouTube Musica, Spotify &amp; Scrobblers</string>
-    <string name="settings_modules_title">Moduli provider</string>
-    <string name="settings_modules_sub">Fonti extra interrogate insieme all\'addon</string>
-    <string name="settings_modules_query_title">Interroga i moduli durante la riproduzione</string>
-    <string name="settings_modules_query_sub">Attivo • se l\'addon non trova nulla, i risultati dei moduli partono subito</string>
-    <string name="settings_modules_add">Aggiungi modulo</string>
-    <string name="settings_modules_add_sub">Installa un pacchetto .lwp cifrato</string>
-    <string name="settings_modules_empty">Nessun modulo installato</string>
     <string name="settings_section_appearance">Aspetto</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Scegli predefinito di sistema, chiaro o scuro</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Ripristina</string>
     <string name="settings_restore_sub">Carica un backup o un JSON di playlist</string>
     <string name="settings_section_about">Informazioni</string>
-    <string name="settings_updates_support">Aggiornamenti e supporto</string>
-    <string name="settings_more_from_us">Altro da noi</string>
     <string name="settings_diagnostics">Esporta diagnostica</string>
     <string name="settings_diagnostics_sub">Condividi i log per la risoluzione dei problemi</string>
     <string name="settings_check_updates">Cerca aggiornamenti</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Vedi artista (%1$s)</string>
     <string name="dl_view_album">Vedi album (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">URL dell\'addon</string>
     <string name="mod_test_cd">Prova connessione</string>
-    <string name="mod_test">Prova</string>
-    <string name="mod_edit_cd">Modifica URL dell\'addon</string>
-    <string name="mod_remove_cd">Rimuovi addon</string>
-    <string name="mod_move_up_cd">Sposta in alto</string>
-    <string name="mod_move_down_cd">Sposta in basso</string>
-    <string name="mod_addon_race">Corsa</string>
-    <string name="mod_addon_race_desc">Ogni addon è chiesto in una sola volta; il primo che ha la traccia la suona</string>
-    <string name="mod_addon_order">Ordine</string>
-    <string name="mod_addon_order_desc">Adons sono richiesti uno dopo l\'altro, nell\'ordine sopra</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Cancella</string>
     <string name="imp_paste_cd">Incolla</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">Mostra In Pausa</string>
     <string name="set_discord_paused_on">Su • una carta in pausa rimane fino a 10 minuti</string>
     <string name="set_discord_paused_off">Off • la carta cancella non appena si mette in pausa</string>
-    <string name="set_tg_sub">Unisciti a @clashprojects su Telegram</string>
-    <string name="set_discord_support">Supporto Discord</string>
-    <string name="set_discord_support_sub">Entra nella community Discord</string>
-    <string name="set_more_apps_sub">Unisciti a @MaterialYouApp su Telegram</string>
-    <string name="toast_no_browser_tg">Nessun browser o app Telegram compatibile disponibile</string>
     <string name="toast_no_browser">Nessun browser compatibile disponibile</string>
     <string name="toast_no_browser_plain">Nessun browser disponibile</string>
     <string name="toast_no_browser_lfm">Nessun browser disponibile per collegare Last.fm</string>

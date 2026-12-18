@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">Oflayn qo‘shiqlar yuklab olinmagan</string>
     <string name="settings_connectors">Ulagichlar</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Skrobblerlar</string>
-    <string name="settings_modules_title">Provayder modullari</string>
-    <string name="settings_modules_sub">Addon bilan birga so‘raladigan qo‘shimcha manbalar</string>
-    <string name="settings_modules_query_title">Ijro vaqtida modullarga so‘rov yuborish</string>
-    <string name="settings_modules_query_sub">Yoqilgan • addon topolmasa, moduldan topilgani darhol ijro etiladi</string>
-    <string name="settings_modules_add">Modul qo‘shish</string>
-    <string name="settings_modules_add_sub">Shifrlangan .lwp paketini o‘rnatish</string>
-    <string name="settings_modules_empty">Modullar o‘rnatilmagan</string>
     <string name="settings_section_appearance">Tashqi ko‘rinish</string>
     <string name="settings_theme_mode">Mavzu</string>
     <string name="settings_theme_mode_sub">Tizim standarti, yorug‘ yoki qorong‘i mavzuni tanlang</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">Tiklash</string>
     <string name="settings_restore_sub">Zaxira nusxa yoki pleylist JSON faylini yuklash</string>
     <string name="settings_section_about">Ilova haqida</string>
-    <string name="settings_updates_support">Yangilanishlar &amp; Yordam</string>
-    <string name="settings_more_from_us">Bizning boshqa ilovalarimiz</string>
     <string name="settings_diagnostics">Diagnostikani eksport qilish</string>
     <string name="settings_diagnostics_sub">Nosozliklarni bartaraf etish uchun jurnallarni ulashing</string>
     <string name="settings_check_updates">Yangilanishlarni tekshirish</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">Ijrochini ko‘rish (%1$s)</string>
     <string name="dl_view_album">Albomni ko‘rish (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">Qo\'shimcha URL</string>
     <string name="mod_test_cd">Sinov ulanishi</string>
-    <string name="mod_test">Sinov</string>
-    <string name="mod_edit_cd">Addon URL manzilini tahrirlash</string>
-    <string name="mod_remove_cd">Addonni olib tashlang</string>
-    <string name="mod_move_up_cd">Yuqoriga siljiting</string>
-    <string name="mod_move_down_cd">Pastga siljiting</string>
-    <string name="mod_addon_race">Poyga</string>
-    <string name="mod_addon_race_desc">Har bir qo\'shimcha bir vaqtning o\'zida so\'raladi; trekka ega bo\'lgan birinchisi uni ijro etadi</string>
-    <string name="mod_addon_order">Buyurtma</string>
-    <string name="mod_addon_order_desc">Qo\'shimchalar yuqoridagi tartibda birin-ketin so\'raladi</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Toza</string>
     <string name="imp_paste_cd">joylashtirish</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">To\'xtatilganda ko\'rsatish</string>
     <string name="set_discord_paused_on">Yoqilgan • Pauza qilingan karta 10 daqiqagacha ishlaydi</string>
     <string name="set_discord_paused_off">Oʻchirilgan • toʻxtatib turishingiz bilan karta tozalanadi</string>
-    <string name="set_tg_sub">Telegramda @clashprojects ga qo\'shiling</string>
-    <string name="set_discord_support">Discord qo\'llab-quvvatlash</string>
-    <string name="set_discord_support_sub">Join our Discord community</string>
-    <string name="set_more_apps_sub">Telegramda @MaterialYouApp-ga qo\'shiling</string>
-    <string name="toast_no_browser_tg">Hech qanday mos brauzer yoki Telegram ilovasi mavjud emas</string>
     <string name="toast_no_browser">Hech qanday mos brauzer mavjud emas</string>
     <string name="toast_no_browser_plain">Hech qanday brauzer mavjud emas</string>
     <string name="toast_no_browser_lfm">Last.fm ulanish uchun brauzer mavjud emas</string>

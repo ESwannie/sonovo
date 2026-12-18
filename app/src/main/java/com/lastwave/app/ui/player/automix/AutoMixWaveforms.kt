@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -21,8 +20,6 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.data.plugin.SegmentedDashBridge
-import com.lastwave.app.data.plugin.SegmentedStreamDescriptor
 import com.lastwave.app.playback.automix.analysis.TrackAnalyzer
 import com.lastwave.app.playback.automix.api.BlendPhase
 import com.lastwave.app.playback.automix.api.MixDeckView
@@ -111,7 +108,6 @@ private data class WaveformSource(
     val spec: DataSpec,
     val expiresAtMs: Long?,
     val item: MediaItem,
-    val descriptor: SegmentedStreamDescriptor?,
     val factory: DataSource.Factory,
 )
 private class DeckBinding {
@@ -198,7 +194,7 @@ private suspend fun loadWaveform(
             val pcm = withTimeoutOrNull(45_000L) {
                 decodeWaveformPcm(
                     player.appContext, scopedFactory, player.extractorsFactory, input.item,
-                    from, until, player.moduleDrmFactory, input.descriptor,
+                    from, until,
                 )
             } ?: run {
                 Log.w("AutoMixWaveform", "stage=media3 title='$title' reason=timeout from=$from until=$until")
@@ -320,23 +316,17 @@ private fun previewSource(player: MusicPlayer, pair: WaveformPair, outgoing: Boo
     stream?.requestHeaders?.forEach { (name, value) -> if (!name.equals("User-Agent", true)) headers[name] = value }
     userAgent?.takeIf { it.isNotBlank() }?.let { headers["User-Agent"] = it }
     val key = stream?.cacheKey ?: item?.localConfiguration?.customCacheKey ?: uri.toString()
-    val descriptor = stream?.segmentedDrm
-    val mime = if (descriptor != null) MimeTypes.APPLICATION_MPD else
-        stream?.mimeType?.takeIf { it.isNotBlank() } ?: item?.localConfiguration?.mimeType ?: binding.track?.playbackMimeType
+    val mime = stream?.mimeType?.takeIf { it.isNotBlank() } ?: item?.localConfiguration?.mimeType ?: binding.track?.playbackMimeType
     val previewItem = (item?.buildUpon() ?: MediaItem.Builder())
         .setUri(uri)
         .setMediaId(item?.mediaId ?: binding.track?.mediaIdKey() ?: key)
         .setCustomCacheKey(key)
         .setMimeType(mime)
         .setClippingConfiguration(MediaItem.ClippingConfiguration.UNSET)
-        .setDrmConfiguration(
-            if (descriptor != null) SegmentedDashBridge.drmConfigurationFor(descriptor)
-            else item?.localConfiguration?.drmConfiguration,
-        )
         .build()
     return WaveformSource(
         key, DataSpec.Builder().setUri(uri).setKey(key).setHttpRequestHeaders(headers).build(),
         stream?.expiresAtEpochMs ?: stream?.youtubeCandidate?.expiresAtEpochMs,
-        previewItem, descriptor, player.cacheDataSourceFactory,
+        previewItem, player.cacheDataSourceFactory,
     ).also { binding.source = it }
 }

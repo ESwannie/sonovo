@@ -59,7 +59,6 @@ add_library(
     ParametricEq.cpp
     ParametricEqBridge.cpp
     NativeBridge.cpp
-    SecretsBridge.cpp
     dsd/DsdDecimator.cpp
     dsd/DsdJniBridge.cpp
 )

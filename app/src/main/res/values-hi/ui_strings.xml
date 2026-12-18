@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"सक्रिय • वाक्यांश-मिलान संक्रमण (स्वतः)"</string>
     <string name="set_auto_quality_sub" formatted="false">"आपके कनेक्शन के अनुसार अनुकूलित होता है • आपकी वाई-फ़ाई गुणवत्ता तक"</string>
     <string name="player_add" formatted="false">"जोड़ें"</string>
-    <string name="mod_add_server_sub" formatted="false">"एक अन्य समवर्ती स्ट्रीमिंग ऐडऑन सर्वर जोड़ें"</string>
     <string name="player_add_another_copy" formatted="false">"दूसरी प्रति जोड़ें"</string>
     <string name="set_add_key" formatted="false">"कुंजी जोड़ें"</string>
-    <string name="set_add_streaming_addon" formatted="false">"स्ट्रीमिंग ऐडऑन जोड़ें"</string>
     <string name="player_add_to_value">"%1$s में जोड़ें"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"YouTube में जोड़ें पसंद आया"</string>
     <string name="auth_api_key_hint" formatted="false">"पहले नीचे अपनी एपीआई कुंजी जोड़ें, फिर कनेक्ट करें।"</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"एक या अधिक प्लेलिस्ट चुनें"</string>
     <string name="set_quality_hint" formatted="false">"इस कनेक्शन के लिए पसंदीदा गुणवत्ता चुनें"</string>
     <string name="player_choose_video" formatted="false">"वीडियो चुनें"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"टेलीग्राम पर @clashprojects"</string>
-    <string name="profile_clashprojects_support" formatted="false">"क्लैशप्रोजेक्ट्स समर्थन"</string>
     <string name="player_close_video" formatted="false">"वीडियो बंद करें"</string>
     <string name="player_close_video_show_album_art" formatted="false">"वीडियो बंद करें, एल्बम कला दिखाएं"</string>
-    <string name="profile_community_and_discussions" formatted="false">"समुदाय &amp; चर्चाएँ"</string>
     <string name="set_connect_an_account_first" formatted="false">"पहले एक खाता कनेक्ट करें"</string>
     <string name="set_account" formatted="false">"Spotify खाता कनेक्ट करें"</string>
-    <string name="mod_connect_sub" formatted="false">"अपने व्यक्तिगत या कस्टम ऐडऑन सर्वर यूआरएल से कनेक्ट करें"</string>
-    <string name="profile_connect_with_us" formatted="false">"हमसे जुड़ें"</string>
     <string name="set_connected" formatted="false">"जुड़ा हुआ"</string>
     <string name="set_connected_sp_dc" formatted="false">"कनेक्टेड (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Last.fm से कनेक्ट हो रहा है…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"दोबारा मत दिखाना"</string>
     <string name="common_downloads" formatted="false">"डाउनलोड"</string>
     <string name="player_echo_freeze_tail" formatted="false">"इको फ़्रीज़ टेल"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"स्ट्रीमिंग ऐडऑन संपादित करें"</string>
     <string name="set_enabled" formatted="false">"सक्षम"</string>
     <string name="player_engine_routing" formatted="false">"इंजन रूटिंग"</string>
     <string name="set_engine_routing" formatted="false">"इंजन रूटिंग"</string>
-    <string name="mod_service_url_hint" formatted="false">"अपनी व्यक्तिगत ऐडऑन सेवा का URL दर्ज करें (उदाहरण के लिए http://10.0.2.2:8787/a/&lt;token&gt;/ या कस्टम होस्ट):"</string>
     <string name="player_exit_fullscreen" formatted="false">"फ़ुलस्क्रीन से बाहर निकलें"</string>
     <string name="set_canvas_sub" formatted="false">"पृष्ठभूमि में Spotify के लूपिंग विज़ुअल वीडियो प्राप्त करें और चलाएं"</string>
     <string name="player_find_the_right_video" formatted="false">"सही वीडियो ढूंढें"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"बास ड्रॉप्स के लिए पूरी ताकत वाली पल्स।"</string>
     <string name="player_fullscreen_lyrics" formatted="false">"फ़ुलस्क्रीन गीत"</string>
     <string name="profile_get_better_recommendations" formatted="false">"बेहतर अनुशंसाएँ प्राप्त करें"</string>
-    <string name="set_community_support_sub" formatted="false">"वास्तविक समय में सहायता प्राप्त करें, बग की रिपोर्ट करें, नई रिलीज़ खोजें और डेवलपर समुदाय से सीधे जुड़ें।"</string>
     <string name="set_haptic_mode" formatted="false">"हैप्टिक मोड"</string>
     <string name="haptics_usb_paused" formatted="false">"बिट-परफेक्ट USB DAC बाईपास सक्रिय होने पर हैप्टिक्स निलंबित हो गया"</string>
     <string name="set_hardware" formatted="false">"हार्डवेयर"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"छिपाओ"</string>
     <string name="player_high_definition" formatted="false">"उच्च परिभाषा"</string>
     <string name="player_hpf_value_hz_q_1_35">"एचपीएफ: %1$sHz (क्यू=1.35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP ऐडऑन"</string>
     <string name="set_token" formatted="false">"sp_dc टोकन आयात करें"</string>
     <string name="set_import_sub" formatted="false">"अपनी Spotify प्लेलिस्ट और पसंद किए गए गानों को इस ऐप की लाइब्रेरी में आयात करें"</string>
     <string name="player_in_app_volume" formatted="false">"इन-ऐप वॉल्यूम"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"स्वतंत्र गति और पिच खिंचाव"</string>
     <string name="set_india" formatted="false">"भारत"</string>
     <string name="player_intensity" formatted="false">"तीव्रता"</string>
-    <string name="profile_join_support" formatted="false">"समर्थन से जुड़ें"</string>
     <string name="set_sync_library_sub" formatted="false">"अपनी YT म्यूजिक लाइब्रेरी को Sonovo के साथ समन्वयित रखें"</string>
     <string name="player_kick_cue_value_ms">"किक क्यू +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm केवल एक हस्ताक्षरित सत्र के माध्यम से स्क्रॉल करने की अनुमति देता है, और ब्राउज़र के बिना इसे प्राप्त करने का एकमात्र तरीका आपका पासवर्ड है। इसे HTTPS पर सीधे Last.fm पर एक बार भेजा जाता है, और कभी संग्रहीत नहीं किया जाता है।"</string>
     <string name="set_sync_retry" formatted="false">"अंतिम पास विफल - स्वचालित रूप से पुनः प्रयास करेगा"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"लीड स्वर वाक्यांश · 300-3,200 हर्ट्ज़"</string>
     <string name="player_likely_match" formatted="false">" • संभावित मिलान"</string>
     <string name="player_linked" formatted="false">"जुड़ा हुआ"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"एलपीएफ: 20kHz खुला"</string>
     <string name="player_lyrics_options" formatted="false">"गीत के विकल्प"</string>
     <string name="common_lyrics_style" formatted="false">"गीत शैली"</string>
-    <string name="profile_material_you_apps" formatted="false">"मटेरियल यू ऐप्स"</string>
-    <string name="profile_material_you_channel" formatted="false">"मटेरियल यू चैनल"</string>
     <string name="player_minimize_to_player" formatted="false">"अभी चल रहा है तक छोटा करें"</string>
     <string name="set_more_from_us" formatted="false">"हमारी ओर से और अधिक"</string>
     <string name="common_music_haptics" formatted="false">"म्यूजिक हेप्टिक्स"</string>
     <string name="haptics_native_filters" formatted="false">"पूरे गीत के लिए मूल; फिल्टर के लिए डीएसपी"</string>
-    <string name="profile_browser_hint" formatted="false">"लिंक खोलने के लिए कोई ब्राउज़र उपलब्ध नहीं है"</string>
-    <string name="profile_no_browser" formatted="false">"कोई ब्राउज़र या टेलीग्राम ऐप उपलब्ध नहीं है"</string>
     <string name="video_no_match_hint" formatted="false">"कोई संभावित मिलान नहीं मिला. ऊपर सटीक YouTube लिंक चिपकाएँ।"</string>
     <string name="pl_create_hint" formatted="false">"अभी तक कोई प्लेलिस्ट नहीं. नीचे अपनी पहली प्लेलिस्ट बनाएं."</string>
     <string name="profile_ok_thanks" formatted="false">"ठीक है, धन्यवाद"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"क्वाड एचडी 2के"</string>
     <string name="player_queue_mix_count">"कतार %1$s गानों के मिश्रण में बदल गई"</string>
     <string name="common_quick_actions" formatted="false">"त्वरित कार्रवाई"</string>
-    <string name="set_rejected_value">"अस्वीकृत: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"YouTube से हटाएं पसंद किया गया"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"गति और पिच रीसेट करें"</string>
     <string name="set_restore_backup" formatted="false">"बैकअप पुनर्स्थापित करें?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"सांख्यिकी"</string>
     <string name="set_radio_off_sub" formatted="false">"कतार समाप्त होने पर रुकें; कुछ भी स्वचालित रूप से नहीं जोड़ा जाता है"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"टीवी या स्पीकर पर स्ट्रीम करें"</string>
-    <string name="set_streaming_addons" formatted="false">"स्ट्रीमिंग ऐडऑन"</string>
     <string name="set_haptics_light_sub" formatted="false">"आराम से सुनने के लिए सूक्ष्म 35% pulse"</string>
     <string name="haptics_light_pulses" formatted="false">"आराम से सुनने के लिए सूक्ष्म तरंगें।"</string>
     <string name="haptics_battery_hint" formatted="false">"बिजली बचाने के लिए हैप्टिक्स को निलंबित करें"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"पूंछ: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"पूँछ: सूखी"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"मुझे YT म्यूजिक लॉगिन पर ले जाएं"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"व्यक्तिगत या सामुदायिक ऐडऑन सेवाओं से सीधे अनुरोध लें। सर्वोत्तम ऑडियो स्ट्रीम के लिए एक साथ एकाधिक सक्षम ऐडऑन क्वेरी।"</string>
     <string name="set_tap_to_download_value">"%1$s डाउनलोड करने के लिए टैप करें"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"नया संस्करण डाउनलोड करने के लिए टैप करें"</string>
     <string name="set_tap_to_manage_session" formatted="false">"सत्र प्रबंधित करने के लिए टैप करें"</string>
     <string name="player_tap_to_retry" formatted="false">"पुनः प्रयास करने के लिए टैप करें"</string>
-    <string name="profile_telegram_support" formatted="false">"टेलीग्राम समर्थन"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"टेंपो &amp; पिच लिंक्ड"</string>
     <string name="player_text_size" formatted="false">"पाठ का आकार"</string>
     <string name="pl_merge_confirm">"यह स्थानीय JSON फ़ाइल से %1$s प्लेलिस्ट को मर्ज कर देगा और स्वचालित सिंकिंग को फिर से कनेक्ट कर देगा।"</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"इस हार्डवेयर पर अनुपलब्ध (डीएसपी पर वापस आते हुए)"</string>
     <string name="pl_unknown_album" formatted="false">"अज्ञात एल्बम"</string>
     <string name="pl_unknown_artist" formatted="false">"अज्ञात कलाकार"</string>
-    <string name="set_unreachable_value">"पहुंच योग्य नहीं: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"24-बिट / 192 kHz तक • दोषरहित FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"24-बिट / 192 kHz तक • स्टूडियो मास्टर FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"320 केबीपीएस तक • एमपी3/एएसी"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s गाने • %2$s कलाकार • %3$s"</string>
     <string name="set_20s">"20s"</string>
     <string name="set_30s">"30s"</string>
-    <string name="addon_active_connected">सक्रिय और जुड़ा हुआ</string>
-    <string name="addon_active_connected_info">सक्रिय और कनेक्टेड • %1$s</string>
     <string name="lyrics_contribute">गीत योगदान करें</string>
     <string name="lyrics_contribute_on">Sonovo लिरिक्स के साथ ऐप को मिले सिंक किए गए गीत और गीत कोड साझा करें</string>
     <string name="lyrics_contribute_off">कुछ भी साझा नहीं किया गया है</string>
-    <string name="jiosaavn_enabled_sub">सक्षम • देशी JioSaavn फ़ॉलबैक</string>
-    <string name="jiosaavn_disabled_sub">अक्षम • JioSaavn का उपयोग नहीं किया जाएगा</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">आँकड़े ताज़ा करें</string>
     <string name="stats_loading">आपके सुनने का इतिहास पढ़ना</string>

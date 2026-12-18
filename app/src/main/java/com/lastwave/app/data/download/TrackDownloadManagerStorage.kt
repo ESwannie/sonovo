@@ -26,17 +26,8 @@ import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.lossless.LosslessAudioStream
-import com.lastwave.app.data.lossless.LosslessMusicApi
 import android.media.AudioManager
 import android.media.MediaCodecList
-import com.lastwave.app.data.plugin.ModuleManager
-import com.lastwave.app.data.plugin.ModuleOfflineLicense
-import com.lastwave.app.data.plugin.ModulePlaybackResolver
-import com.lastwave.app.data.plugin.OfflineKeys
-import com.lastwave.app.data.plugin.OfflineSidecar
-import com.lastwave.app.data.plugin.SegmentedDashBridge
-import com.lastwave.app.data.plugin.SegmentedStreamDescriptor
 import com.lastwave.app.data.local.DownloadFolderStructure
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
@@ -818,7 +809,6 @@ internal suspend fun TrackDownloadManager.syncDownloadsFromStorageImpl() = withC
         for (track in missingTracks) {
             // The audio is gone; drop its companion lyrics file too.
             runCatching { deleteFileIfRecorded(track.lrcFilePath) }
-            forgetOfflineSidecar(track)
             downloadedTrackDao.delete(track)
         }
         existingEntities.removeAll(missingTracks.toSet())

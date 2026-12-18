@@ -86,13 +86,6 @@
     <string name="settings_downloads_empty">कोई ऑफ़लाइन गाना नहीं</string>
     <string name="settings_connectors">कनेक्टर्स</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify &amp; स्क्रॉबलर्स</string>
-    <string name="settings_modules_title">प्रदाता मॉड्यूल</string>
-    <string name="settings_modules_sub">ऐडऑन के साथ अतिरिक्त स्रोतों के बारे में पूछताछ की गई</string>
-    <string name="settings_modules_query_title">प्लेबैक के दौरान क्वेरी मॉड्यूल</string>
-    <string name="settings_modules_query_sub">ऐडऑन छूटने पर ऑन • मॉड्यूल तुरंत प्ले हिट करता है</string>
-    <string name="settings_modules_add">मॉड्यूल जोड़ें</string>
-    <string name="settings_modules_add_sub">एक एन्क्रिप्टेड .lwp पैकेज स्थापित करें</string>
-    <string name="settings_modules_empty">कोई मॉड्यूल स्थापित नहीं</string>
     <string name="settings_section_appearance">दिखावट</string>
     <string name="settings_theme_mode">थीम</string>
     <string name="settings_theme_mode_sub">सिस्टम डिफॉल्ट, लाइट या डार्क चुनें</string>
@@ -276,8 +269,6 @@
     <string name="settings_restore">पुनर्स्थापित करें</string>
     <string name="settings_restore_sub">बैकअप या प्लेलिस्ट JSON लोड करें</string>
     <string name="settings_section_about">परिचय</string>
-    <string name="settings_updates_support">अपडेट व सहायता</string>
-    <string name="settings_more_from_us">हमारी ओर से और</string>
     <string name="settings_diagnostics">डायग्नोस्टिक्स निर्यात करें</string>
     <string name="settings_diagnostics_sub">समस्या-निवारण हेतु लॉग साझा करें</string>
     <string name="settings_check_updates">अपडेट जाँचें</string>
@@ -1005,17 +996,7 @@
     <string name="dl_view_artist">कलाकार देखें (%1$s)</string>
     <string name="dl_view_album">एल्बम देखें (%1$s)</string>
     <!-- Provider modules screen -->
-    <string name="mod_addon_url">ऐडऑन यूआरएल</string>
     <string name="mod_test_cd">कनेक्शन का परीक्षण करें</string>
-    <string name="mod_test">टेस्ट</string>
-    <string name="mod_edit_cd">ऐडऑन यूआरएल संपादित करें</string>
-    <string name="mod_remove_cd">ऐडऑन हटाएँ</string>
-    <string name="mod_move_up_cd">ऊपर ले जाएं</string>
-    <string name="mod_move_down_cd">नीचे ले जाएं</string>
-    <string name="mod_addon_race">रेस</string>
-    <string name="mod_addon_race_desc">हर ऐडऑन से एक साथ पूछा जाता है; जिसके पास ट्रैक सबसे पहले मिलता है, वह उसे चलाता है</string>
-    <string name="mod_addon_order">क्रम</string>
-    <string name="mod_addon_order_desc">ऊपर दिए गए क्रम में एक के बाद एक ऐडऑन से पूछा जाता है</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">स्पष्ट</string>
     <string name="imp_paste_cd">चिपकाएँ</string>
@@ -1098,11 +1079,6 @@
     <string name="set_discord_paused_title">पॉज़ होने पर दिखाएं</string>
     <string name="set_discord_paused_on">चालू • पॉज़ किया गया कार्ड 10 मिनट तक दिखता रहता है</string>
     <string name="set_discord_paused_off">बंद • पॉज़ करते ही कार्ड हट जाता है</string>
-    <string name="set_tg_sub">टेलीग्राम पर @clashprojects से जुड़ें</string>
-    <string name="set_discord_support">कलह समर्थन</string>
-    <string name="set_discord_support_sub">हमारे डिस्कोर्ड समुदाय में शामिल हों</string>
-    <string name="set_more_apps_sub">टेलीग्राम पर @MaterialYouApp से जुड़ें</string>
-    <string name="toast_no_browser_tg">कोई संगत ब्राउज़र या टेलीग्राम ऐप उपलब्ध नहीं है</string>
     <string name="toast_no_browser">कोई संगत ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser_plain">कोई ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser_lfm">Last.fm को कनेक्ट करने के लिए कोई ब्राउज़र उपलब्ध नहीं है</string>

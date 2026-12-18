@@ -87,10 +87,8 @@
     <string name="set_automix_auto" formatted="false">"Faol • Frazaga mos o‘tish (Avtomatik)"</string>
     <string name="set_auto_quality_sub" formatted="false">"Ulanishingizga moslashadi • Wi-Fi sifatiga qadar"</string>
     <string name="player_add" formatted="false">"Qo'shish"</string>
-    <string name="mod_add_server_sub" formatted="false">"Boshqa bir vaqtda oqim qo'shimcha serverini qo'shing"</string>
     <string name="player_add_another_copy" formatted="false">"Boshqa nusxa qo'shing"</string>
     <string name="set_add_key" formatted="false">"Kalit qo'shing"</string>
-    <string name="set_add_streaming_addon" formatted="false">"Streaming qo'shimchasini qo'shing"</string>
     <string name="player_add_to_value">"%1$s ga qo'shing"</string>
     <string name="player_add_to_youtube_liked" formatted="false">"YouTube yoqdi"</string>
     <string name="auth_api_key_hint" formatted="false">"Avval quyida API kalitingizni qo‘shing, so‘ng ulaning."</string>
@@ -127,15 +125,10 @@
     <string name="pl_choose" formatted="false">"Bir yoki bir nechta pleylistni tanlang"</string>
     <string name="set_quality_hint" formatted="false">"Ushbu ulanish uchun afzal sifatni tanlang"</string>
     <string name="player_choose_video" formatted="false">"Videoni tanlang"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegramda @clashprojects"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjects qo'llab-quvvatlash"</string>
     <string name="player_close_video" formatted="false">"Videoni yopish"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Videoni yoping, albom rasmini ko'rsating"</string>
-    <string name="profile_community_and_discussions" formatted="false">"&amp; hamjamiyat muhokamalari"</string>
     <string name="set_connect_an_account_first" formatted="false">"Avval hisobni ulang"</string>
     <string name="set_account" formatted="false">"Spotify hisobini ulang"</string>
-    <string name="mod_connect_sub" formatted="false">"Shaxsiy yoki maxsus Addon server URL manziliga ulaning"</string>
-    <string name="profile_connect_with_us" formatted="false">"Biz bilan bog'laning"</string>
     <string name="set_connected" formatted="false">"Ulangan"</string>
     <string name="set_connected_sp_dc" formatted="false">"Ulangan (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Last.fm ga ulanmoqda…"</string>
@@ -153,11 +146,9 @@
     <string name="profile_do_not_show_again" formatted="false">"Boshqa ko'rsatma"</string>
     <string name="common_downloads" formatted="false">"Yuklashlar"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Streaming plaginini tahrirlash"</string>
     <string name="set_enabled" formatted="false">"Yoqilgan"</string>
     <string name="player_engine_routing" formatted="false">"Dvigatel marshruti"</string>
     <string name="set_engine_routing" formatted="false">"Dvigatel marshruti"</string>
-    <string name="mod_service_url_hint" formatted="false">"Shaxsiy Addon xizmatining URL manzilini kiriting (masalan, http://10.0.2.2:8787/a/&lt;token&gt;/ yoki maxsus xost):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Toʻliq ekran rejimidan chiqish"</string>
     <string name="set_canvas_sub" formatted="false">"Spotify-ning orqa fonda aylanma vizual videolarini oling va ijro eting"</string>
     <string name="player_find_the_right_video" formatted="false">"To'g'ri videoni toping"</string>
@@ -170,7 +161,6 @@
     <string name="haptics_strong_pulses" formatted="false">"Bass tomchilari uchun to'liq quvvatli impulslar."</string>
     <string name="player_fullscreen_lyrics" formatted="false">"To'liq ekran qo'shiq matni"</string>
     <string name="profile_get_better_recommendations" formatted="false">"Yaxshiroq tavsiyalar oling"</string>
-    <string name="set_community_support_sub" formatted="false">"Haqiqiy vaqtda yordam oling, xatolar haqida xabar bering, yangi nashrlarni toping va ishlab chiquvchilar hamjamiyatiga bevosita bog'laning."</string>
     <string name="set_haptic_mode" formatted="false">"Haptik rejim"</string>
     <string name="haptics_usb_paused" formatted="false">"Bit-Perfect USB DAC bypass faolligida teginishlar toʻxtatildi"</string>
     <string name="set_hardware" formatted="false">"Uskuna"</string>
@@ -184,7 +174,6 @@
     <string name="set_hide" formatted="false">"Yashirish"</string>
     <string name="player_high_definition" formatted="false">"Yuqori aniqlik"</string>
     <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
-    <string name="set_http_addon" formatted="false">"HTTP qo'shimchasi"</string>
     <string name="set_token" formatted="false">"Sp_dc tokenini import qiling"</string>
     <string name="set_import_sub" formatted="false">"Spotify pleylistlaringiz va Yoqtirgan qoʻshiqlaringizni ushbu ilova kutubxonasiga import qiling"</string>
     <string name="player_in_app_volume" formatted="false">"Ilova ichidagi ovoz balandligi"</string>
@@ -192,12 +181,10 @@
     <string name="player_pitch_sub" formatted="false">"Mustaqil temp va pitch cho'zilishi"</string>
     <string name="set_india" formatted="false">"Hindiston"</string>
     <string name="player_intensity" formatted="false">"Intensivlik"</string>
-    <string name="profile_join_support" formatted="false">"Qo'llab-quvvatlash xizmatiga qo'shiling"</string>
     <string name="set_sync_library_sub" formatted="false">"YT Music kutubxonangizni Sonovo bilan sinxronlashtiring"</string>
     <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm faqat imzolangan seans orqali scrobbing imkonini beradi va brauzersiz olishning yagona yo'li - parolingiz bilan. U HTTPS orqali to‘g‘ridan-to‘g‘ri Last.fmga bir marta yuboriladi va hech qachon saqlanmaydi."</string>
     <string name="set_sync_retry" formatted="false">"Oxirgi o'tish muvaffaqiyatsiz tugadi - avtomatik ravishda qayta urinib ko'radi"</string>
-    <string name="profile_lastwave_discord" formatted="false">"Sonovo Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Ovozli iboralar · 300–3200 Gts"</string>
     <string name="player_likely_match" formatted="false">" • mos kelishi mumkin"</string>
     <string name="player_linked" formatted="false">"Bog'langan"</string>
@@ -209,14 +196,10 @@
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz ochiq"</string>
     <string name="player_lyrics_options" formatted="false">"Qo'shiq variantlari"</string>
     <string name="common_lyrics_style" formatted="false">"Qo'shiq uslubi"</string>
-    <string name="profile_material_you_apps" formatted="false">"Material Siz ilovalari"</string>
-    <string name="profile_material_you_channel" formatted="false">"Kanalingiz materiallari"</string>
     <string name="player_minimize_to_player" formatted="false">"“Hozir ijro etilmoqda”ga kichraytiring"</string>
     <string name="set_more_from_us" formatted="false">"Bizdan ko'proq"</string>
     <string name="common_music_haptics" formatted="false">"Musiqa Haptika"</string>
     <string name="haptics_native_filters" formatted="false">"Butun qo'shiq uchun mahalliy; Filtrlar uchun DSP"</string>
-    <string name="profile_browser_hint" formatted="false">"Havolani ochish uchun brauzer mavjud emas"</string>
-    <string name="profile_no_browser" formatted="false">"Brauzer yoki Telegram ilovasi mavjud emas"</string>
     <string name="video_no_match_hint" formatted="false">"Hech qanday moslik topilmadi. Yuqoridagi aniq YouTube havolasini joylashtiring."</string>
     <string name="pl_create_hint" formatted="false">"Hali hech qanday pleylist yoʻq. Quyida birinchi pleylistingizni yarating."</string>
     <string name="profile_ok_thanks" formatted="false">"OK, rahmat"</string>
@@ -247,7 +230,6 @@
     <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
     <string name="player_queue_mix_count">"Navbat %1$s qoʻshiqlar miksasiga oʻtkazildi"</string>
     <string name="common_quick_actions" formatted="false">"Tezkor harakatlar"</string>
-    <string name="set_rejected_value">"Rejected: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"YouTube yoqdi"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Tezlik va ohangni tiklash"</string>
     <string name="set_restore_backup" formatted="false">"Zaxira nusxasi tiklansinmi?"</string>
@@ -274,7 +256,6 @@
     <string name="common_statistics" formatted="false">"Statistika"</string>
     <string name="set_radio_off_sub" formatted="false">"Navbat tugashi bilan to'xtating; hech narsa avtomatik ravishda qo'shilmaydi"</string>
     <string name="profile_stream_to_tv_or_speaker" formatted="false">"Televizor yoki karnayga uzating"</string>
-    <string name="set_streaming_addons" formatted="false">"Oqimli qo'shimchalar"</string>
     <string name="set_haptics_light_sub" formatted="false">"Qulay tinglash uchun nozik 35% pulse"</string>
     <string name="haptics_light_pulses" formatted="false">"Qulay tinglash uchun nozik pulslar."</string>
     <string name="haptics_battery_hint" formatted="false">"Quvvatni tejash uchun haptikani to'xtating"</string>
@@ -285,12 +266,10 @@
     <string name="player_tail_55_freeze" formatted="false">"Quyruq: 55% Freeze"</string>
     <string name="player_tail_dry" formatted="false">"Quyruq: quruq"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Meni YT Music tizimiga olib boring"</string>
-    <string name="mod_parallel_sources_sub" formatted="false">"So'rovlarni bevosita shaxsiy yoki jamoat Addon xizmatlaridan qabul qiling. Eng yaxshi audio oqim uchun bir vaqtning o'zida bir nechta yoqilgan qo'shimchalar so'rovi."</string>
     <string name="set_tap_to_download_value">"%1$s-ni yuklab olish uchun bosing"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Yangi versiyani yuklab olish uchun bosing"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Seansni boshqarish uchun bosing"</string>
     <string name="player_tap_to_retry" formatted="false">"Qayta urinish uchun bosing"</string>
-    <string name="profile_telegram_support" formatted="false">"Telegram qo'llab-quvvatlash"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; balandligi bog'langan"</string>
     <string name="player_text_size" formatted="false">"Matn hajmi"</string>
     <string name="pl_merge_confirm">"Bu mahalliy JSON faylidan %1$s pleylist(lar)ini birlashtiradi va avtomatik sinxronlashni qayta ulaydi."</string>
@@ -302,7 +281,6 @@
     <string name="haptics_fallback" formatted="false">"Ushbu uskunada ishlamaydi (DSP-ga qaytadi)"</string>
     <string name="pl_unknown_album" formatted="false">"Noma'lum albom"</string>
     <string name="pl_unknown_artist" formatted="false">"Noma'lum rassom"</string>
-    <string name="set_unreachable_value">"Ulanib boʻlmaydi: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"24-bit / 192 kHz gacha • Yo'qotishsiz FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"24-bit / 192 kHz gacha • Studio Master FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"320 kbps gacha • MP3 / AAC"</string>
@@ -332,13 +310,9 @@
     <string name="dl_song_artist_storage_summary">"%1$s qoʻshiqlari • %2$s ijrochilari • %3$s"</string>
     <string name="set_20s">"20s"</string>
     <string name="set_30s">"30s"</string>
-    <string name="addon_active_connected">Faol va ulangan</string>
-    <string name="addon_active_connected_info">Active and connected • %1$s</string>
     <string name="lyrics_contribute">Qo\'shiq matniga hissa qo\'shing</string>
     <string name="lyrics_contribute_on">Sonovo Lyrics bilan sinxronlangan qoʻshiq matni va ilova topadigan qoʻshiq kodlarini baham koʻring</string>
     <string name="lyrics_contribute_off">Hech narsa ulashilmaydi</string>
-    <string name="jiosaavn_enabled_sub">Yoqilgan • mahalliy JioSaavn zaxirasi</string>
-    <string name="jiosaavn_disabled_sub">Oʻchirilgan • JioSaavn ishlatilmaydi</string>
     <!-- Listening statistics. Translations are managed through Crowdin. -->
     <string name="stats_refresh">Statistikani yangilash</string>
     <string name="stats_loading">Tinglash tarixini o\'qish</string>
