@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.lastwave.app.data.jam.JamRepository
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -731,12 +732,7 @@ class SettingsPreferences @Inject constructor(
                 persistentShuffle = p.readSafely(Keys.PERSISTENT_SHUFFLE) ?: false,
                 suppressYouTubeLoginPrompt = p.readSafely(Keys.SUPPRESS_YOUTUBE_LOGIN_PROMPT) ?: false,
                 jamDisplayName = p.readSafely(Keys.JAM_DISPLAY_NAME)?.trim().orEmpty(),
-                jamServerUrl = p.readSafely(Keys.JAM_SERVER_URL)?.trim().let { raw ->
-                    when {
-                        raw.isNullOrBlank() || "clashgram.org" in raw || "clashprojects" in raw -> "wss://jam.sonovo.co.za/ws"
-                        else -> raw
-                    }
-                },
+                jamServerUrl = JamRepository.normalizeServerUrl(p.readSafely(Keys.JAM_SERVER_URL)),
                 jamRoomMode = p.readSafely(Keys.JAM_ROOM_MODE)?.trim().takeIf { it == "host_only" || it == "collaborative" } ?: "collaborative",
                 musicHapticsEnabled = p.readSafely(Keys.MUSIC_HAPTICS_ENABLED) ?: false,
                 musicHapticsMode = MusicHapticsMode.fromName(p.readSafely(Keys.MUSIC_HAPTICS_MODE)),
@@ -1296,8 +1292,7 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setJamServerUrl(url: String) {
-        val trimmed = url.trim().ifEmpty { "wss://jam.sonovo.co.za/ws" }
-        dataStore.edit { it[Keys.JAM_SERVER_URL] = trimmed }
+        dataStore.edit { it[Keys.JAM_SERVER_URL] = JamRepository.normalizeServerUrl(url) }
     }
 
     suspend fun setJamRoomMode(mode: String) {

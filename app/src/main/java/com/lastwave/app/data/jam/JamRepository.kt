@@ -86,6 +86,22 @@ class JamRepository @Inject constructor(
         private const val TAG = "LastWaveJam"
         // Our own Jam server (jam-server/ in this repo).
         const val DEFAULT_JAM_SERVER_WS = "wss://jam.sonovo.co.za/ws"
+
+        fun normalizeServerUrl(raw: String?): String {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty() || "clashgram.org" in trimmed || "clashprojects" in trimmed) {
+                return DEFAULT_JAM_SERVER_WS
+            }
+            val withScheme = when {
+                trimmed.startsWith("wss://", ignoreCase = true) || trimmed.startsWith("ws://", ignoreCase = true) -> trimmed
+                trimmed.startsWith("https://", ignoreCase = true) -> "wss://" + trimmed.substring(8)
+                trimmed.startsWith("http://", ignoreCase = true) -> "ws://" + trimmed.substring(7)
+                "://" in trimmed -> trimmed
+                else -> "wss://$trimmed"
+            }
+            val afterScheme = withScheme.substringAfter("://", "")
+            return if ('/' !in afterScheme && '?' !in afterScheme) "$withScheme/ws" else withScheme
+        }
     }
 
     private val json = Json {
@@ -135,7 +151,7 @@ class JamRepository @Inject constructor(
     init {
         scope.launch {
             settingsPreferences.settings.collect { settings ->
-                serverUrl = settings.jamServerUrl.ifBlank { DEFAULT_JAM_SERVER_WS }
+                serverUrl = normalizeServerUrl(settings.jamServerUrl)
             }
         }
     }
@@ -291,9 +307,17 @@ class JamRepository @Inject constructor(
         _sessionState.value = JamSessionState.Connecting(targetCode)
         pendingAction = action
 
-        val request = Request.Builder()
-            .url(serverUrl)
-            .build()
+        val normalizedUrl = normalizeServerUrl(serverUrl)
+        val request = try {
+            Request.Builder()
+                .url(normalizedUrl)
+                .build()
+        } catch (_: IllegalArgumentException) {
+            // Invalid custom URL must surface as an error state, never crash the UI thread.
+            pendingAction = null
+            _sessionState.value = JamSessionState.Error("Invalid Jam server URL")
+            return
+        }
 
         activeWebSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
