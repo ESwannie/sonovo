@@ -1,0 +1,11 @@
+{
+  "name": "sonovo-jam-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Rooms for Sonovo Jam: everyone in a room hears the same song at the same time.",
+  "license": "GPL-3.0-only",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "dependencies": { "ws": "^8.18.0" }
+}

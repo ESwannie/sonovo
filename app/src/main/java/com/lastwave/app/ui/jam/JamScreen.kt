@@ -131,15 +131,7 @@ fun JamScreen(
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldownUntil by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
-    val roomCounts by viewModel.roomCounts.collectAsStateWithLifecycle()
     val locked = cooldownUntil > 0L
-    // Refresh the "N listening" counts while on the join screen.
-    LaunchedEffect(uiState.isConnected) {
-        while (!uiState.isConnected) {
-            viewModel.refreshRoomCounts()
-            kotlinx.coroutines.delay(15_000L)
-        }
-    }
     var replyTo by remember { mutableStateOf<ChatMessagePayload?>(null) }
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -310,15 +302,6 @@ fun JamScreen(
 
                         // Mode Specific Form
                         if (setupModeIndex == 0) {
-                            // ALWAYS-ON ROOMS (INDIA / WORLD)
-                            JamStationsList(
-                                accent = jamAccent,
-                                onAccent = onJamAccent,
-                                enabled = !uiState.isConnecting,
-                                onJoin = { viewModel.joinJamSession(it) },
-                                counts = roomCounts,
-                            )
-
                             // JOIN ROOM FORM
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

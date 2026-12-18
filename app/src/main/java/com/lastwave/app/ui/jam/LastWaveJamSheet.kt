@@ -13,7 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -110,14 +115,7 @@ fun LastWaveJamSheet(
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldownUntil by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
-    val roomCounts by viewModel.roomCounts.collectAsStateWithLifecycle()
     val locked = cooldownUntil > 0L
-    LaunchedEffect(uiState.isConnected) {
-        while (!uiState.isConnected) {
-            viewModel.refreshRoomCounts()
-            kotlinx.coroutines.delay(15_000L)
-        }
-    }
     var replyTo by remember { mutableStateOf<com.lastwave.app.data.jam.ChatMessagePayload?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val clipboard = LocalClipboardManager.current
@@ -133,6 +131,14 @@ fun LastWaveJamSheet(
     var customServerUrlInput by remember(uiState.serverUrl) { mutableStateOf(uiState.serverUrl) }
 
     val chatListState = rememberLazyListState()
+
+    // The lobby is taller than the space left above the keyboard: scroll it, and keep the
+    // server field and Save button in view while typing.
+    val lobbyScroll = rememberScrollState()
+    val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    LaunchedEffect(imeOpen, showAdvancedServer) {
+        if (imeOpen && showAdvancedServer) lobbyScroll.animateScrollTo(lobbyScroll.maxValue)
+    }
 
     LaunchedEffect(chatMessages.size) {
         if (chatMessages.isNotEmpty()) {
@@ -151,6 +157,7 @@ fun LastWaveJamSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
+                .then(if (!uiState.isConnected) Modifier.verticalScroll(lobbyScroll) else Modifier)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -260,15 +267,6 @@ fun LastWaveJamSheet(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 if (selectedTabIndex == 0) {
-                    JamStationsList(
-                        accent = LimeAccent,
-                        onAccent = DarkTeal,
-                        enabled = !uiState.isConnecting,
-                        onJoin = { viewModel.joinJamSession(it) },
-                        counts = roomCounts,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
                     // Join Room Tab
                     Card(
                         modifier = Modifier.fillMaxWidth(),

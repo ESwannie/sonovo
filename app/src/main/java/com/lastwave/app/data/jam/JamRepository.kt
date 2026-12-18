@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -85,9 +84,8 @@ class JamRepository @Inject constructor(
 ) {
     companion object {
         private const val TAG = "LastWaveJam"
-        // Default production sync daemon address
-        const val DEFAULT_JAM_SERVER_WS = "wss://jam.clashgram.org/ws"
-        const val DEFAULT_JAM_SERVER_HTTP = "https://jam.clashgram.org"
+        // Our own Jam server (jam-server/ in this repo).
+        const val DEFAULT_JAM_SERVER_WS = "wss://jam.sonovo.co.za/ws"
     }
 
     private val json = Json {
@@ -122,28 +120,6 @@ class JamRepository @Inject constructor(
         }
     }
 
-    /**
-     * Live listener counts for the always-on rooms ({code: count}). Empty on
-     * any failure, so the join screen just omits the counts.
-     */
-    suspend fun fetchRoomCounts(): Map<String, Int> = withContext(Dispatchers.IO) {
-        try {
-            val httpUrl = serverUrl
-                .replaceFirst("wss://", "https://")
-                .replaceFirst("ws://", "http://")
-                .substringBefore("/ws")
-                .trimEnd('/') + "/rooms"
-            val request = Request.Builder().url(httpUrl).build()
-            okHttpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use emptyMap<String, Int>()
-                val body = response.body?.string().orEmpty()
-                json.decodeFromString<RoomsResponse>(body).rooms.associate { it.code to it.participants }
-            }
-        } catch (e: Exception) {
-            emptyMap()
-        }
-    }
-
     private val _notice = MutableStateFlow<JamNotice?>(null)
     val notice: StateFlow<JamNotice?> = _notice.asStateFlow()
 
@@ -165,8 +141,8 @@ class JamRepository @Inject constructor(
     }
 
     /**
-     * Shareable https link. Opens the web invite page, which launches whichever
-     * LastWave is installed and previews with the room code in chat apps.
+     * Shareable https link. Opens the server's invite page, which opens Sonovo
+     * and previews with the room code in chat apps.
      */
     fun inviteLink(code: String): String {
         val base = serverUrl
@@ -190,12 +166,6 @@ class JamRepository @Inject constructor(
         val name = displayName.trim().takeIf { it.isNotEmpty() } ?: "Listener"
         if (code.isEmpty()) {
             _sessionState.value = JamSessionState.Error("Room code is required")
-            return
-        }
-        if (JamStations.any { it.code == code } &&
-            displayName.trim().lowercase() in setOf("", "listener", "host", "guest", "user", "anonymous")
-        ) {
-            _sessionState.value = JamSessionState.Error("Pick your own display name to join this public room")
             return
         }
 

@@ -83,17 +83,6 @@ class LastWaveJamViewModel @Inject constructor(
     /** Wall-clock ms until which pause/skip are locked in a public room; 0 = free. */
     val cooldownUntilMs: StateFlow<Long> = jamRepository.cooldownUntilMs
 
-    private val _roomCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
-    /** Live listener counts for the always-on rooms, keyed by room code. */
-    val roomCounts: StateFlow<Map<String, Int>> = _roomCounts.asStateFlow()
-
-    fun refreshRoomCounts() {
-        viewModelScope.launch {
-            val counts = jamRepository.fetchRoomCounts()
-            if (counts.isNotEmpty()) _roomCounts.value = counts
-        }
-    }
-
     fun grantHost(userId: String) = jamRepository.grantHost(userId)
 
     fun revokeHost(userId: String) = jamRepository.revokeHost(userId)

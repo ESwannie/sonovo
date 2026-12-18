@@ -68,14 +68,6 @@ fun parseJamCode(raw: String): String {
     return tail.takeWhile { it != '&' && it != '#' && !it.isWhitespace() }.uppercase()
 }
 
-/** Always-active stations provisioned by the server. */
-data class JamStation(val code: String, val title: String, val blurb: String)
-
-val JamStations = listOf(
-    JamStation("INDIA", "India", "Always-on room for India"),
-    JamStation("WORLD", "International", "Always-on room for everyone else"),
-)
-
 @Serializable
 data class SendChatRequest(
     @SerialName("text") val text: String,
@@ -86,18 +78,6 @@ data class SendChatRequest(
 data class CooldownPayload(
     @SerialName("retry_at_ms") val retryAtMs: Long = 0L,
     @SerialName("window_ms") val windowMs: Long = 0L,
-)
-
-@Serializable
-data class RoomInfoPayload(
-    @SerialName("code") val code: String = "",
-    @SerialName("name") val name: String = "",
-    @SerialName("participants") val participants: Int = 0,
-)
-
-@Serializable
-data class RoomsResponse(
-    @SerialName("rooms") val rooms: List<RoomInfoPayload> = emptyList(),
 )
 
 @Serializable
