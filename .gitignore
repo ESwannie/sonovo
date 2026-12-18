@@ -56,17 +56,12 @@ keystore_credentials.txt
 .env
 .wrangler/
 .gradle_home/
-# Bundled provider modules (.lwp packages)
-app/src/main/assets/modules/
-*.lwp
 tools/*
 provider.js
 # Single raw provider source at repo base only (plaintext JSON, encrypted at build)
 provider.json
 # Local Kotlin daemon state
 .kotlin/
-# Native generated secrets (CI only, never commit)
-app/src/main/cpp/SecretsBridge_generated.h
 
 
 # Addon service & credentials (never commit)
@@ -104,3 +99,6 @@ scratch/
 
 # Wrapped web prototype (reference only, do not commit)
 wrapped-prototype/
+# Local design references and screenshots of other apps, never published
+shots/
+design/

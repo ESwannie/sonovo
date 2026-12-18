@@ -2,22 +2,19 @@
 
 ## Supported Versions
 
-Security fixes are provided for the latest stable release of LastWave.
+Security fixes are provided for the latest stable release of Sonovo.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 5.0.x   | Yes                |
-| < 5.0.0 | No                 |
+| Latest release | Yes           |
+| Older releases | No            |
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in LastWave, please report it privately rather than creating a public issue.
+If you discover a security vulnerability in Sonovo, please report it privately rather than creating a public issue.
 
 ### How to Report
-* Reach out privately to the maintainers on Telegram:
-  * Channel: https://t.me/clashprojects
-  * Discussion Group: https://t.me/clashdiscussion
-* Alternatively, submit a private security advisory through the GitHub repository.
+* Submit a private security advisory through the GitHub repository (Security tab, "Report a vulnerability").
 * Include:
   * Description of the vulnerability
   * Affected versions and components
@@ -29,4 +26,4 @@ If you discover a security vulnerability in LastWave, please report it privately
 * **Assessment & mitigation plan:** Within 5 business days.
 * **Public disclosure:** Coordinated after a patched release is published.
 
-Thank you for helping keep LastWave secure for all users.
+Thank you for helping keep Sonovo secure for all users.

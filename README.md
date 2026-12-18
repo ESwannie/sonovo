@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="docs/banner.png" alt="Sonovo: a YouTube Music client for Android" width="100%">
+
 <h1>Sonovo</h1>
 
-**A fast, native YouTube Music client for Android, with Material 3 Expressive and Liquid Glass UI, Bit-Perfect playback, Automix, Lossless addons and advanced audiophile features.**
+**A fast, native YouTube Music client for Android, with Material 3 Expressive and Liquid Glass UI, Bit-Perfect USB output, Automix, Listen Together and advanced audiophile features.**
 
 <sub>Sonovo is a fork of <a href="https://github.com/Clash-Projects/LastWave-native">LastWave</a> by Clash-Projects, licensed under GPL-3.0.</sub>
 
@@ -14,7 +16,7 @@
 
 Sonovo is a native YouTube Music client for Android that looks great and sounds even better. It gives you a clean, fluid design that adapts to your music.
 
-For audio lovers, it packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
+For audio lovers, it packs Bit-Perfect USB DAC output, local FLAC playback, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
 
 ---
 
@@ -27,7 +29,7 @@ For audio lovers, it packs Bit-Perfect USB DAC output, Lossless FLAC addon suppo
 #### Playback
 - Stream any track or video from YouTube Music
 - Background playback with lockscreen & Android Auto controls
-- High-res audio downloads with embedded tags & `.lrc` lyrics
+- Audio downloads with embedded tags & `.lrc` lyrics
 - Download & cache for offline listening
 - Skip silence & sleep timer
 
@@ -36,7 +38,7 @@ For audio lovers, it packs Bit-Perfect USB DAC output, Lossless FLAC addon suppo
 
 #### Audio
 - Bit-Perfect USB DAC output (direct hardware bypass)
-- Lossless FLAC addon support (up to 24-bit Hi-Res)
+- Plays the FLAC and other music files on your device, untouched
 - 15-band Parametric Equalizer & AutoEQ headphone presets
 - Smart Automix transitions & smooth crossfade
 - Audio normalization (ReplayGain / LUFS)
@@ -72,7 +74,7 @@ For audio lovers, it packs Bit-Perfect USB DAC output, Lossless FLAC addon suppo
     <td width="50%" valign="top">
 
 #### Social
-- Listen together with friends in real-time
+- Listen together with friends in real time (Sonovo Jam, hosted by Sonovo)
 - Built-in Last.fm scrobbler with background tracking
 - Safe Discord Rich Presence with live album art
 - Export and share lyrics as aesthetic quote cards
@@ -97,7 +99,7 @@ For audio lovers, it packs Bit-Perfect USB DAC output, Lossless FLAC addon suppo
 
 ## Installation
 
-Download the APK for the latest version and install it on an Android 7.0+ (API 24+) device. Optional audio features (Bit-Perfect output, AutoEQ presets, Lossless addons) are under **Settings → Audio**.
+Download the APK for the latest version and install it on an Android 7.0+ (API 24+) device. Optional audio features (Bit-Perfect output, AutoEQ presets) are under **Settings → Audio**.
 
 ## Building from Source
 
@@ -142,5 +144,5 @@ Sonovo is free software under the [GNU General Public License v3.0](LICENSE). Co
 Sonovo is an open-source, non-commercial application developed strictly for educational and research purposes.
 
 - **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or any of their subsidiaries.
-- **Content Delivery:** Sonovo does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
+- **Content Delivery:** Sonovo does not host or distribute copyrighted media. All playback streams and metadata are resolved on your device from public endpoints. The only server Sonovo runs is the Jam server, which relays playback state between people in a room and stores nothing.
 - **Trademarks:** All product names, logos, trademarks, and registered trademarks belong to their respective owners.

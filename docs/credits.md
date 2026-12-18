@@ -2,7 +2,7 @@
 
 Here are many more who helped us a lot, thankuuuuuuuuu >3333
 
-Everyone and everything LastWave builds on, in one place.
+Sonovo is a fork of [LastWave Native](https://github.com/Clash-Projects/LastWave-Native). This is everyone and everything Sonovo and LastWave build on, in one place.
 
 ## Open-source projects
 
@@ -49,7 +49,6 @@ Everyone and everything LastWave builds on, in one place.
 
 - **[LastWave Desktop](https://github.com/Clash-Projects/LastWave-Desktop)**: client order and resolver ideas shared with Native
 - **[LastWave-X](https://github.com/Clash-Projects/LastWave-X)**: auto-Premium stream detection
-- **[LastWave Lyrics API](https://github.com/Clash-Projects/LastWaveLyricsAPI)**: LastWave's own lyrics server
 
 ## People
 

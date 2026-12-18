@@ -1,0 +1,14 @@
+Sonovo
+Copyright (c) Sonovo contributors
+
+Sonovo is a fork of LastWave Native (https://github.com/Clash-Projects/LastWave-Native),
+Copyright (c) the LastWave authors, and is distributed under the GNU General Public
+License v3.0 (see LICENSE). Most of the code in this repository was written by the
+LastWave authors and contributors.
+
+Third-party projects Sonovo uses, with their licences, are listed in docs/credits.md.
+Native components include Oboe (Apache-2.0), libsoxr (LGPL-2.1) and the Decent USB
+Audio Driver; their own licence terms apply to those parts.
+
+Sonovo is not affiliated with or endorsed by YouTube, Google, SoundCloud, Spotify,
+Last.fm or any other service it can connect to. All trademarks belong to their owners.
