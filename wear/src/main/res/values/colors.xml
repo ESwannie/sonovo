@@ -5,8 +5,6 @@
          never flashes a mismatched color. -->
     <color name="splash_background">#FF100F0F</color>
 
-    <!-- LastWave app icon (Aug 2026 restore): the lime circle behind the
-         four bars in the official logo. Used as the adaptive icon's
-         background layer, paired with ic_launcher_foreground for the bars. -->
-    <color name="ic_launcher_background">#FFC9FB00</color>
+    <!-- Sonovo wine background for the Wear OS adaptive icon. -->
+    <color name="ic_launcher_background">#FF8E2F45</color>
 </resources>
