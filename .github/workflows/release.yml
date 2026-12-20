@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Git Tag (e.g., 5.4.1)'
+        description: 'Git Tag (e.g., 1.0.0)'
         required: true
-        default: '5.4.1'
+        default: '1.0.0'
       release_name:
-        description: 'Release Title (e.g., Sonovo 5.4.1)'
+        description: 'Release Title (e.g., Sonovo v1.0.0)'
         required: true
-        default: 'Sonovo v5.4.1'
+        default: 'Sonovo v1.0.0'
       release_notes:
         description: 'Changelog / Release Notes'
         required: false
@@ -91,10 +91,10 @@ jobs:
       - name: Add swap space on standard GitHub runners
         if: vars.USE_BLACKSMITH != 'true'
         run: |
-          sudo fallocate -l 6G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 6G /swapfile2
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
           free -h
 
       - name: Grant Gradle execute permission
@@ -175,9 +175,6 @@ jobs:
               ;;
             android7)
               cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-v${TAG}-android7.apk"
-              ;;
-            tv)
-              cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-tv-v${TAG}.apk"
               ;;
           esac
           ls -lh final_apk/
