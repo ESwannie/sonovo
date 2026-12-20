@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sonovo | A YouTube Music client for Android</title>
+<title>Sonovo | Native music player for Android</title>
 <meta name="description" content="Sonovo is a native Android YouTube Music client with bit-perfect USB output, AutoEQ, synced lyrics and Listen Together. Free and open source.">
 <meta name="theme-color" content="#0c0c0e">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<meta property="og:title" content="Sonovo | A YouTube Music client for Android">
-<meta property="og:description" content="Bit-perfect and open source. A YouTube Music client for Android.">
+<meta property="og:title" content="Sonovo | Native music player for Android">
+<meta property="og:description" content="Bit-perfect output, AutoEQ, synced lyrics and Listen Together. Free and open source for Android.">
 <link rel="preload" href="assets/fonts/manrope.ttf" as="font" type="font/ttf" crossorigin>
 <!--
   Direction: a gig poster that plays. Three colours only (ink, cream and the logo's wine), huge type and
@@ -41,7 +41,7 @@ img{display:block;max-width:100%}
 
 /* display type: condensed, heavy, upper case */
 .d{font-family:var(--display);font-weight:800;line-height:.92;letter-spacing:-.05em}
-.w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .12em .08em 0;margin:0 -.12em -.08em 0}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .12em .24em 0;margin:0 -.12em -.24em 0}
 .w>span{display:inline-block;will-change:transform}
 .tag{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 
@@ -68,7 +68,7 @@ nav .btn{min-height:42px;padding:0 20px;font-size:14px}
 .hero{position:relative;min-height:100svh;background:var(--ink);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:calc(var(--hdr) + clamp(20px,4vh,56px))}
 .glow{position:absolute;left:50%;top:88%;width:min(110vw,1400px);aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(142,47,69,.6),rgba(142,47,69,0));pointer-events:none}
 .hero .copy{position:relative;z-index:2;width:min(1320px,100% - 40px)}
-.hero h1{font-size:clamp(44px,min(7vw,10vh),112px);font-weight:800;letter-spacing:-.05em;line-height:.95;max-width:12ch;margin:18px auto 0}
+.hero h1{font-size:clamp(44px,min(7vw,10vh),112px);font-weight:800;letter-spacing:-.05em;line-height:1.02;max-width:12ch;margin:18px auto 0}
 .hero .lead{color:var(--mute);font-size:clamp(16px,1.3vw,19px);margin-top:16px}
 .hero .cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:24px}
 .stage{position:relative;z-index:1;flex:1;width:100%;min-height:clamp(200px,30vh,380px);margin-top:clamp(28px,4.5vh,52px)}
@@ -238,7 +238,7 @@ footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
 <section class="hero" id="top">
  <div class="glow" aria-hidden="true"></div>
  <div class="copy">
-  <p class="tag" data-fade>YouTube Music for Android</p>
+  <p class="tag" data-fade>Native music player for Android</p>
   <h1 data-split>Your music, sounding its best.</h1>
   <p class="lead" data-fade>Bit-perfect output, a ten-band EQ and no ads.</p>
   <div class="cta" data-fade>
