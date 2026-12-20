@@ -49,6 +49,9 @@ jobs:
           - variant: android7
             tasks: ':app:assembleRelease'
             arguments: '-PminSdk=24'
+          - variant: tv
+            tasks: ':app:assembleRelease'
+            arguments: '-PandroidTv=true'
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -191,6 +194,9 @@ jobs:
             android7)
               cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-v${TAG}-android7.apk"
               ;;
+            tv)
+              cp "$(PICK_RELEASE_APK)" "final_apk/Sonovo-tv-v${TAG}.apk"
+              ;;
           esac
           ls -lh final_apk/
 
@@ -264,10 +270,11 @@ jobs:
 
           | Package | Recommended OS | Description |
           | :--- | :--- | :--- |
-          | **`Sonovo-v__TAG__-universal.apk`** (~22 MB) | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
-          | **`Sonovo-v__TAG__-universal-uncompressed.apk`** (~89 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
-          | **`Sonovo-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
-          | **`Sonovo-wear-v__TAG__.apk`** | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
+          | **`Sonovo-v__TAG__-universal.apk`** (~49 MB) | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
+          | **`Sonovo-v__TAG__-universal-uncompressed.apk`** (~126 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
+          | **`Sonovo-v__TAG__-android7.apk`** (~39 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
+          | **`Sonovo-tv-v__TAG__.apk`** | **Google TV / Android TV (Android 10+)** | **TV Variant.** Landscape D-pad UI with Leanback launcher banner, synced lyrics and Jam support. |
+          | **`Sonovo-wear-v__TAG__.apk`** (~9 MB) | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
 
           > [!WARNING]
           > **Notice for Android 7.0 – 9.0 Users (`Sonovo-v__TAG__-android7.apk`):**

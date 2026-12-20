@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.download.SafTreeFiles
 import com.lastwave.app.data.jam.ChatMessagePayload
 import com.lastwave.app.data.jam.JamProtocolConstants
-import com.lastwave.app.data.jam.JamStations
 import com.lastwave.app.data.jam.parseJamCode
 import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import com.lastwave.app.data.local.DownloadFolderStructure
@@ -219,7 +218,6 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     val chats by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldown by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
-    val counts by viewModel.roomCounts.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     var section by rememberSaveable { mutableStateOf("Player") }
     var chatInput by rememberSaveable { mutableStateOf("") }
@@ -232,12 +230,6 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
         if (!initialCode.isNullOrBlank() && !state.isConnected) {
             viewModel.setPendingCode(parseJamCode(initialCode))
             viewModel.joinJamSession()
-        }
-    }
-    LaunchedEffect(state.isConnected) {
-        if (!state.isConnected) while (true) {
-            viewModel.refreshRoomCounts()
-            kotlinx.coroutines.delay(15_000L)
         }
     }
     val canControl = state.isHost || state.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
@@ -259,8 +251,6 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                 }) }
                 item("modes") { ManagementChoices(modes, state.roomMode, viewModel::setPendingRoomMode) { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" } }
                 item("create") { TvButton("Create room", { viewModel.startJamSession() }) }
-                item("stations") { TvHeading("Live stations") }
-                items(JamStations, key = { it.code }) { station -> TvButton("${station.title} · ${counts[station.code] ?: 0} listening", { viewModel.joinJamSession(station.code) }, Modifier.fillMaxWidth()) }
             }
             item("server") { OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Jam server URL") }, singleLine = true) }
             item("server_actions") { ManagementActions("Save server" to { viewModel.setCustomServerUrl(server) }, "Reset server" to viewModel::resetServerUrl) }
