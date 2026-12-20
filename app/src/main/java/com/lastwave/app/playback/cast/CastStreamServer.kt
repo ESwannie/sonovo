@@ -92,9 +92,17 @@ internal class CastStreamServer(
                 if (start >= total || end < start) return rangeError(total)
             }
             val length = if (total >= 0) end - start + 1 else C.LENGTH_UNSET.toLong()
+            val status = if (range == null) Response.Status.OK else Response.Status.PARTIAL_CONTENT
+            if (session.method == Method.HEAD) {
+                // HEAD must not open a DataSourceInputStream: NanoHTTPD never reads or closes it.
+                val head = newFixedLengthResponse(status, source.mimeType, "")
+                if (length >= 0) head.addHeader("Content-Length", length.toString())
+                head.addHeader("Accept-Ranges", "bytes")
+                if (range != null) head.addHeader("Content-Range", "bytes $start-$end/$total")
+                return cors(head)
+            }
             input = DataSourceInputStream(dataSourceFactory.createDataSource(), spec.buildUpon()
                 .setPosition(start).setLength(length).build())
-            val status = if (range == null) Response.Status.OK else Response.Status.PARTIAL_CONTENT
             val response = if (length >= 0) {
                 newFixedLengthResponse(status, source.mimeType, input, length)
             } else {

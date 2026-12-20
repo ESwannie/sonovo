@@ -26,6 +26,36 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "SonovoCast"
 
+internal enum class CastStatusAction { IGNORE, UPDATE_ONLY, TRACK_ENDED, PLAYBACK_ERROR }
+
+/**
+ * Decides how a receiver status update applies to the currently loaded track.
+ * Google Cast Default Media Receiver / Android TV clears [reportedContentId] to null
+ * when transitioning to PLAYER_STATE_IDLE (IDLE_REASON_FINISHED / IDLE_REASON_ERROR),
+ * so we must still honor those terminal idle reasons once loading has completed.
+ */
+internal fun evaluateCastStatus(
+    loading: Boolean,
+    expectedContentId: String?,
+    reportedContentId: String?,
+    playerState: Int,
+    idleReason: Int,
+): CastStatusAction {
+    if (loading || expectedContentId == null) return CastStatusAction.IGNORE
+    if (reportedContentId != null && reportedContentId != expectedContentId) {
+        return CastStatusAction.IGNORE
+    }
+    if (playerState == MediaStatus.PLAYER_STATE_IDLE) {
+        return when (idleReason) {
+            MediaStatus.IDLE_REASON_FINISHED -> CastStatusAction.TRACK_ENDED
+            MediaStatus.IDLE_REASON_ERROR -> CastStatusAction.PLAYBACK_ERROR
+            else -> CastStatusAction.IGNORE
+        }
+    }
+    if (reportedContentId == null) return CastStatusAction.IGNORE
+    return CastStatusAction.UPDATE_ONLY
+}
+
 internal class CastPlayback(
     private val context: Context,
     private val owner: MusicPlayer,
@@ -100,13 +130,13 @@ internal class CastPlayback(
         loading = true
         requestedPlaying = autoplay
         owner.castBuffering(autoplay)
-        // Only stop media the receiver actually has: a fresh receiver reports UNKNOWN, not IDLE,
-        // and answers a stop() without a media session with "Invalid Request".
-        client?.takeIf { it.hasMediaSession() && it.playerState != MediaStatus.PLAYER_STATE_IDLE }?.stop()
+        // Pause instead of stop() so we silence the outgoing track while resolving the next
+        // without tearing down the receiver session and racing remote.load().
+        client?.takeIf { it.hasMediaSession() && it.isPlaying }?.pause()
         loadJob = scope.launch(Dispatchers.Main.immediate) {
             try {
                 val resolved = owner.resolveCastStream(track)
-                val streamServer = server ?: createServer()
+                val streamServer = server?.takeIf { it.isAlive } ?: createServer()
                 val url = streamServer.publish(resolved)
                 contentId = url
                 Log.i(TAG, "load ${track.title} as ${resolved.mimeType} from $url at ${snapshot.positionMs}ms")
@@ -184,22 +214,31 @@ internal class CastPlayback(
 
     private fun updateState() {
         val remote = client ?: return
-        val expected = contentId ?: return
-        if (loading || remote.mediaInfo?.contentId != expected) return
-        owner.updateCastState(remote.isPlaying, remote.isBuffering,
-            remote.approximateStreamPosition, remote.streamDuration,
-            remote.mediaStatus?.playbackRate?.toFloat() ?: 1f)
-        if (remote.playerState == MediaStatus.PLAYER_STATE_IDLE) {
-            when (remote.idleReason) {
-                MediaStatus.IDLE_REASON_FINISHED -> {
-                    contentId = null
-                    owner.castTrackEnded()
-                }
-                MediaStatus.IDLE_REASON_ERROR -> {
-                    Log.w(TAG, "receiver reported a playback error")
-                    contentId = null
-                    owner.castError("This audio could not be played on Chromecast")
-                }
+        when (
+            evaluateCastStatus(
+                loading = loading,
+                expectedContentId = contentId,
+                reportedContentId = remote.mediaInfo?.contentId,
+                playerState = remote.playerState,
+                idleReason = remote.idleReason,
+            )
+        ) {
+            CastStatusAction.IGNORE -> return
+            CastStatusAction.UPDATE_ONLY -> {
+                owner.updateCastState(
+                    remote.isPlaying, remote.isBuffering,
+                    remote.approximateStreamPosition, remote.streamDuration,
+                    remote.mediaStatus?.playbackRate?.toFloat() ?: 1f,
+                )
+            }
+            CastStatusAction.TRACK_ENDED -> {
+                contentId = null
+                owner.castTrackEnded()
+            }
+            CastStatusAction.PLAYBACK_ERROR -> {
+                Log.w(TAG, "receiver reported a playback error")
+                contentId = null
+                owner.castError("This audio could not be played on Chromecast")
             }
         }
     }
