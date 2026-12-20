@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Releases | Sonovo</title>
+<meta name="description" content="Download the latest signed Sonovo APK for Android directly. Free and open source (GPL-3.0).">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/manrope.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Manrope;src:url(assets/fonts/manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Spline Sans Mono";src:url(assets/fonts/spline-sans-mono-500.ttf) format("truetype");font-weight:500;font-display:swap}
+:root{
+  --ink:#0c0c0e;--ink2:#16161a;--ink3:#1e1e24;--cream:#f3eee6;--mute:#a7a29b;--wine:#8e2f45;--wine2:#a83852;--soft:rgba(243,238,230,.78);
+  --hdr:76px;--sans:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"Spline Sans Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ink);overflow-x:clip;scrollbar-width:none;-webkit-tap-highlight-color:transparent}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
+body{background:var(--ink);color:var(--cream);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100svh;position:relative;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cream);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1320px,100% - 56px);margin:0 auto}
+.glow{position:fixed;left:50%;top:-180px;width:min(110vw,1200px);height:620px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(142,47,69,.32),rgba(142,47,69,0));pointer-events:none;z-index:0}
+
+header{position:sticky;top:0;z-index:20;height:var(--hdr);background:rgba(12,12,14,.84);backdrop-filter:blur(14px)}
+nav{display:flex;align-items:center;height:var(--hdr);gap:32px}
+nav .logo img{height:24px;width:auto;display:block}
+nav ul{display:flex;gap:30px;list-style:none;margin-left:auto;padding:0;font-size:15px;font-weight:500}
+nav ul a{text-decoration:none;opacity:.75;transition:opacity .2s}
+nav ul a:hover,nav ul a.on{opacity:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font:600 15px/1 var(--sans);text-decoration:none;border:0;cursor:pointer;transition:transform .18s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.p{background:var(--cream);color:var(--ink)}.btn.p:hover{background:#fff}
+.btn.s{background:rgba(255,255,255,.09);color:var(--cream)}.btn.s:hover{background:rgba(255,255,255,.16)}
+nav .btn{min-height:42px;padding:0 20px;font-size:14px}
+.ic{width:18px;height:18px;flex:none}
+
+main{position:relative;z-index:1;padding:56px 0 96px}
+.tag{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.hero-head{margin-bottom:44px}
+.hero-head h1{font-size:clamp(42px,6vw,74px);font-weight:800;letter-spacing:-.045em;line-height:1.02;margin-top:12px}
+.hero-head p{color:var(--mute);font-size:18px;margin-top:12px;max-width:52ch}
+
+.latest{background:linear-gradient(155deg,rgba(142,47,69,.26),rgba(22,22,26,.96) 52%);border:1px solid rgba(243,238,230,.1);border-radius:28px;padding:clamp(26px,4vw,42px)}
+.l-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.ver-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ver{font-size:clamp(32px,4vw,48px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.pill{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:6px 11px;border-radius:999px;background:var(--wine);color:var(--cream);font-weight:600}
+.meta{color:var(--mute);font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+
+.primary-dl{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.primary-dl .btn.p{min-height:54px;padding:0 28px;font-size:16px}
+.primary-note{color:var(--soft);font-size:14px}
+
+.notes{margin-top:30px;padding-top:26px;border-top:1px solid rgba(243,238,230,.09)}
+.notes h2{font-size:15px;font-weight:700;letter-spacing:.01em;margin-bottom:12px;color:var(--cream)}
+.notes ul{padding-left:18px;display:grid;gap:7px;color:var(--soft);font-size:15px}
+.notes code{font-family:var(--mono);font-size:13px;color:var(--cream)}
+
+.sec-h{margin:56px 0 18px;display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sec-h h2{font-size:24px;font-weight:750;letter-spacing:-.025em}
+.variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.v-card{background:var(--ink2);border:1px solid rgba(243,238,230,.07);border-radius:20px;padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;transition:border-color .2s,background .2s}
+.v-card:hover{border-color:rgba(243,238,230,.18);background:var(--ink3)}
+.v-card h3{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v-card .rec{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(142,47,69,.32);color:#f3c4cf}
+.v-card p{color:var(--mute);font-size:14px;margin-top:4px}
+.v-card .file{font-family:var(--mono);font-size:12px;color:rgba(243,238,230,.52);margin-top:8px;word-break:break-all}
+.v-card .btn{min-height:42px;padding:0 16px;font-size:14px;flex:none}
+
+.steps{margin-top:44px;background:var(--ink2);border-radius:22px;padding:24px 28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step .num{font-family:var(--mono);font-size:12px;color:#d68396;letter-spacing:.08em}
+.step h3{font-size:16px;font-weight:700;margin-top:4px}
+.step p{color:var(--mute);font-size:14px;margin-top:4px}
+
+.extras{margin-top:20px;display:grid;gap:10px}
+details{background:var(--ink2);border-radius:18px;padding:18px 22px}
+summary{cursor:pointer;font-size:16px;font-weight:650;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:22px;line-height:1;color:var(--mute)}
+details[open] summary:after{content:"-"}
+pre{margin-top:14px;padding:14px 16px;background:#0a0a0c;border-radius:12px;font-family:var(--mono);font-size:12px;color:var(--soft);overflow-x:auto;line-height:1.7}
+
+footer{padding:40px 0 48px;color:var(--mute);font-size:14px;text-align:center}
+footer a{text-decoration:underline;text-underline-offset:3px}
+
+@media(max-width:900px){
+  :root{--hdr:64px}
+  .wrap{width:calc(100% - 40px)}
+  nav ul{display:none}
+  nav .btn{margin-left:auto}
+  .variants,.steps{grid-template-columns:1fr}
+  .v-card{flex-direction:column;align-items:flex-start}
+  .v-card .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header>
+ <div class="wrap">
+  <nav aria-label="Main">
+   <a class="logo" href="/" aria-label="Sonovo home"><img src="assets/lockup.svg" alt="Sonovo" width="111" height="24"></a>
+   <ul>
+    <li><a href="/">App</a></li>
+    <li><a href="/#features">Features</a></li>
+    <li><a href="/releases" class="on">Releases</a></li>
+    <li><a href="/#faq">FAQ</a></li>
+   </ul>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo">GitHub</a>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap">
+ <div class="hero-head">
+  <span class="tag">Direct APK downloads · Signed &amp; verified</span>
+  <h1>Releases</h1>
+  <p>Grab the latest signed Sonovo APK straight from here, with no GitHub account or extra clicks.</p>
+ </div>
+
+ <section class="latest" aria-label="Latest release">
+  <div class="l-top">
+   <div class="ver-row">
+    <span class="ver">Sonovo v1.0.0</span>
+    <span class="pill">Latest</span>
+   </div>
+   <div class="meta">
+    <span>Released 20 Dec 2026</span>
+    <span>·</span>
+    <span>Android 10+ (universal)</span>
+    <span>·</span>
+    <span>GPL-3.0</span>
+   </div>
+  </div>
+
+  <div class="primary-dl">
+   <a class="btn p" href="https://github.com/ESwannie/sonovo/releases/download/1.0.0/Sonovo-v1.0.0-universal.apk">
+    <svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 16.5l-4.5-4.8 1.1-1 2.65 2.85V3h1.5v10.55l2.65-2.85 1.1 1L12 16.5zM4 19v-4h1.5v4c0 .83.67 1.5 1.5 1.5h10c.83 0 1.5-.67 1.5-1.5v-4H20v4a3 3 0 01-3 3H7a3 3 0 01-3-3z"/></svg>
+    Download Sonovo v1.0.0
+   </a>
+   <span class="primary-note">Recommended for most phones · ~22 MB APK</span>
+  </div>
+
+  <div class="notes">
+   <h2>What's in v1.0.0</h2>
+   <ul>
+    <li>First public Sonovo release (based on LastWave 5.4.1 playback and stream resolution fixes) with Sonovo's four-tab dock, Home and player layout.</li>
+    <li>Dedicated Sonovo Jam server (<code>jam.sonovo.co.za</code>) with keyboard-safe lobby scrolling and URL normalisation.</li>
+    <li>Fixed Chromecast and TV box playback freezing when advancing to the next song.</li>
+    <li>Bit-perfect USB DAC output, 15-band parametric EQ, AutoEQ presets, synced lyrics, offline downloads and zero crash telemetry.</li>
+   </ul>
+  </div>
+ </section>
+
+ <div class="sec-h">
+  <h2>All packages for v1.0.0</h2>
+  <span class="tag">Pick another build only if you need it</span>
+ </div>
+
+ <div class="variants">
+  <div class="v-card">
+   <div>
+    <h3>Standard <span class="rec">Recommended</span></h3>
+    <p>Android 10 and newer · R8-optimised</p>
+    <div class="file">Sonovo-v1.0.0-universal.apk · ~22 MB</div>
+   </div>
+   <a class="btn p" href="https://github.com/ESwannie/sonovo/releases/download/1.0.0/Sonovo-v1.0.0-universal.apk">Download</a>
+  </div>
+
+  <div class="v-card">
+   <div>
+    <h3>Android 7 to 9 (Legacy)</h3>
+    <p>Older phones running Android 7.0 to 9.0</p>
+    <div class="file">Sonovo-v1.0.0-android7.apk · ~17 MB</div>
+   </div>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.0/Sonovo-v1.0.0-android7.apk">Download</a>
+  </div>
+
+  <div class="v-card">
+   <div>
+    <h3>Wear OS 3+ Watch</h3>
+    <p>Watch companion to control phone playback</p>
+    <div class="file">Sonovo-wear-v1.0.0.apk</div>
+   </div>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.0/Sonovo-wear-v1.0.0.apk">Download</a>
+  </div>
+
+  <div class="v-card">
+   <div>
+    <h3>Uncompressed (Raw)</h3>
+    <p>Unminified debuggable build for Android 10+</p>
+    <div class="file">Sonovo-v1.0.0-universal-uncompressed.apk · ~89 MB</div>
+   </div>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.0/Sonovo-v1.0.0-universal-uncompressed.apk">Download</a>
+  </div>
+ </div>
+
+ <section class="steps" aria-label="How to install">
+  <div class="step">
+   <div class="num">STEP 01</div>
+   <h3>Download the APK</h3>
+   <p>Tap Download above. Files come directly from signed release builds.</p>
+  </div>
+  <div class="step">
+   <div class="num">STEP 02</div>
+   <h3>Allow installs</h3>
+   <p>If Android asks, allow installs from your browser once in Settings.</p>
+  </div>
+  <div class="step">
+   <div class="num">STEP 03</div>
+   <h3>Open &amp; update in-app</h3>
+   <p>Future updates notify you inside Sonovo and verify the same signing key.</p>
+  </div>
+ </section>
+
+ <div class="extras">
+  <details>
+   <summary>Verify download (SHA-256 &amp; signing certificate)</summary>
+   <pre>Signing cert SHA-256:
+87a4aa64b56b8e846431756318d695d774d625a1fca01386bbbc05cca3a0af40
+
+Checksums: https://github.com/ESwannie/sonovo/releases/download/1.0.0/SHA256SUMS.txt</pre>
+  </details>
+  <details>
+   <summary>Looking for older versions or source code?</summary>
+   <p style="color:var(--mute);margin-top:12px;font-size:15px">Every release, tag and source archive is also archived on <a href="https://github.com/ESwannie/sonovo/releases">GitHub Releases</a>.</p>
+  </details>
+ </div>
+</main>
+
+<footer class="wrap">
+ <p>Sonovo · Free &amp; open source (GPL-3.0) · <a href="/privacy">Privacy</a> · <a href="https://github.com/ESwannie/sonovo">Source on GitHub</a></p>
+</footer>
+</body>
+</html>
