@@ -17,10 +17,10 @@ on:
         default: ''
 
 env:
-  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH == 'true' && '16' || '4' }}
-  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH == 'true' && '16' || '4' }}
-  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH == 'true' && '-Xmx10g' || '-Xmx6g' }}
-  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH == 'true' && '-Xmx4g' || '-Xmx3g' }}
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH == 'true' && '16' || '2' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH == 'true' && '16' || '2' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH == 'true' && '-Xmx10g' || '-Xmx3500m' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH == 'true' && '-Xmx4g' || '-Xmx1500m' }}
   NINJA_STATUS: "[%f/%t %es] "
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
@@ -43,9 +43,6 @@ jobs:
           - variant: android7
             tasks: ':app:assembleRelease'
             arguments: '-PminSdk=24'
-          - variant: tv
-            tasks: ':app:assembleRelease'
-            arguments: '-PandroidTv=true'
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -91,6 +88,15 @@ jobs:
             audio/decent-usb-audio-driver/.cxx
           key: ${{ runner.os }}-cxx-release-${{ matrix.variant }}-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
 
+      - name: Add swap space on standard GitHub runners
+        if: vars.USE_BLACKSMITH != 'true'
+        run: |
+          sudo fallocate -l 6G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
@@ -100,7 +106,7 @@ jobs:
           BUILD_ARGUMENTS: ${{ matrix.arguments }}
         run: |
           ./gradlew $BUILD_TASKS $BUILD_ARGUMENTS \
-            -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" \
+            -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=768m" \
             -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC" \
             --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
 
@@ -250,7 +256,6 @@ jobs:
           | **`Sonovo-v__TAG__-universal-uncompressed.apk`** (~89 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
           | **`Sonovo-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
           | **`Sonovo-wear-v__TAG__.apk`** | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
-          | **`Sonovo-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 10+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
 
           > [!WARNING]
           > **Notice for Android 7.0 – 9.0 Users (`Sonovo-v__TAG__-android7.apk`):**

@@ -9,7 +9,7 @@ internal fun tvPreferences(misc: MiscSettings, vm: SettingsViewModel): List<TvPr
     TvPreference("Spotify Playlists Sync Enabled", enabled(misc.spotifyPlaylistsSyncEnabled)) { vm.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) },
     TvPreference("Recommendation Source", misc.recommendationSource.name) { vm.setRecommendationSource(nextEnum(misc.recommendationSource, RecommendationSource.entries)) },
     TvPreference("Dynamic Now Playing", enabled(misc.dynamicNowPlayingEnabled)) { vm.setDynamicNowPlaying(!misc.dynamicNowPlayingEnabled) },
-    TvPreference("Use Custom Font", enabled(misc.useCustomFont)) { vm.setUseCustomFont(!misc.useCustomFont) },
+    TvPreference("App Font", misc.appFont.title) { vm.setAppFont(nextEnum(misc.appFont, AppFont.entries)) },
     TvPreference("Use Bold Font", enabled(misc.useBoldFont)) { vm.setUseBoldFont(!misc.useBoldFont) },
     TvPreference("Collapsing Nav Bar", enabled(misc.collapsingNavBar)) { vm.setCollapsingNavBar(!misc.collapsingNavBar) },
     TvPreference("Hi Res Start", misc.hiResStart.name) { vm.setHiResStart(nextEnum(misc.hiResStart, HiResStart.entries)) },
