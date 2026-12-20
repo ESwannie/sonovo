@@ -46,13 +46,42 @@ img{display:block;max-width:100%}
 .tag{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 
 /* nav: hides while you read down, comes back when you scroll up, so it never sits over a section */
-header{position:fixed;inset:0 0 auto 0;z-index:30;height:var(--hdr);transition:transform .45s cubic-bezier(.2,.7,.2,1),background .3s}
+header{position:fixed;inset:0 0 auto 0;z-index:80;height:var(--hdr);transition:transform .45s cubic-bezier(.2,.7,.2,1),background .3s}
 header.solid{background:rgba(12,12,14,.86);backdrop-filter:blur(14px)}
 header.away{transform:translateY(-100%)}
+body.menu-open header{background:transparent;backdrop-filter:none;transform:none}
 nav{display:flex;align-items:center;height:var(--hdr);gap:32px}
 nav .logo img{height:24px;width:auto;display:block}
 nav ul{display:flex;gap:30px;list-style:none;margin-left:auto;padding:0;font-size:15px;font-weight:500}
 nav ul a{text-decoration:none;opacity:.78;transition:opacity .2s}nav ul a:hover{opacity:1}
+.burger{display:none;width:44px;height:44px;margin-right:-10px;border-radius:999px;border:0;background:transparent;cursor:pointer;place-items:center;padding:0;transition:background .2s}
+.burger:hover{background:rgba(255,255,255,.08)}
+.burger-lines{width:20px;height:10px;position:relative;display:block}
+.burger-lines span{position:absolute;left:0;right:0;height:1.8px;border-radius:2px;background:var(--cream);transition:transform .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
+.burger-lines span:first-child{top:1px}
+.burger-lines span:last-child{top:8px}
+body.menu-open .burger-lines span:first-child{top:4.5px;transform:rotate(45deg)}
+body.menu-open .burger-lines span:last-child{top:4.5px;transform:rotate(-45deg)}
+.m-overlay{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 85% 12%,rgba(142,47,69,.36),rgba(12,12,14,.97) 55%),var(--ink);backdrop-filter:blur(22px);padding:calc(var(--hdr) + 32px) 24px 32px;display:none;flex-direction:column;justify-content:space-between;clip-path:circle(0% at calc(100% - 32px) 32px);opacity:0;pointer-events:none;transition:clip-path .56s cubic-bezier(.22,1,.36,1),opacity .28s ease;overflow:hidden}
+body.menu-open .m-overlay{clip-path:circle(150% at calc(100% - 32px) 32px);opacity:1;pointer-events:auto}
+.m-overlay .ov-wm{position:absolute;right:-64px;bottom:84px;width:290px;height:290px;color:rgba(243,238,230,.045);pointer-events:none}
+.ov-nav{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px;position:relative;z-index:2}
+.ov-nav li{overflow:hidden}
+.ov-nav a{display:flex;align-items:baseline;justify-content:space-between;padding:10px 0;text-decoration:none;color:var(--cream);font-size:clamp(36px,11vw,48px);font-weight:800;letter-spacing:-.045em;line-height:1.05;transform:translateY(110%);opacity:0;transition:transform .52s cubic-bezier(.16,1,.3,1),opacity .35s ease,color .2s}
+.ov-nav a .num{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;color:var(--mute)}
+.ov-nav a.on{color:#e699ab}
+body.menu-open .ov-nav a{transform:translateY(0);opacity:1}
+body.menu-open .ov-nav li:nth-child(1) a{transition-delay:.09s}
+body.menu-open .ov-nav li:nth-child(2) a{transition-delay:.14s}
+body.menu-open .ov-nav li:nth-child(3) a{transition-delay:.19s}
+body.menu-open .ov-nav li:nth-child(4) a{transition-delay:.24s}
+.ov-foot{position:relative;z-index:2;display:flex;flex-direction:column;gap:16px;transform:translateY(18px);opacity:0;transition:transform .45s cubic-bezier(.16,1,.3,1) .24s,opacity .35s ease .24s}
+body.menu-open .ov-foot{transform:translateY(0);opacity:1}
+.ov-cta{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:999px;background:var(--cream);color:var(--ink);font:700 15px/1 var(--sans);text-decoration:none}
+.ov-meta{display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid rgba(243,238,230,.09);font-size:14px;color:var(--mute)}
+.ov-meta a{color:var(--soft);text-decoration:none}
+.ov-links{display:flex;gap:18px}
+body.menu-open{overflow:hidden}
 .btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border-radius:999px;font:600 16px/1 var(--sans);text-decoration:none;border:0;cursor:pointer;transition:transform .2s,background .2s,color .2s}
 .btn:active{transform:scale(.97)}
 .ic{width:1em;height:1em;flex:none}.btn .ic{font-size:20px}
@@ -193,7 +222,7 @@ footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
  .tape{padding:10px 0}
  .tape .t{font-size:20px}
  .hero h1{font-size:clamp(40px,12.6vw,64px)}
- header{position:absolute}header.solid{background:none;backdrop-filter:none}header.away{transform:none}
+ header{position:fixed}header.away{transform:none}
  .dl .cta{flex-direction:column;align-items:center}
  .dl .cta .btn{width:min(100%,300px);justify-content:center}
  /* phones: the hero CTAs become a bar pinned to the bottom of the screen */
@@ -203,9 +232,11 @@ footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
  .hero .cta .btn.s{order:-1;background:var(--ink2);color:var(--cream)}
  .hero .cta .btn.p{background:var(--wine);color:var(--cream)}
  body{padding-bottom:52px}
- nav{justify-content:center}
+ nav{justify-content:space-between}
  nav .logo img{height:22px}
  nav .btn{display:none}
+ .burger{display:grid}
+ .m-overlay{display:flex}
  .dl ol{flex-direction:column;align-items:center}
  .sec{padding:clamp(72px,18vw,96px) 0}
  .statement .big{font-size:clamp(40px,12vw,60px)}
@@ -221,7 +252,7 @@ footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
  details{padding:18px 20px}
  .flinks{gap:8px 20px}
 }
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.tape{white-space:normal}.tape .rail{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.tape{white-space:normal}.tape .rail{flex-wrap:wrap}.m-overlay{clip-path:none!important;transition:opacity .2s ease}.ov-nav a,.ov-foot{transform:none!important;transition:opacity .2s ease}}
 </style>
 </head>
 <body>
@@ -232,7 +263,24 @@ footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
 <a class="logo" href="#top" aria-label="Sonovo home"><img src="assets/lockup.svg" alt="Sonovo" width="111" height="24"></a>
 <ul><li><a href="#screens">App</a></li><li><a href="#features">Features</a></li><li><a href="/releases">Releases</a></li><li><a href="#faq">FAQ</a></li></ul>
 <a class="btn p" href="/releases">Get the APK</a>
+<button class="burger" id="burger" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="m-overlay"><span class="burger-lines"><span></span><span></span></span></button>
 </nav></div></header>
+<div class="m-overlay" id="m-overlay" aria-hidden="true">
+ <svg class="ov-wm" aria-hidden="true"><use href="#clef"/></svg>
+ <ul class="ov-nav">
+  <li><a href="#screens" class="ov-link">App <span class="num">01</span></a></li>
+  <li><a href="#features" class="ov-link">Features <span class="num">02</span></a></li>
+  <li><a href="/releases" class="ov-link">Releases <span class="num">03</span></a></li>
+  <li><a href="#faq" class="ov-link">FAQ <span class="num">04</span></a></li>
+ </ul>
+ <div class="ov-foot">
+  <a class="ov-cta" href="/releases">Download Sonovo v1.0.0</a>
+  <div class="ov-meta">
+   <div class="ov-links"><a href="https://github.com/ESwannie/sonovo">GitHub</a><a href="/privacy">Privacy</a></div>
+   <span>GPL-3.0</span>
+  </div>
+ </div>
+</div>
 
 <main id="main">
 <section class="hero" id="top">
@@ -416,8 +464,28 @@ footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
   var lastY = 0;
   function onScroll(y){
     hdr.classList.toggle('solid', y > 40);
-    hdr.classList.toggle('away', y > 300 && y > lastY && !hdr.contains(document.activeElement));
+    hdr.classList.toggle('away', y > 300 && y > lastY && !hdr.contains(document.activeElement) && !document.body.classList.contains('menu-open'));
     lastY = y;
+  }
+  // Mobile burger menu overlay
+  var burger = document.getElementById('burger'), mOverlay = document.getElementById('m-overlay');
+  function setMenu(open){
+    document.body.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    mOverlay.setAttribute('aria-hidden', String(!open));
+    if(lenis){ open ? lenis.stop() : lenis.start(); }
+  }
+  if(burger && mOverlay){
+    burger.addEventListener('click', function(){ setMenu(!document.body.classList.contains('menu-open')); });
+    mOverlay.querySelectorAll('a').forEach(function(a){
+      a.addEventListener('click', function(){ setMenu(false); });
+    });
+    addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && document.body.classList.contains('menu-open')){ setMenu(false); burger.focus(); }
+    });
+    addEventListener('resize', function(){
+      if(innerWidth > 900 && document.body.classList.contains('menu-open')) setMenu(false);
+    });
   }
   if(reduce || !window.gsap || !window.ScrollTrigger || !window.Lenis){
     addEventListener('scroll', function(){ onScroll(scrollY); }, {passive:true});

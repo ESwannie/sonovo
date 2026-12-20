@@ -24,12 +24,41 @@ a{color:inherit}
 .wrap{width:min(1320px,100% - 56px);margin:0 auto}
 .glow{position:fixed;left:50%;top:-180px;width:min(110vw,1200px);height:620px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(142,47,69,.32),rgba(142,47,69,0));pointer-events:none;z-index:0}
 
-header{position:sticky;top:0;z-index:20;height:var(--hdr);background:rgba(12,12,14,.84);backdrop-filter:blur(14px)}
+header{position:sticky;top:0;z-index:80;height:var(--hdr);background:rgba(12,12,14,.84);backdrop-filter:blur(14px)}
+body.menu-open header{background:transparent;backdrop-filter:none}
 nav{display:flex;align-items:center;height:var(--hdr);gap:32px}
 nav .logo img{height:24px;width:auto;display:block}
 nav ul{display:flex;gap:30px;list-style:none;margin-left:auto;padding:0;font-size:15px;font-weight:500}
 nav ul a{text-decoration:none;opacity:.75;transition:opacity .2s}
 nav ul a:hover,nav ul a.on{opacity:1}
+.burger{display:none;width:44px;height:44px;margin-right:-10px;border-radius:999px;border:0;background:transparent;cursor:pointer;place-items:center;padding:0;transition:background .2s}
+.burger:hover{background:rgba(255,255,255,.08)}
+.burger-lines{width:20px;height:10px;position:relative;display:block}
+.burger-lines span{position:absolute;left:0;right:0;height:1.8px;border-radius:2px;background:var(--cream);transition:transform .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
+.burger-lines span:first-child{top:1px}
+.burger-lines span:last-child{top:8px}
+body.menu-open .burger-lines span:first-child{top:4.5px;transform:rotate(45deg)}
+body.menu-open .burger-lines span:last-child{top:4.5px;transform:rotate(-45deg)}
+.m-overlay{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 85% 12%,rgba(142,47,69,.36),rgba(12,12,14,.97) 55%),var(--ink);backdrop-filter:blur(22px);padding:calc(var(--hdr) + 32px) 24px 32px;display:none;flex-direction:column;justify-content:space-between;clip-path:circle(0% at calc(100% - 32px) 32px);opacity:0;pointer-events:none;transition:clip-path .56s cubic-bezier(.22,1,.36,1),opacity .28s ease;overflow:hidden}
+body.menu-open .m-overlay{clip-path:circle(150% at calc(100% - 32px) 32px);opacity:1;pointer-events:auto}
+.m-overlay .ov-wm{position:absolute;right:-64px;bottom:84px;width:290px;height:290px;color:rgba(243,238,230,.045);pointer-events:none}
+.ov-nav{list-style:none;padding:0;display:flex;flex-direction:column;gap:4px;position:relative;z-index:2}
+.ov-nav li{overflow:hidden}
+.ov-nav a{display:flex;align-items:baseline;justify-content:space-between;padding:10px 0;text-decoration:none;color:var(--cream);font-size:clamp(36px,11vw,48px);font-weight:800;letter-spacing:-.045em;line-height:1.05;transform:translateY(110%);opacity:0;transition:transform .52s cubic-bezier(.16,1,.3,1),opacity .35s ease,color .2s}
+.ov-nav a .num{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;color:var(--mute)}
+.ov-nav a.on{color:#e699ab}
+body.menu-open .ov-nav a{transform:translateY(0);opacity:1}
+body.menu-open .ov-nav li:nth-child(1) a{transition-delay:.09s}
+body.menu-open .ov-nav li:nth-child(2) a{transition-delay:.14s}
+body.menu-open .ov-nav li:nth-child(3) a{transition-delay:.19s}
+body.menu-open .ov-nav li:nth-child(4) a{transition-delay:.24s}
+.ov-foot{position:relative;z-index:2;display:flex;flex-direction:column;gap:16px;transform:translateY(18px);opacity:0;transition:transform .45s cubic-bezier(.16,1,.3,1) .24s,opacity .35s ease .24s}
+body.menu-open .ov-foot{transform:translateY(0);opacity:1}
+.ov-cta{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:999px;background:var(--cream);color:var(--ink);font:700 15px/1 var(--sans);text-decoration:none}
+.ov-meta{display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid rgba(243,238,230,.09);font-size:14px;color:var(--mute)}
+.ov-meta a{color:var(--soft);text-decoration:none}
+.ov-links{display:flex;gap:18px}
+body.menu-open{overflow:hidden}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font:600 15px/1 var(--sans);text-decoration:none;border:0;cursor:pointer;transition:transform .18s,background .2s}
 .btn:active{transform:scale(.97)}
 .btn.p{background:var(--cream);color:var(--ink)}.btn.p:hover{background:#fff}
@@ -89,12 +118,16 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:900px){
   :root{--hdr:64px}
   .wrap{width:calc(100% - 40px)}
-  nav ul{display:none}
-  nav .btn{margin-left:auto}
+  nav{justify-content:space-between}
+  nav .logo img{height:22px}
+  nav ul,nav .btn{display:none}
+  .burger{display:grid}
+  .m-overlay{display:flex}
   .variants,.steps{grid-template-columns:1fr}
   .v-card{flex-direction:column;align-items:flex-start}
   .v-card .btn{width:100%}
 }
+@media(prefers-reduced-motion:reduce){.m-overlay{clip-path:none!important;transition:opacity .2s ease}.ov-nav a,.ov-foot{transform:none!important;transition:opacity .2s ease}}
 </style>
 </head>
 <body>
@@ -110,9 +143,26 @@ footer a{text-decoration:underline;text-underline-offset:3px}
     <li><a href="/#faq">FAQ</a></li>
    </ul>
    <a class="btn s" href="https://github.com/ESwannie/sonovo">GitHub</a>
+   <button class="burger" id="burger" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="m-overlay"><span class="burger-lines"><span></span><span></span></span></button>
   </nav>
  </div>
 </header>
+<div class="m-overlay" id="m-overlay" aria-hidden="true">
+ <svg class="ov-wm" viewBox="20 20 216 216" aria-hidden="true"><path fill="currentColor" d="M53.34,103.81L53.36,101.88L53.48,99.95L53.71,98.01L54.06,96.09L54.51,94.18L55.07,92.28L55.74,90.41L56.51,88.57L57.38,86.77L58.35,85.00L59.42,83.28L60.58,81.61L61.84,79.99L63.18,78.43L64.62,76.93L66.14,75.49L67.74,74.13L69.42,72.83L71.18,71.62L73.01,70.48L74.91,69.43L76.87,68.46L78.91,67.59L81.00,66.80L83.15,66.11L85.35,65.53L87.61,65.04L89.91,64.66L92.26,64.39L94.65,64.23L97.07,64.19L99.53,64.27L102.01,64.47L104.52,64.79L107.04,65.24L109.58,65.83L112.12,66.55L114.66,67.41L117.20,68.41L119.73,69.55L122.24,70.84L124.72,72.27L127.17,73.86L129.57,75.60L131.93,77.49L134.23,79.53L136.45,81.73L138.61,84.09L140.67,86.60L142.64,89.26L144.50,92.07L146.24,95.03L147.85,98.13L149.32,101.38L150.64,104.77L151.80,108.28L152.79,111.92L153.59,115.68L154.20,119.55L154.61,123.52L154.80,127.58L154.77,131.72L154.51,135.94L154.00,140.21L153.24,144.52L152.23,148.86L150.95,153.22L149.40,157.58L147.58,161.92L145.47,166.23L143.09,170.49L140.42,174.68L137.46,178.78L134.22,182.78L130.70,186.65L126.89,190.37L122.81,193.93L118.46,197.31L113.85,200.48L108.99,203.43L103.87,206.13L98.53,208.57L92.96,210.73L87.19,212.60L81.23,214.14L75.10,215.36L68.81,216.22L62.39,216.72L55.85,216.85L49.22,216.58L48.01,227.86L55.25,228.67L62.45,229.08L69.60,229.11L76.67,228.76L83.66,228.04L90.53,226.96L97.28,225.51L103.89,223.72L110.34,221.59L116.61,219.13L122.69,216.36L128.56,213.28L134.21,209.92L139.63,206.27L144.79,202.37L149.70,198.21L154.34,193.82L158.69,189.22L162.75,184.42L166.50,179.43L169.95,174.28L173.08,168.98L175.89,163.56L178.38,158.02L180.53,152.40L182.34,146.70L183.82,140.95L184.96,135.17L185.77,129.37L186.24,123.58L186.37,117.81L186.18,112.09L185.66,106.42L184.82,100.84L183.67,95.36L182.22,89.99L180.47,84.76L178.44,79.67L176.13,74.75L173.56,70.01L170.74,65.47L167.69,61.13L164.41,57.01L160.92,53.12L157.25,49.48L153.39,46.08L149.38,42.95L145.23,40.08L140.96,37.49L136.57,35.17L132.10,33.14L127.56,31.39L122.97,29.93L118.35,28.76L113.70,27.87L109.06,27.26L104.44,26.94L99.86,26.89L95.33,27.11L90.87,27.60L86.49,28.34L82.22,29.33L78.05,30.56L74.02,32.02L70.12,33.70L66.38,35.59L62.80,37.67L59.39,39.93L56.17,42.36L53.13,44.95L50.29,47.67L47.65,50.52L45.22,53.49L43.00,56.55L40.99,59.69L39.20,62.91L37.62,66.17L36.26,69.48L35.11,72.81L34.17,76.15L33.44,79.49L32.92,82.82L32.60,86.12L32.47,89.38L32.52,92.60L32.76,95.75L33.18,98.84L33.76,101.85L34.49,104.77L35.38,107.60ZM25.60,105.70A26.80,26.80 0 1 0 79.20,105.70A26.80,26.80 0 1 0 25.60,105.70ZM42.94,222.22A5.67,5.67 0 1 0 54.29,222.22A5.67,5.67 0 1 0 42.94,222.22Z"/><path fill="currentColor" d="M201.69,82.54A14.36,14.36 0 1 0 230.40,82.54A14.36,14.36 0 1 0 201.69,82.54ZM201.69,128.87A14.36,14.36 0 1 0 230.40,128.87A14.36,14.36 0 1 0 201.69,128.87Z"/></svg>
+ <ul class="ov-nav">
+  <li><a href="/">App <span class="num">01</span></a></li>
+  <li><a href="/#features">Features <span class="num">02</span></a></li>
+  <li><a href="/releases" class="on">Releases <span class="num">03</span></a></li>
+  <li><a href="/#faq">FAQ <span class="num">04</span></a></li>
+ </ul>
+ <div class="ov-foot">
+  <a class="ov-cta" href="https://github.com/ESwannie/sonovo/releases/download/1.0.0/Sonovo-v1.0.0-universal.apk">Download Sonovo v1.0.0</a>
+  <div class="ov-meta">
+   <div class="ov-links"><a href="https://github.com/ESwannie/sonovo">GitHub</a><a href="/privacy">Privacy</a></div>
+   <span>GPL-3.0</span>
+  </div>
+ </div>
+</div>
 
 <main class="wrap">
  <div class="hero-head">
@@ -234,5 +284,20 @@ Checksums: https://github.com/ESwannie/sonovo/releases/download/1.0.0/SHA256SUMS
 <footer class="wrap">
  <p>Sonovo · Free &amp; open source (GPL-3.0) · <a href="/privacy">Privacy</a> · <a href="https://github.com/ESwannie/sonovo">Source on GitHub</a></p>
 </footer>
+<script>
+(function(){
+  var burger = document.getElementById('burger'), overlay = document.getElementById('m-overlay');
+  if(!burger || !overlay) return;
+  function setMenu(open){
+    document.body.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    overlay.setAttribute('aria-hidden', String(!open));
+  }
+  burger.addEventListener('click', function(){ setMenu(!document.body.classList.contains('menu-open')); });
+  overlay.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ setMenu(false); }); });
+  addEventListener('keydown', function(e){ if(e.key === 'Escape' && document.body.classList.contains('menu-open')){ setMenu(false); burger.focus(); } });
+  addEventListener('resize', function(){ if(innerWidth > 900 && document.body.classList.contains('menu-open')) setMenu(false); });
+})();
+</script>
 </body>
 </html>
