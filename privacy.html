@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy | Sonovo</title>
+<meta name="description" content="What Sonovo, its website and its Jam server do and do not collect.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Manrope;src:url(assets/fonts/manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+:root{--ink:#0c0c0e;--cream:#f3eee6;--mute:#a7a29b;--wine:#8e2f45}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:Manrope,system-ui,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+main{max-width:680px;margin:0 auto;padding:56px 24px 96px}
+a{color:var(--cream);text-underline-offset:3px}
+.back{display:inline-block;margin-bottom:32px;color:var(--mute);text-decoration:none}
+h1{font-size:clamp(34px,6vw,48px);line-height:1.1;margin:0 0 8px;font-weight:700}
+h2{font-size:20px;margin:40px 0 8px;font-weight:700}
+p,li{color:rgba(243,238,230,.82)}
+ul{padding-left:20px}
+.upd{color:var(--mute);margin:0 0 24px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">Back to Sonovo</a>
+<h1>Privacy</h1>
+<p class="upd">Last updated 18 December 2026</p>
+<p>Sonovo is free, open-source software. There are no ads, no accounts with Sonovo and no analytics. This page says what little data touches Sonovo's own website and server.</p>
+
+<h2>Who is responsible</h2>
+<p>The Sonovo maintainer (GitHub: <a href="https://github.com/ESwannie">ESwannie</a>), in South Africa. For any privacy question or request, write to <a href="mailto:contact@sonovo.co.za">contact@sonovo.co.za</a>.</p>
+
+<h2>This website</h2>
+<p>The site is static and hosted by Vercel. Like any web host, Vercel records technical request data such as your IP address and browser type in its server logs. The site itself sets no cookies, runs no analytics and loads no third-party scripts, fonts or icons.</p>
+
+<h2>The app</h2>
+<p>The app has no Sonovo account and sends nothing to Sonovo, apart from Jam (below) and update checks. Update checks ask GitHub for the latest release of the Sonovo repository, so GitHub sees your IP address when the app checks.</p>
+<p>Everything else happens between your phone and the services you choose to use, such as YouTube Music, SoundCloud, Spotify, Last.fm and lyrics providers. Those services have their own privacy policies and see your requests directly. Your listening history, library and settings stay on your phone unless you turn on a sync or scrobbling feature.</p>
+<p>Crash reporting is off in the official builds.</p>
+
+<h2>Jam (listen together)</h2>
+<p>When you create or join a Jam room, the Jam server at jam.sonovo.co.za receives the room code, the display name you choose, what is playing, and chat messages sent in the room. All of it lives in the server's memory only. It is deleted when the room empties or the server restarts, and nothing is written to a database. The server host, Railway, may log IP addresses for operating the service.</p>
+
+<h2>Your rights</h2>
+<p>Under South Africa's Protection of Personal Information Act (POPIA) you can ask what we hold about you, ask for it to be corrected or deleted, or object to its use. Because Sonovo keeps almost nothing, the answer is usually "nothing", but write to the address above and I will reply. You can also complain to the <a href="https://inforegulator.org.za">Information Regulator</a>.</p>
+
+<h2>Changes</h2>
+<p>If this changes, the date at the top changes with it.</p>
+</main>
+</body>
+</html>

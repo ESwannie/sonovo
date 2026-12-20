@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonovo | A YouTube Music client for Android</title>
+<meta name="description" content="Sonovo is a native Android YouTube Music client with bit-perfect USB output, AutoEQ, synced lyrics and Listen Together. Free and open source.">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Sonovo | A YouTube Music client for Android">
+<meta property="og:description" content="Bit-perfect and open source. A YouTube Music client for Android.">
+<link rel="preload" href="assets/fonts/manrope.ttf" as="font" type="font/ttf" crossorigin>
+<!--
+  Direction: a gig poster that plays. Three colours only (ink, cream and the logo's wine), huge type and
+  real screens of the app. Any other colour on the page comes from the screenshots themselves.
+  Type: the logo's font. Manrope (res/font, SIL OFL) for everything, as the wordmark uses it, with the app's
+  Spline Sans Mono (OFL) for small labels. No serif, no italics.
+  No rules or divider lines: hierarchy comes from size, colour and space.
+  Motion: GSAP + ScrollTrigger on Lenis (the only smooth-scroll engine). Three.js deliberately not used.
+  Provenance: screenshots are captures of the Sonovo app (album art in them belongs to its owners); the
+  profile photo is covered. The clef mark is the Sonovo logo kit. Icons are Solar (CC BY 4.0), inlined.
+-->
+<style>
+@font-face{font-family:Manrope;src:url(assets/fonts/manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Spline Sans Mono";src:url(assets/fonts/spline-sans-mono-500.ttf) format("truetype");font-weight:500;font-display:swap}
+:root{--ink:#0c0c0e;--ink2:#16161a;--cream:#f3eee6;--mute:#a7a29b;--wine:#8e2f45;--soft:rgba(243,238,230,.78);--hdr:76px;
+--sans:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--display:Manrope,system-ui,sans-serif;--mono:"Spline Sans Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0}
+html{background:var(--ink);scroll-padding-top:var(--hdr);overflow-x:clip}
+html{scrollbar-width:none;-webkit-tap-highlight-color:transparent}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{background:var(--ink);color:var(--cream);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+h1,h2,h3{text-wrap:balance}
+p,li,dd,summary{text-wrap:pretty}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--cream);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1320px,100% - 56px);margin:0 auto}
+.skip{position:absolute;left:-999px;top:8px;background:var(--cream);color:var(--ink);padding:8px 14px;border-radius:8px;z-index:50}.skip:focus{left:8px}
+
+/* display type: condensed, heavy, upper case */
+.d{font-family:var(--display);font-weight:800;line-height:.92;letter-spacing:-.05em}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .12em .08em 0;margin:0 -.12em -.08em 0}
+.w>span{display:inline-block;will-change:transform}
+.tag{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+
+/* nav: hides while you read down, comes back when you scroll up, so it never sits over a section */
+header{position:fixed;inset:0 0 auto 0;z-index:30;height:var(--hdr);transition:transform .45s cubic-bezier(.2,.7,.2,1),background .3s}
+header.solid{background:rgba(12,12,14,.86);backdrop-filter:blur(14px)}
+header.away{transform:translateY(-100%)}
+nav{display:flex;align-items:center;height:var(--hdr);gap:32px}
+nav .logo img{height:24px;width:auto;display:block}
+nav ul{display:flex;gap:30px;list-style:none;margin-left:auto;padding:0;font-size:15px;font-weight:500}
+nav ul a{text-decoration:none;opacity:.78;transition:opacity .2s}nav ul a:hover{opacity:1}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border-radius:999px;font:600 16px/1 var(--sans);text-decoration:none;border:0;cursor:pointer;transition:transform .2s,background .2s,color .2s}
+.btn:active{transform:scale(.97)}
+.ic{width:1em;height:1em;flex:none}.btn .ic{font-size:20px}
+.btn.p{background:var(--cream);color:var(--ink)}.btn.p:hover{background:#fff}
+.btn.s{background:rgba(255,255,255,.1);color:var(--cream)}.btn.s:hover{background:rgba(255,255,255,.18)}
+nav .btn{min-height:42px;padding:0 20px;font-size:14px}
+
+/* phone frame */
+.phone{aspect-ratio:1080/2340;border-radius:12%/5.6%;padding:5px;background:#1c1c21;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 60px 120px -40px rgba(0,0,0,.75)}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:10.5%/4.9%}
+
+/* hero: centred headline, the app's screens rising from the fold and trading places every few seconds */
+.hero{position:relative;min-height:100svh;background:var(--ink);overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:calc(var(--hdr) + clamp(20px,4vh,56px))}
+.glow{position:absolute;left:50%;top:88%;width:min(110vw,1400px);aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(142,47,69,.6),rgba(142,47,69,0));pointer-events:none}
+.hero .copy{position:relative;z-index:2;width:min(1320px,100% - 40px)}
+.hero h1{font-size:clamp(44px,min(7vw,10vh),112px);font-weight:800;letter-spacing:-.05em;line-height:.95;max-width:12ch;margin:18px auto 0}
+.hero .lead{color:var(--mute);font-size:clamp(16px,1.3vw,19px);margin-top:16px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+.stage{position:relative;z-index:1;flex:1;width:100%;min-height:clamp(200px,30vh,380px);margin-top:clamp(28px,4.5vh,52px)}
+.stage .phone{position:absolute;left:50%;top:0;width:clamp(190px,min(22vw,35vh),330px)}
+/* resting layout without JS or with reduced motion: centre phone in front, one either side */
+.stage .phone:nth-child(1){transform:translate(-175%,7%) rotate(-8deg) scale(.86);opacity:.55}
+.stage .phone:nth-child(2){transform:translate(-50%,0);z-index:2}
+.stage .phone:nth-child(3){transform:translate(75%,7%) rotate(8deg) scale(.86);opacity:.55}
+
+/* tape: feature names on a band, straight after the hero */
+.tape{background:var(--cream);color:var(--ink);position:relative;z-index:4;overflow:hidden;white-space:nowrap;padding:18px 0}
+.tape .rail{display:inline-flex;will-change:transform}
+.tape .t{display:inline-flex;align-items:center;font-size:clamp(30px,3.6vw,54px);line-height:1.1;flex:none}
+.tape .t span{padding:0 .4em}
+
+
+/* sound */
+.sec{padding:clamp(110px,14vw,200px) 0}
+.statement .wrap{text-align:center}
+.statement .big{font-size:clamp(52px,8.6vw,150px);max-width:12ch;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,64px);margin-top:clamp(72px,9vw,130px)}
+.stat b{display:block;font-size:clamp(96px,12vw,200px);color:var(--cream)}
+.stat h3{font-size:20px;font-weight:700;margin:18px 0 8px}
+.stat p{color:var(--mute);font-size:16px;max-width:30ch;margin:0 auto}
+
+/* gallery: pinned horizontal run on wide screens, swipeable row elsewhere */
+.gallery{position:relative;background:var(--ink2)}
+.g-in{height:100vh;display:flex;flex-direction:column;justify-content:center;gap:clamp(32px,5vh,56px);padding:clamp(40px,7vh,80px) 0;overflow:hidden}
+.g-head{text-align:center}
+.g-head h2{font-size:clamp(48px,min(5.6vw,10vh),96px)}
+.track{display:flex;gap:clamp(28px,4vw,64px);padding:0 max(28px,calc((100vw - 1320px)/2));width:max-content}
+.card{width:clamp(170px,min(17vw,(100vh - 470px) * .46),260px);flex:none}
+.card .phone{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.card:hover .phone{transform:translateY(-10px)}
+.card{text-align:center}
+.card .tag{display:block;margin-top:22px;color:rgba(243,238,230,.66)}
+.card h3{font-size:22px;font-weight:700;line-height:1.15;margin-top:6px}
+/* lightbox: tap a screenshot to see it full height */
+.card .phone,.stage .phone{cursor:zoom-in}
+.lb{border:0;padding:0;background:none;max-width:none;max-height:none;width:100%;height:100%;display:none;place-items:center;color:var(--cream)}
+.lb{touch-action:none;user-select:none}
+.lb:focus{outline:none}
+.lb[open]{display:grid;animation:lbIn .3s cubic-bezier(.2,.7,.2,1)}
+.lb::backdrop{background:rgba(12,12,14,.92);backdrop-filter:blur(8px)}
+.lb figure{margin:56px 0 0;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.lb img{height:min(100svh - 230px,(100vw - 32px) * 2.1667);width:auto;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.lb figcaption{font-weight:700;font-size:17px}
+.lb figcaption .tag{display:block;margin-bottom:2px}
+.lb .x{position:fixed;top:16px;right:16px;width:48px;height:48px;border-radius:99px;border:0;background:var(--ink2);color:var(--cream);font-size:22px;cursor:pointer;display:grid;place-items:center}
+.lb .nav{position:fixed;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:99px;border:0;background:var(--ink2);color:var(--cream);font-size:24px;cursor:pointer;display:grid;place-items:center}
+.lb .prev{left:24px}.lb .next{right:24px}
+@media(hover:none){.lb .nav{display:none}}
+@keyframes lbIn{from{opacity:0;transform:scale(.96)}}
+@media(prefers-reduced-motion:reduce){.lb[open]{animation:none}}
+/* pager: one dot per screen, the current one stretched */
+.pager{display:flex;justify-content:center}
+.pager button{width:22px;height:28px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.pager button::after{content:"";width:7px;height:7px;border-radius:99px;background:rgba(243,238,230,.25);transition:width .3s,background .3s}
+.pager button.on::after{width:22px;background:var(--cream)}
+.pager button.on{width:38px}
+@media (max-width:900px),(prefers-reduced-motion:reduce){
+ .g-in{height:auto;padding:clamp(56px,14vw,96px) 0 64px}
+ .scroller{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .scroller::-webkit-scrollbar{display:none}
+ .card{scroll-snap-align:center}
+}
+
+/* features: a stacked index; rows open on hover, a screen follows the cursor when there is one */
+.feat h2{font-size:clamp(56px,8vw,132px);margin-bottom:clamp(40px,6vw,80px);text-align:center}
+.rows{list-style:none;padding:0}
+.row{text-align:center;padding:12px 0}
+.row h3{font-size:clamp(52px,8.4vw,140px);line-height:1;padding-bottom:.2em}
+.row p{color:var(--mute);font-size:16px}
+
+/* download: the wine field again, so the page ends where it began */
+.dl{background:var(--wine);overflow:hidden;position:relative}
+.dl .in{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(110px,13vw,190px) 0}
+.dl h2{font-size:clamp(96px,16vw,280px);color:var(--cream)}
+.dl .lead{color:var(--soft);font-size:18px;max-width:34ch;margin:22px auto 0}
+.dl .cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:30px}
+.dl dl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 32px;font-size:15px;margin-top:52px}
+.dl dl div{display:flex;gap:8px}
+.dl dt{color:var(--soft)}.dl dd{font-weight:600}
+.dl ol{margin:16px 0 0;padding:0;list-style-position:inside;color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 28px}
+
+/* faq */
+.faq .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,4vw,56px)}
+.faq.sec{padding-bottom:clamp(72px,8vw,120px)}
+.faq h2{font-size:clamp(56px,8vw,132px);text-align:center}
+.faq .qa{width:min(100%,880px);margin:0 auto}
+.qa{display:grid;gap:10px}
+details{background:var(--ink2);border-radius:20px;padding:22px 26px;transition:background .25s}
+details[open]{background:#1d1d22}
+summary{cursor:pointer;font-size:19px;font-weight:650;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--cream);font-size:26px;line-height:1;transition:transform .25s;flex:none}
+details[open] summary:after{transform:rotate(45deg)}
+details p{color:var(--mute);margin-top:12px;max-width:56ch;font-size:16px}
+
+/* footer */
+footer{padding:48px 0 40px}
+.fgrid{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--mute);font-size:15px}
+.flinks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 28px;height:auto}
+footer a{text-decoration:none;padding:4px 0}footer a:hover{color:var(--cream)}
+/* the clef from the logo, used as a watermark; it never carries meaning, so it is hidden from screen readers */
+.wm{position:absolute;pointer-events:none;z-index:0;aspect-ratio:1}
+.wm svg{display:block;width:100%;height:100%}
+.statement,.dl{position:relative;overflow:hidden}.statement .wrap,.dl .in{position:relative;z-index:1}
+.statement .wm{right:-6vw;top:8%;width:min(56vw,780px);color:rgba(243,238,230,.04)}
+.dl .wm{right:-16vw;bottom:-34%;width:min(54vw,740px);color:rgba(243,238,230,.07)}
+.tape .tc{width:.62em;height:.62em;color:var(--wine);flex:none}
+.credit{font-size:13px;color:var(--mute);margin:24px auto 0;max-width:80ch;text-align:center}
+.credit a{display:inline;text-decoration:underline}
+
+@media(max-width:900px){
+ :root{--hdr:64px}
+ nav ul{display:none}nav .btn{margin-left:auto}
+ .wrap{width:calc(100% - 40px)}
+ /* phones: the hero stops short so the band shows above the bottom bar on the first screen */
+ .hero{min-height:0;height:calc(100svh - 52px - 42px)}
+ .stage{min-height:0}
+ .tape{padding:10px 0}
+ .tape .t{font-size:20px}
+ .hero h1{font-size:clamp(40px,12.6vw,64px)}
+ header{position:absolute}header.solid{background:none;backdrop-filter:none}header.away{transform:none}
+ .dl .cta{flex-direction:column;align-items:center}
+ .dl .cta .btn{width:min(100%,300px);justify-content:center}
+ /* phones: the hero CTAs become a bar pinned to the bottom of the screen */
+ .hero .copy{z-index:auto}
+ .hero .cta{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0}
+ .hero .cta .btn{border-radius:0;justify-content:center;height:52px;padding:0 12px;font-size:15px}
+ .hero .cta .btn.s{order:-1;background:var(--ink2);color:var(--cream)}
+ .hero .cta .btn.p{background:var(--wine);color:var(--cream)}
+ body{padding-bottom:52px}
+ nav{justify-content:center}
+ nav .logo img{height:22px}
+ nav .btn{display:none}
+ .dl ol{flex-direction:column;align-items:center}
+ .sec{padding:clamp(72px,18vw,96px) 0}
+ .statement .big{font-size:clamp(40px,12vw,60px)}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:48px}
+ .stat b{font-size:clamp(44px,13vw,64px)}
+ .stat h3{font-size:15px;margin:10px 0 4px}
+ .stat p{font-size:13px}
+ .feat h2,.faq h2,.g-head h2{font-size:clamp(40px,12vw,60px)}
+ .row h3{font-size:clamp(38px,11.5vw,56px)}
+ .dl .in{padding:88px 0}
+ .dl h2{font-size:clamp(84px,26vw,120px)}
+ summary{font-size:17px}
+ details{padding:18px 20px}
+ .flinks{gap:8px 20px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.tape{white-space:normal}.tape .rail{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="clef" viewBox="20 20 216 216"><path fill="currentColor" d="M53.34,103.81L53.36,101.88L53.48,99.95L53.71,98.01L54.06,96.09L54.51,94.18L55.07,92.28L55.74,90.41L56.51,88.57L57.38,86.77L58.35,85.00L59.42,83.28L60.58,81.61L61.84,79.99L63.18,78.43L64.62,76.93L66.14,75.49L67.74,74.13L69.42,72.83L71.18,71.62L73.01,70.48L74.91,69.43L76.87,68.46L78.91,67.59L81.00,66.80L83.15,66.11L85.35,65.53L87.61,65.04L89.91,64.66L92.26,64.39L94.65,64.23L97.07,64.19L99.53,64.27L102.01,64.47L104.52,64.79L107.04,65.24L109.58,65.83L112.12,66.55L114.66,67.41L117.20,68.41L119.73,69.55L122.24,70.84L124.72,72.27L127.17,73.86L129.57,75.60L131.93,77.49L134.23,79.53L136.45,81.73L138.61,84.09L140.67,86.60L142.64,89.26L144.50,92.07L146.24,95.03L147.85,98.13L149.32,101.38L150.64,104.77L151.80,108.28L152.79,111.92L153.59,115.68L154.20,119.55L154.61,123.52L154.80,127.58L154.77,131.72L154.51,135.94L154.00,140.21L153.24,144.52L152.23,148.86L150.95,153.22L149.40,157.58L147.58,161.92L145.47,166.23L143.09,170.49L140.42,174.68L137.46,178.78L134.22,182.78L130.70,186.65L126.89,190.37L122.81,193.93L118.46,197.31L113.85,200.48L108.99,203.43L103.87,206.13L98.53,208.57L92.96,210.73L87.19,212.60L81.23,214.14L75.10,215.36L68.81,216.22L62.39,216.72L55.85,216.85L49.22,216.58L48.01,227.86L55.25,228.67L62.45,229.08L69.60,229.11L76.67,228.76L83.66,228.04L90.53,226.96L97.28,225.51L103.89,223.72L110.34,221.59L116.61,219.13L122.69,216.36L128.56,213.28L134.21,209.92L139.63,206.27L144.79,202.37L149.70,198.21L154.34,193.82L158.69,189.22L162.75,184.42L166.50,179.43L169.95,174.28L173.08,168.98L175.89,163.56L178.38,158.02L180.53,152.40L182.34,146.70L183.82,140.95L184.96,135.17L185.77,129.37L186.24,123.58L186.37,117.81L186.18,112.09L185.66,106.42L184.82,100.84L183.67,95.36L182.22,89.99L180.47,84.76L178.44,79.67L176.13,74.75L173.56,70.01L170.74,65.47L167.69,61.13L164.41,57.01L160.92,53.12L157.25,49.48L153.39,46.08L149.38,42.95L145.23,40.08L140.96,37.49L136.57,35.17L132.10,33.14L127.56,31.39L122.97,29.93L118.35,28.76L113.70,27.87L109.06,27.26L104.44,26.94L99.86,26.89L95.33,27.11L90.87,27.60L86.49,28.34L82.22,29.33L78.05,30.56L74.02,32.02L70.12,33.70L66.38,35.59L62.80,37.67L59.39,39.93L56.17,42.36L53.13,44.95L50.29,47.67L47.65,50.52L45.22,53.49L43.00,56.55L40.99,59.69L39.20,62.91L37.62,66.17L36.26,69.48L35.11,72.81L34.17,76.15L33.44,79.49L32.92,82.82L32.60,86.12L32.47,89.38L32.52,92.60L32.76,95.75L33.18,98.84L33.76,101.85L34.49,104.77L35.38,107.60ZM25.60,105.70A26.80,26.80 0 1 0 79.20,105.70A26.80,26.80 0 1 0 25.60,105.70ZM42.94,222.22A5.67,5.67 0 1 0 54.29,222.22A5.67,5.67 0 1 0 42.94,222.22Z"/><path fill="currentColor" d="M201.69,82.54A14.36,14.36 0 1 0 230.40,82.54A14.36,14.36 0 1 0 201.69,82.54ZM201.69,128.87A14.36,14.36 0 1 0 230.40,128.87A14.36,14.36 0 1 0 201.69,128.87Z"/></symbol></svg>
+
+<header id="hdr"><div class="wrap"><nav aria-label="Main">
+<a class="logo" href="#top" aria-label="Sonovo home"><img src="assets/lockup.svg" alt="Sonovo" width="111" height="24"></a>
+<ul><li><a href="#screens">App</a></li><li><a href="#features">Features</a></li><li><a href="#download">Download</a></li><li><a href="#faq">FAQ</a></li></ul>
+<a class="btn p" href="#download">Get the APK</a>
+</nav></div></header>
+
+<main id="main">
+<section class="hero" id="top">
+ <div class="glow" aria-hidden="true"></div>
+ <div class="copy">
+  <p class="tag" data-fade>YouTube Music for Android</p>
+  <h1 data-split>Your music, sounding its best.</h1>
+  <p class="lead" data-fade>Bit-perfect output, a ten-band EQ and no ads.</p>
+  <div class="cta" data-fade>
+   <a class="btn p" href="#download"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M12.5535 16.5061C12.4114 16.6615 12.2106 16.75 12 16.75C11.7894 16.75 11.5886 16.6615 11.4465 16.5061L7.44648 12.1311C7.16698 11.8254 7.18822 11.351 7.49392 11.0715C7.79963 10.792 8.27402 10.8132 8.55352 11.1189L11.25 14.0682V3C11.25 2.58579 11.5858 2.25 12 2.25C12.4142 2.25 12.75 2.58579 12.75 3V14.0682L15.4465 11.1189C15.726 10.8132 16.2004 10.792 16.5061 11.0715C16.8118 11.351 16.833 11.8254 16.5535 12.1311L12.5535 16.5061Z"/><path fill="currentColor" d="M3.75 15C3.75 14.5858 3.41422 14.25 3 14.25C2.58579 14.25 2.25 14.5858 2.25 15V15.0549C2.24998 16.4225 2.24996 17.5248 2.36652 18.3918C2.48754 19.2919 2.74643 20.0497 3.34835 20.6516C3.95027 21.2536 4.70814 21.5125 5.60825 21.6335C6.47522 21.75 7.57754 21.75 8.94513 21.75H15.0549C16.4225 21.75 17.5248 21.75 18.3918 21.6335C19.2919 21.5125 20.0497 21.2536 20.6517 20.6516C21.2536 20.0497 21.5125 19.2919 21.6335 18.3918C21.75 17.5248 21.75 16.4225 21.75 15.0549V15C21.75 14.5858 21.4142 14.25 21 14.25C20.5858 14.25 20.25 14.5858 20.25 15C20.25 16.4354 20.2484 17.4365 20.1469 18.1919C20.0482 18.9257 19.8678 19.3142 19.591 19.591C19.3142 19.8678 18.9257 20.0482 18.1919 20.1469C17.4365 20.2484 16.4354 20.25 15 20.25H9C7.56459 20.25 6.56347 20.2484 5.80812 20.1469C5.07435 20.0482 4.68577 19.8678 4.40901 19.591C4.13225 19.3142 3.9518 18.9257 3.85315 18.1919C3.75159 17.4365 3.75 16.4354 3.75 15Z"/></svg>Download the APK</a>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo">Source code <svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M18 15V6H9"/></svg></a>
+  </div>
+ </div>
+ <div class="stage" id="stage" role="img" aria-label="Sonovo screens: the player, synced lyrics, Home and more">
+  <div class="phone" aria-hidden="true"><img src="assets/s-home.png" alt=""></div>
+  <div class="phone" aria-hidden="true"><img src="assets/player.png" alt=""></div>
+  <div class="phone" aria-hidden="true"><img src="assets/s-lyrics.png" alt=""></div>
+ </div>
+</section>
+
+<div class="tape d" aria-hidden="true"><div class="rail"><div class="t"><span>Bit-perfect</span><svg class="tc" aria-hidden="true"><use href="#clef"/></svg><span>AutoEQ</span><svg class="tc" aria-hidden="true"><use href="#clef"/></svg><span>Synced lyrics</span><svg class="tc" aria-hidden="true"><use href="#clef"/></svg><span>Listen together</span><svg class="tc" aria-hidden="true"><use href="#clef"/></svg><span>Automix</span><svg class="tc" aria-hidden="true"><use href="#clef"/></svg></div></div></div>
+
+<section class="sec statement" id="sound">
+ <div class="wm" aria-hidden="true"><svg><use href="#clef"/></svg></div>
+ <div class="wrap">
+  <h2 class="big d" data-scrub>Built for people who can hear the difference.</h2>
+  <div class="stats">
+   <div class="stat"><b class="d" data-count="10">10</b><h3>EQ bands</h3><p>Presets, plus AutoEQ for your headphones.</p></div>
+   <div class="stat"><b class="d">1:1</b><h3>Bit-perfect</h3><p>USB DAC output, no resampling.</p></div>
+   <div class="stat"><b class="d" data-count="0">0</b><h3>Ads</h3><p>And no subscription.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="gallery" id="screens" aria-label="App screens">
+ <div class="g-in">
+  <div class="wrap g-head"><h2 class="d" data-split>Every screen, yours.</h2></div>
+  <div class="scroller"><ul class="track" role="list" style="list-style:none;margin:0">
+   <li class="card"><div class="phone"><img src="assets/s-home.png" alt="Home with a greeting card coloured by the last song played" loading="lazy"></div><span class="tag">Home</span><h3>Starts short.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/player.png" alt="Full player with waveform seek bar" loading="lazy"></div><span class="tag">Player</span><h3>Gets out of the way.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-lyrics.png" alt="Synced lyrics over blurred artwork" loading="lazy"></div><span class="tag">Lyrics</span><h3>Synced, line by line.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-queue.png" alt="Playing queue" loading="lazy"></div><span class="tag">Queue</span><h3>What plays next.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-eq.png" alt="Graphic equalizer with presets" loading="lazy"></div><span class="tag">Equalizer</span><h3>Ten bands, plus presets.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-autoeq.png" alt="AutoEQ headphone correction" loading="lazy"></div><span class="tag">AutoEQ</span><h3>Tuned to your headphones.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-jam.png" alt="Jam rooms for listening together" loading="lazy"></div><span class="tag">Jam</span><h3>Listen together, in sync.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/sections.png" alt="Home sections with Minimal and Balanced presets" loading="lazy"></div><span class="tag">Layout</span><h3>Pick your sections.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/settings.png" alt="Appearance settings" loading="lazy"></div><span class="tag">Look</span><h3>Themes and icons.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-soundcloud-search.png" alt="Search results from SoundCloud: artists and Soulection shows" loading="lazy"></div><span class="tag">SoundCloud</span><h3>Search it, play it.</h3></li>
+   <li class="card"><div class="phone"><img src="assets/s-soundcloud.png" alt="SoundCloud stream with Likes and Playlists tabs" loading="lazy"></div><span class="tag">SoundCloud</span><h3>Your stream, likes and playlists.</h3></li>
+  </ul></div>
+  <div class="pager" aria-label="Pick a screen"></div>
+ </div>
+</section>
+
+<section class="sec feat" id="features">
+ <div class="wrap">
+  <h2 class="d" data-split>And the rest.</h2>
+  <ul class="rows">
+   <li class="row"><h3 class="d">Offline</h3><p>High-quality downloads, tags and lyrics included.</p></li>
+   <li class="row"><h3 class="d">SoundCloud</h3><p>Search it, like it, play it next to everything else.</p></li>
+   <li class="row"><h3 class="d">Cast and Auto</h3><p>Chromecast, your TV or your car.</p></li>
+   <li class="row"><h3 class="d">Last.fm</h3><p>Scrobbles, stats and Spotify playlist import.</p></li>
+   <li class="row"><h3 class="d">Discord</h3><p>Show friends what you're playing.</p></li>
+   <li class="row"><h3 class="d">Widgets</h3><p>Your music on the home screen.</p></li>
+   <li class="row"><h3 class="d">Open source</h3><p>GPL-3.0. Read it, build it, fix it.</p></li>
+  </ul>
+ </div>
+</section>
+
+<section class="dl" id="download">
+ <div class="wm" aria-hidden="true"><svg><use href="#clef"/></svg></div>
+ <div class="wrap in">
+   <h2 class="d" data-split>Get it.</h2>
+   <p class="lead">Install once. Updates come through the app.</p>
+   <div class="cta">
+    <a class="btn p" id="apkbtn" href="https://github.com/ESwannie/sonovo/releases/latest"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M12.5535 16.5061C12.4114 16.6615 12.2106 16.75 12 16.75C11.7894 16.75 11.5886 16.6615 11.4465 16.5061L7.44648 12.1311C7.16698 11.8254 7.18822 11.351 7.49392 11.0715C7.79963 10.792 8.27402 10.8132 8.55352 11.1189L11.25 14.0682V3C11.25 2.58579 11.5858 2.25 12 2.25C12.4142 2.25 12.75 2.58579 12.75 3V14.0682L15.4465 11.1189C15.726 10.8132 16.2004 10.792 16.5061 11.0715C16.8118 11.351 16.833 11.8254 16.5535 12.1311L12.5535 16.5061Z"/><path fill="currentColor" d="M3.75 15C3.75 14.5858 3.41422 14.25 3 14.25C2.58579 14.25 2.25 14.5858 2.25 15V15.0549C2.24998 16.4225 2.24996 17.5248 2.36652 18.3918C2.48754 19.2919 2.74643 20.0497 3.34835 20.6516C3.95027 21.2536 4.70814 21.5125 5.60825 21.6335C6.47522 21.75 7.57754 21.75 8.94513 21.75H15.0549C16.4225 21.75 17.5248 21.75 18.3918 21.6335C19.2919 21.5125 20.0497 21.2536 20.6517 20.6516C21.2536 20.0497 21.5125 19.2919 21.6335 18.3918C21.75 17.5248 21.75 16.4225 21.75 15.0549V15C21.75 14.5858 21.4142 14.25 21 14.25C20.5858 14.25 20.25 14.5858 20.25 15C20.25 16.4354 20.2484 17.4365 20.1469 18.1919C20.0482 18.9257 19.8678 19.3142 19.591 19.591C19.3142 19.8678 18.9257 20.0482 18.1919 20.1469C17.4365 20.2484 16.4354 20.25 15 20.25H9C7.56459 20.25 6.56347 20.2484 5.80812 20.1469C5.07435 20.0482 4.68577 19.8678 4.40901 19.591C4.13225 19.3142 3.9518 18.9257 3.85315 18.1919C3.75159 17.4365 3.75 16.4354 3.75 15Z"/></svg><span id="apklabel">Download latest APK</span></a>
+    <a class="btn s" href="https://github.com/ESwannie/sonovo/releases">All releases</a>
+   </div>
+   <dl><div><dt>Version</dt><dd id="ver">Latest release</dd></div><div><dt>Android</dt><dd>7.0 and up</dd></div><div><dt>Licence</dt><dd>GPL-3.0</dd></div></dl>
+   <ol><li>Download the APK.</li><li>Allow installs from your browser.</li><li>Open Sonovo.</li></ol>
+ </div>
+</section>
+
+<section class="sec faq" id="faq">
+ <div class="wrap grid">
+  <div><h2 class="d" data-split>Questions.</h2></div>
+  <div class="qa">
+   <details><summary>Where do I download it?</summary><p>Only from GitHub Releases. Antivirus apps sometimes flag APKs that aren't from the Play Store.</p></details>
+   <details><summary>How is it different from LastWave?</summary><p>Sonovo is a fork of LastWave by Clash-Projects, with its own look, player and Home. Credit to the LastWave team for the engine.</p></details>
+   <details><summary>Does it play FLAC?</summary><p>Yes. Sonovo plays the FLAC and other music files on your phone, and can send them untouched to a USB DAC.</p></details>
+   <details><summary>Do I need a Google account?</summary><p>No. Signing in adds your library and recommendations.</p></details>
+   <details><summary>How do I report a bug?</summary><p>Open a GitHub issue with your phone, Android version and what happened.</p></details>
+  </div>
+ </div>
+</section>
+</main>
+
+<dialog class="lb" id="lb" aria-label="Screenshot" tabindex="-1"><button class="x" type="button" aria-label="Close"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M14.5 9.50002L12 12M12 12L9.5 14.5M12 12L9.49998 9.5M12 12L14.5 14.5"/></g></svg></button><button class="nav prev" type="button" aria-label="Previous screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 5L9 12L15 19"/></svg></button><button class="nav next" type="button" aria-label="Next screen"><svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5L15 12L9 19"/></svg></button><figure><img alt=""><figcaption></figcaption><div class="pager" aria-label="Pick a screen"></div></figure></dialog>
+<footer>
+ <div class="wrap">
+  <div class="fgrid">
+   <img src="assets/lockup.svg" alt="Sonovo" width="111" height="24">
+   <nav class="flinks" aria-label="Project"><a href="https://github.com/ESwannie/sonovo">GitHub</a><a href="https://github.com/ESwannie/sonovo/releases">Releases</a><a href="https://github.com/ESwannie/sonovo/issues">Report an issue</a><a href="https://github.com/ESwannie/sonovo/blob/main/LICENSE">Licence</a><a href="privacy.html">Privacy</a></nav>
+  </div>
+  <p class="credit">Sonovo is a fork of <a href="https://github.com/Clash-Projects/LastWave-Native">LastWave</a> by Clash-Projects, used under the GPL-3.0. Sonovo is not affiliated with or endorsed by YouTube, Google or SoundCloud. YouTube Music is a trademark of Google LLC. SoundCloud is a trademark of SoundCloud Global Limited &amp; Co. KG. Icons: Solar by 480 Design, CC BY 4.0. Fonts: Manrope and Spline Sans Mono, SIL Open Font Licence 1.1.</p>
+ </div>
+</footer>
+
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/lenis.min.js"></script>
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = matchMedia('(pointer:fine)').matches;
+  var hdr = document.getElementById('hdr');
+
+  // Lightbox: tapping any app screenshot opens it full height. Tap anywhere, Esc or the button to close.
+  var lenis, lb = document.getElementById('lb'), lbImg = lb.querySelector('img'), lbCap = lb.querySelector('figcaption'), lbDots = lb.querySelector('.pager');
+  var shots = [], at = 0, swiped = false;
+  function show(i, dir){
+    at = (i + shots.length) % shots.length;
+    var ph = shots[at], img = ph.querySelector('img'), card = ph.closest('.card');
+    [].forEach.call(lbDots.children, function(d, k){ d.classList.toggle('on', k === at); d.setAttribute('aria-current', k === at ? 'true' : 'false'); });
+    lbImg.src = img.src; lbImg.alt = img.alt || 'Sonovo screen';
+    lbCap.innerHTML = '';
+    if(card){ var t = document.createElement('span'); t.className = 'tag'; t.textContent = card.querySelector('.tag').textContent;
+      lbCap.appendChild(t); lbCap.appendChild(document.createTextNode(card.querySelector('h3').textContent)); }
+    if(dir && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      lbImg.animate([{ transform:'translateX(' + dir * 60 + 'px)', opacity:0 }, { transform:'none', opacity:1 }], { duration:260, easing:'cubic-bezier(.2,.7,.2,1)' });
+  }
+  function openShot(ph){
+    shots = [].slice.call(document.querySelectorAll(ph.closest('.stage') ? '.stage .phone' : '.card .phone'));
+    lbDots.innerHTML = '';
+    shots.forEach(function(s, k){
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Screen ' + (k + 1));
+      b.addEventListener('click', function(e){ e.stopPropagation(); if(k !== at) show(k, k > at ? 1 : -1); });
+      lbDots.appendChild(b);
+    });
+    show(shots.indexOf(ph)); lb.showModal(); lb.focus(); if(lenis) lenis.stop();
+  }
+  // Swipe (or drag with a mouse) sideways to move between screens; a plain tap still closes.
+  var sx = null;
+  lb.addEventListener('pointerdown', function(e){ sx = e.clientX; swiped = false; });
+  lb.addEventListener('pointerup', function(e){
+    if(sx === null) return; var dx = e.clientX - sx; sx = null;
+    if(Math.abs(dx) > 40){ swiped = true; show(at + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
+  });
+  lb.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight') show(at + 1, 1); else if(e.key === 'ArrowLeft') show(at - 1, -1);
+  });
+  lb.querySelector('.prev').addEventListener('click', function(e){ e.stopPropagation(); show(at - 1, -1); });
+  lb.querySelector('.next').addEventListener('click', function(e){ e.stopPropagation(); show(at + 1, 1); });
+  lb.addEventListener('click', function(){ if(swiped){ swiped = false; return; } lb.close(); });
+  lb.addEventListener('close', function(){ if(lenis) lenis.start(); });
+  document.querySelectorAll('.card .phone').forEach(function(ph){
+    ph.tabIndex = 0; ph.setAttribute('role','button'); ph.setAttribute('aria-label','Enlarge ' + ph.closest('.card').querySelector('.tag').textContent + ' screen');
+    ph.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openShot(ph); } });
+  });
+  document.addEventListener('click', function(e){ var ph = e.target.closest('.card .phone, .stage .phone'); if(ph) openShot(ph); });
+
+  // Gallery pager: one dot per screen. Phones swipe the row; wide screens scroll a pinned row (goTo is set there).
+  var scroller = document.querySelector('.scroller'), cardEls = [].slice.call(document.querySelectorAll('.card'));
+  var pager = document.querySelector('.pager'), dots = cardEls.map(function(c, i){
+    var b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-label', 'Show ' + c.querySelector('.tag').textContent);
+    b.addEventListener('click', function(){ goTo(i); }); pager.appendChild(b); return b;
+  });
+  var current = -1;
+  function setDot(i){ if(i === current) return; current = i; dots.forEach(function(d, k){ d.classList.toggle('on', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); }); }
+  var goTo = function(i){ var c = cardEls[i], sr = scroller.getBoundingClientRect();
+    scroller.scrollTo({ left: scroller.scrollLeft + c.getBoundingClientRect().left - sr.left - (scroller.clientWidth - c.offsetWidth) / 2, behavior:'smooth' }); };
+  scroller.addEventListener('scroll', function(){
+    var mid = scroller.getBoundingClientRect().left + scroller.clientWidth / 2, best = 0, bd = 1e9;
+    cardEls.forEach(function(c, k){ var r = c.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if(d < bd){ bd = d; best = k; } });
+    setDot(best);
+  }, { passive:true });
+  setDot(0);
+
+  // Nav: solid once you leave the hero, hidden while reading down, back on any upward scroll.
+  var lastY = 0;
+  function onScroll(y){
+    hdr.classList.toggle('solid', y > 40);
+    hdr.classList.toggle('away', y > 300 && y > lastY && !hdr.contains(document.activeElement));
+    lastY = y;
+  }
+  if(reduce || !window.gsap || !window.ScrollTrigger || !window.Lenis){
+    addEventListener('scroll', function(){ onScroll(scrollY); }, {passive:true});
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // The single smooth-scroll engine.
+  lenis = new Lenis({ lerp:.1 });
+  lenis.on('scroll', function(e){ ScrollTrigger.update(); onScroll(e.scroll); });
+  var tick = function(t){ lenis.raf(t*1000); };
+  gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0);
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var id = a.getAttribute('href'); if(id.length < 2) return;
+      var t = document.querySelector(id);
+      if(t){ e.preventDefault(); lenis.scrollTo(t, { offset: 0 }); }
+    });
+  });
+
+  // Splits text into masked words. The element keeps its full text as its accessible name.
+  function split(el){
+    var text = el.textContent.replace(/\s+/g,' ').trim(), bits = [];
+    el.setAttribute('aria-label', text); el.textContent = '';
+    text.split(' ').forEach(function(word, i, all){
+      var w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden','true');
+      var s = document.createElement('span'); s.textContent = word; w.appendChild(s); bits.push(s);
+      el.appendChild(w); if(i < all.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+    return bits;
+  }
+
+  // Hero: the headline rises word by word, then the screens come up from the fold.
+  var stage = document.getElementById('stage'), phones = gsap.utils.toArray('.stage .phone');
+  var SLOT = [
+    { xPercent:-175, yPercent:7, rotate:-8, scale:.86, opacity:.55, zIndex:1 },
+    { xPercent:-50,  yPercent:0, rotate:0,  scale:1,   opacity:1,   zIndex:2 },
+    { xPercent:75,   yPercent:7, rotate:8,  scale:.86, opacity:.55, zIndex:1 }
+  ];
+  phones.forEach(function(p, i){ gsap.set(p, Object.assign({ x:0, y:0 }, SLOT[i])); });
+  gsap.timeline({ defaults:{ ease:'power4.out' } })
+    .from(split(document.querySelector('.hero h1')), { yPercent:105, duration:1.1, stagger:.07 }, .1)
+    .from('.hero [data-fade]', { y:20, opacity:0, duration:.9, stagger:.08 }, .35)
+    .from(phones, { y:'40vh', duration:1.4, stagger:.1 }, .4)
+    .from('nav', { opacity:0, duration:.8 }, .2);
+
+  // Every few seconds the right screen slides to the centre and a new one fades in on the right.
+  // Paused while hovered, off screen or in a hidden tab.
+  var pool = ['assets/s-queue.png','assets/s-eq.png','assets/s-jam.png','assets/sections.png','assets/s-autoeq.png','assets/s-home.png','assets/player.png','assets/s-lyrics.png'];
+  pool.forEach(function(src){ new Image().src = src; });
+  var order = phones.slice(), next = 0, onScreen = true, hovered = false;
+  function turn(){
+    if(onScreen && !hovered && !document.hidden){
+      var L = order[0], C = order[1], R = order[2];
+      gsap.to(C, Object.assign({ duration:1.1, ease:'power3.inOut' }, SLOT[0]));
+      gsap.to(R, Object.assign({ duration:1.1, ease:'power3.inOut' }, SLOT[1]));
+      gsap.timeline().to(L, { opacity:0, scale:.8, duration:.45, ease:'power2.in' })
+        .call(function(){ L.querySelector('img').src = pool[next++ % pool.length]; gsap.set(L, Object.assign({}, SLOT[2], { opacity:0, scale:.8 })); })
+        .to(L, { opacity:SLOT[2].opacity, scale:SLOT[2].scale, duration:.7, ease:'power2.out' });
+      order = [C, R, L];
+    }
+    gsap.delayedCall(3.6, turn);
+  }
+  gsap.delayedCall(4, turn);
+  stage.addEventListener('pointerenter', function(){ hovered = true; });
+  stage.addEventListener('pointerleave', function(){ hovered = false; });
+  new IntersectionObserver(function(e){ onScreen = e[0].isIntersecting; }).observe(stage);
+
+  // Scrolling out of the hero, the screens rise a little faster than the page.
+  gsap.to(stage, { yPercent:-14, ease:'none', scrollTrigger:{ trigger:'.hero', start:'top top', end:'bottom top', scrub:.6 } });
+
+  // Tape drifts and speeds up with scroll velocity; idle off screen.
+  var rail = document.querySelector('.tape .rail');
+  rail.appendChild(rail.firstElementChild.cloneNode(true));
+  var drift = gsap.to(rail, { xPercent:-50, duration:30, ease:'none', repeat:-1, paused:true });
+  ScrollTrigger.create({ trigger:'.tape', start:'top bottom', end:'bottom top', onToggle:function(s){ s.isActive ? drift.play() : drift.pause(); } });
+  lenis.on('scroll', function(e){ gsap.to(drift, { timeScale:1 + Math.min(Math.abs(e.velocity)*.3, 5), duration:.2, overwrite:true }); gsap.to(drift, { timeScale:1, duration:1.2, delay:.15 }); });
+
+  // Headings reveal word by word.
+  document.querySelectorAll('h2[data-split]').forEach(function(h){
+    gsap.from(split(h), { yPercent:105, duration:1.1, ease:'power4.out', stagger:.08, scrollTrigger:{ trigger:h, start:'top 85%', once:true } });
+  });
+
+  // Sound statement lights up word by word as you read it.
+  var sw = split(document.querySelector('[data-scrub]'));
+  gsap.fromTo(sw, { opacity:.14 }, { opacity:1, stagger:.1, ease:'none', scrollTrigger:{ trigger:'.statement .big', start:'top 78%', end:'bottom 40%', scrub:true } });
+  gsap.from('.stat', { y:50, opacity:0, duration:1, stagger:.12, ease:'power3.out', scrollTrigger:{ trigger:'.stats', start:'top 85%', once:true } });
+  document.querySelectorAll('[data-count]').forEach(function(b){
+    var o = { v:0 }, end = +b.dataset.count; if(!end) return;
+    gsap.to(o, { v:end, duration:1.4, ease:'power2.out', onUpdate:function(){ b.textContent = Math.round(o.v); }, scrollTrigger:{ trigger:b, start:'top 88%', once:true } });
+  });
+
+  // Gallery: on wide screens the row runs sideways while pinned; on narrow screens it is swiped by hand.
+  var mm = gsap.matchMedia();
+  mm.add('(min-width: 901px)', function(){
+    var sec = document.querySelector('.gallery'), track = sec.querySelector('.track'), cards = gsap.utils.toArray('.card');
+    var dist = function(){ return Math.max(0, track.scrollWidth - innerWidth); };
+    gsap.to(track, { x:function(){ return -dist(); }, ease:'none',
+      scrollTrigger:{ trigger:sec, start:'top top', end:function(){ return '+=' + dist(); }, pin:true, scrub:.6, invalidateOnRefresh:true,
+        onUpdate:function(st){ setDot(Math.round(st.progress * (cards.length - 1))); } } });
+    var st = ScrollTrigger.getAll().pop(), phoneGoTo = goTo;
+    goTo = function(i){ lenis.scrollTo(st.start + (st.end - st.start) * i / (cards.length - 1)); };
+    return function(){ goTo = phoneGoTo; };
+    gsap.from(cards, { y:80, opacity:0, duration:1, stagger:.06, ease:'power3.out', scrollTrigger:{ trigger:sec, start:'top 70%', once:true } });
+  });
+
+  gsap.from('.row', { y:40, opacity:0, duration:.9, stagger:.07, ease:'power3.out', scrollTrigger:{ trigger:'.rows', start:'top 85%', once:true } });
+
+  // Clef watermarks drift against the scroll for a little depth.
+  gsap.utils.toArray('.wm').forEach(function(w){
+    gsap.fromTo(w, { yPercent:-12, rotate:-6 }, { yPercent:12, rotate:4, ease:'none', scrollTrigger:{ trigger:w.parentNode, start:'top bottom', end:'bottom top', scrub:true } });
+  });
+
+
+  // Magnetic primary buttons on fine pointers.
+  if(fine){
+    document.querySelectorAll('.btn.p').forEach(function(b){
+      var x = gsap.quickTo(b,'x',{duration:.5,ease:'power3'}), y = gsap.quickTo(b,'y',{duration:.5,ease:'power3'});
+      b.addEventListener('pointermove', function(e){ var r = b.getBoundingClientRect(); x((e.clientX-r.left-r.width/2)*.22); y((e.clientY-r.top-r.height/2)*.3); });
+      b.addEventListener('pointerleave', function(){ x(0); y(0); });
+    });
+  }
+
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ ScrollTrigger.refresh(); });
+  addEventListener('load', function(){ ScrollTrigger.refresh(); });
+  addEventListener('pagehide', function(){ gsap.ticker.remove(tick); lenis.destroy(); mm.revert(); ScrollTrigger.getAll().forEach(function(s){ s.kill(); }); });
+})();
+</script>
+</body>
+</html>
