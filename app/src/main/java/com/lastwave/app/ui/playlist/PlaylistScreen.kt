@@ -46,6 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Check
@@ -119,6 +120,7 @@ import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -196,6 +198,7 @@ fun PlaylistScreen(
     onOpenFeedPlaylist: (String) -> Unit = {},
     onOpenGenerator: () -> Unit = {},
     onOpenImport: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -266,6 +269,7 @@ fun PlaylistScreen(
                             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pl_clear_selection_cd))
                         }
                     } else {
+                        HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings)
                         IconButton(
                             onClick = viewModel::openCreateDialog,
                             modifier = Modifier.size(40.dp),

@@ -154,6 +154,7 @@ import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -188,6 +189,7 @@ private fun LazyListScope.feedSectionItem(
 @Composable
 fun FeedScreen(
     onOpenSettings: () -> Unit,
+    onOpenAccountMenu: () -> Unit = onOpenSettings,
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit = {},
@@ -1679,7 +1681,8 @@ fun FeedScreen(
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
-                    IconButton(onClick = onOpenSettings) {
+                    HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings)
+                    IconButton(onClick = onOpenAccountMenu) {
                         com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(40.dp))
                     }
                 },

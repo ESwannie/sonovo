@@ -85,7 +85,7 @@ import com.lastwave.app.ui.theme.TrackRowShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.MoreVert
@@ -162,6 +162,7 @@ internal val HeroInnerShape = RoundedCornerShape(24.dp)
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
+    onOpenAccountMenu: () -> Unit = onOpenSettings,
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit = {},
@@ -193,8 +194,8 @@ fun HomeScreen(
             ExpressiveHeader(
                 title = "You",
                 actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    IconButton(onClick = onOpenSettings) {
+                    HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings)
+                    IconButton(onClick = onOpenAccountMenu) {
                         ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
                     }
                 },

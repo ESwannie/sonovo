@@ -453,7 +453,8 @@ fun MainShell(
                 ) {
                     when (tabs[page]) {
                         MainTab.FEED -> FeedScreen(
-                            onOpenSettings = { showAccountMenu = true },
+                            onOpenSettings = onOpenSettings,
+                            onOpenAccountMenu = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
                             onOpenDiscover = onOpenDiscover,
                             onOpenGenres = onOpenGenres,
@@ -482,6 +483,7 @@ fun MainShell(
                                 )
                             },
                             onOpenSettings = onOpenSettings,
+                            onOpenAccountMenu = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
                             onOpenDiscover = onOpenDiscover,
                             onOpenGenres = onOpenGenres,
@@ -494,6 +496,7 @@ fun MainShell(
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                             onOpenGenerator = onOpenGenerator,
                             onOpenImport = onOpenImport,
+                            onOpenSettings = onOpenSettings,
                         )
                     }
                 }
