@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import coil.imageLoader
@@ -29,7 +30,9 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -57,6 +60,13 @@ internal object TvColors {
     val WineText = Color(0xFFF6C2CE)
     val DeepPlum = Color(0xFF2D1642)
 }
+
+// Compact TV safe-zone inset so interactive elements stay clear of bezel crop without wide gutters.
+internal val TvOverscanHorizontal = 24.dp
+internal val TvOverscanVertical = 16.dp
+internal val TvRailCollapsedWidth = 76.dp
+internal val TvRailExpandedWidth = 224.dp
+internal val TvRailContentGap = 20.dp
 
 internal const val TV_DEFAULT_AMBIENT_ARGB: Int = 0xFF8E2F45.toInt()
 internal const val TV_DEFAULT_SECONDARY_ARGB: Int = 0xFF2D1642.toInt()
@@ -122,9 +132,16 @@ internal class TvAmbientState {
 
 internal val LocalTvAmbientState = staticCompositionLocalOf { TvAmbientState() }
 
+private val tvAmbientPaletteCache: MutableMap<String, Pair<Color, Color>> =
+    Collections.synchronizedMap(
+        object : LinkedHashMap<String, Pair<Color, Color>>(48, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Color, Color>>?): Boolean = size > 48
+        },
+    )
+
 /**
  * Extracts a clamped dominant palette from [artworkUrl] off the main thread.
- * Lightweight enough for 32-bit TV boxes (128px decode, single Palette pass).
+ * Debounced and cached so rapid D-pad scrolling never triggers bitmap GC storms on TV boxes.
  */
 @Composable
 internal fun TvAmbientArtworkEffect(artworkUrl: String?) {
@@ -135,10 +152,16 @@ internal fun TvAmbientArtworkEffect(artworkUrl: String?) {
             ambient.resetColors()
             return@LaunchedEffect
         }
+        tvAmbientPaletteCache[artworkUrl]?.let { (cachedPrimary, cachedSecondary) ->
+            ambient.primaryColor = cachedPrimary
+            ambient.secondaryColor = cachedSecondary
+            return@LaunchedEffect
+        }
+        delay(380L)
         try {
             val request = ImageRequest.Builder(context)
                 .data(artworkUrl)
-                .size(128)
+                .size(64)
                 .allowHardware(false)
                 .build()
             val result = context.imageLoader.execute(request) as? SuccessResult
@@ -147,8 +170,8 @@ internal fun TvAmbientArtworkEffect(artworkUrl: String?) {
                 ambient.resetColors()
                 return@LaunchedEffect
             }
-            val (primary, secondary) = withContext(Dispatchers.Default) {
-                val palette = Palette.from(bitmap).maximumColorCount(12).generate()
+            val colors = withContext(Dispatchers.Default) {
+                val palette = Palette.from(bitmap).maximumColorCount(8).generate()
                 val pRgb = palette.darkVibrantSwatch?.rgb
                     ?: palette.vibrantSwatch?.rgb
                     ?: palette.dominantSwatch?.rgb
@@ -158,8 +181,9 @@ internal fun TvAmbientArtworkEffect(artworkUrl: String?) {
                     ?: TV_DEFAULT_SECONDARY_ARGB
                 Color(clampTvAmbientColor(pRgb)) to Color(clampTvAmbientColor(sRgb))
             }
-            ambient.primaryColor = primary
-            ambient.secondaryColor = secondary
+            tvAmbientPaletteCache[artworkUrl] = colors
+            ambient.primaryColor = colors.first
+            ambient.secondaryColor = colors.second
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
@@ -169,7 +193,7 @@ internal fun TvAmbientArtworkEffect(artworkUrl: String?) {
 }
 
 /**
- * Smooth 60 fps radial ambient wash over Sonovo obsidian.
+ * Smooth radial ambient wash over Sonovo obsidian.
  * Uses pure canvas radial gradients (no RenderEffect blur) for 32-bit armeabi-v7a TV boxes.
  */
 @Composable
@@ -180,12 +204,12 @@ internal fun TvAmbientBackdrop(
     val ambient = LocalTvAmbientState.current
     val primary by animateColorAsState(
         targetValue = ambient.primaryColor,
-        animationSpec = tween(durationMillis = 650),
+        animationSpec = tween(durationMillis = 240),
         label = "tvAmbientPrimary",
     )
     val secondary by animateColorAsState(
         targetValue = ambient.secondaryColor,
-        animationSpec = tween(durationMillis = 650),
+        animationSpec = tween(durationMillis = 240),
         label = "tvAmbientSecondary",
     )
     Box(

@@ -39,11 +39,18 @@ data class CacheClearHistory(
 )
 
 
-/** App typeface. SYSTEM uses the phone's own font; the rest are bundled
- *  variable fonts (res/font, mapped in ui/theme/Type.kt). */
+/** App typeface. SYSTEM uses the device's own font; the rest are bundled
+ *  fonts (res/font, mapped in ui/theme/Type.kt). */
 enum class AppFont(val id: String, val title: String) {
-    SYSTEM("system", "Phone's font"),
-    MANROPE("manrope", "Manrope");
+    SYSTEM("system", "System default"),
+    MANROPE("manrope", "Manrope"),
+    GOOGLE_SANS_FLEX("google_sans_flex", "Google Sans Flex"),
+    BRICOLAGE("bricolage", "Bricolage Grotesque"),
+    RALEWAY("raleway", "Raleway"),
+    FRAUNCES("fraunces", "Fraunces Serif"),
+    PLAYFAIR("playfair", "Playfair Display"),
+    SPLINE_MONO("spline_mono", "Spline Sans Mono"),
+    SPACE_MONO("space_mono", "Space Mono");
 
     companion object {
         fun fromId(id: String?): AppFont? = entries.firstOrNull { it.id == id }

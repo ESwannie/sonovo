@@ -69,30 +69,53 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            val sourceLabel = (lyrics as? LyricsUiState.Success)?.source?.uppercase()
+            Text(
+                text = sourceLabel ?: "",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                letterSpacing = 1.sp,
+                color = TvColors.Muted,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TvFilterChip(label = "Lyrics options", selected = false, onClick = { options = true })
                 if (!follow) {
-                    TvFilterChip(label = "Follow active line", selected = true, onClick = { follow = true })
+                    TvFilterChip(label = "Follow line", selected = true, onClick = { follow = true })
                 }
-            }
-            (lyrics as? LyricsUiState.Success)?.source?.let { source ->
-                Text(
-                    text = source.uppercase(),
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    color = TvColors.Muted,
-                )
+                TvFilterChip(label = "Lyrics options", selected = false, onClick = { options = true })
             }
         }
 
         when (val target = lyrics) {
-            LyricsUiState.Idle -> TvMessage("Play a song to see live lyrics.")
-            LyricsUiState.Loading -> TvMessage("Finding lyrics…")
-            LyricsUiState.Empty -> TvMessage("No lyrics found.", viewModel::retryLyrics)
-            is LyricsUiState.Error -> TvMessage(target.message, viewModel::retryLyrics)
+            LyricsUiState.Idle -> TvLyricsStatusState(
+                title = "Ready for lyrics",
+                subtitle = "Play a song to view synced lyrics here.",
+                modifier = Modifier.weight(1f),
+            )
+            LyricsUiState.Loading -> TvLyricsStatusState(
+                title = "Finding lyrics…",
+                subtitle = "Checking synced lyric sources",
+                modifier = Modifier.weight(1f),
+            )
+            LyricsUiState.Empty -> TvLyricsStatusState(
+                title = "No lyrics found",
+                subtitle = "Try another source or retry below.",
+                onRetry = viewModel::retryLyrics,
+                modifier = Modifier.weight(1f),
+            )
+            is LyricsUiState.Error -> TvLyricsStatusState(
+                title = target.message,
+                subtitle = "Retry or switch lyrics provider in Lyrics options.",
+                onRetry = viewModel::retryLyrics,
+                modifier = Modifier.weight(1f),
+            )
             is LyricsUiState.Success -> {
                 if (target.isInstrumental) {
-                    TvMessage("Instrumental", viewModel::retryLyrics)
+                    TvLyricsStatusState(
+                        title = "Instrumental",
+                        subtitle = "No sung vocals detected for this track.",
+                        onRetry = viewModel::retryLyrics,
+                        modifier = Modifier.weight(1f),
+                    )
                 } else {
                     val lines = remember(target) {
                         target.lines.ifEmpty {
@@ -174,6 +197,39 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
                 sources = false
                 options = false
             }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun TvLyricsStatusState(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = TvColors.Cream.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TvColors.Muted,
+                textAlign = TextAlign.Center,
+            )
+            if (onRetry != null) {
+                Spacer(Modifier.height(4.dp))
+                TvPillButton("Retry", onRetry, style = TvPillStyle.Ghost)
+            }
         }
     }
 }

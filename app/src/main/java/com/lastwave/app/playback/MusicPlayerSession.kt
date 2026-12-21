@@ -256,6 +256,7 @@ internal fun MusicPlayer.isDeadVideoIdFailure(error: Throwable): Boolean =
             cause is ConfirmedUnplayableMediaException ||
                 (cause is java.io.IOException && cause.message?.let { msg ->
                     msg.contains("Unable to resolve a playable audio stream", ignoreCase = true) ||
+                    msg.contains("Rejected truncated preview stream", ignoreCase = true) ||
                     msg.contains("No reliable YouTube Music match found", ignoreCase = true) ||
                     msg.contains("No playable match found", ignoreCase = true)
                 } == true)

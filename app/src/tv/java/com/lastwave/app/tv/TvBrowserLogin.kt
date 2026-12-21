@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.lastwave.app.data.soundcloud.extractSoundCloudOAuthToken
 import com.lastwave.app.data.spotify.SpotifyLoginUrls
 import kotlinx.coroutines.delay
 
 internal enum class TvLoginProvider(val title: String, val loginUrl: String) {
     YOUTUBE("YouTube Music", "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Den%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F&hl=en"),
     SPOTIFY("Spotify", SpotifyLoginUrls.LOGIN_URL),
+    SOUNDCLOUD("SoundCloud", "https://soundcloud.com/signin"),
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -80,7 +82,7 @@ internal fun TvBrowserLoginDialog(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
-        Surface(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), shape = MaterialTheme.shapes.large) {
+        Surface(Modifier.fillMaxSize().padding(horizontal = TvOverscanHorizontal, vertical = TvOverscanVertical), shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Connect ${provider.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -115,7 +117,7 @@ internal fun TvBrowserLoginDialog(
                                     allowFileAccess = false
                                     allowContentAccess = false
                                     setSupportMultipleWindows(false)
-                                    if (provider == TvLoginProvider.YOUTUBE) {
+                                    if (provider != TvLoginProvider.SPOTIFY) {
                                         userAgentString = userAgentString.orEmpty().replace("; wv", "")
                                             .replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
                                     }
@@ -204,6 +206,12 @@ private fun TvLoginProvider.readSession(url: String?): String? {
     if (url == null) return null
     val cookies = CookieManager.getInstance()
     cookies.flush()
+    if (this == TvLoginProvider.SOUNDCLOUD) {
+        val rawCookies = listOfNotNull(url, "https://soundcloud.com", "https://m.soundcloud.com")
+            .mapNotNull { cookies.getCookie(it)?.takeIf(String::isNotBlank) }
+            .joinToString("; ")
+        return extractSoundCloudOAuthToken(rawCookies)
+    }
     if (this == TvLoginProvider.SPOTIFY) {
         if (!SpotifyLoginUrls.isPostAuth(url)) return null
         return listOf(url, "https://accounts.spotify.com", "https://open.spotify.com")

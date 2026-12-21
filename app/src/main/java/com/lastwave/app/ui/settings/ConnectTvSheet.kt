@@ -1,8 +1,11 @@
 package com.lastwave.app.ui.settings
 
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -19,6 +24,7 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,14 +40,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import com.lastwave.app.data.tvpair.TvPairingClient
 import com.lastwave.app.data.tvpair.TvPairingPayload
 import com.lastwave.app.data.tvpair.TvPairingProtocol
@@ -82,12 +92,12 @@ class ConnectTvViewModel @Inject constructor(
         sendToTv(target.host, target.port, target.code, target.token)
     }
 
-    fun pairManual(addressInput: String, codeInput: String) {
-        val trimmed = addressInput.trim()
-        val host = trimmed.substringBefore(":").trim()
-        val port = trimmed.substringAfter(":", "").trim().toIntOrNull()
-        if (port == null) {
-            _state.value = ConnectTvState.Error("Enter the TV address shown on screen (e.g. 192.168.1.20:45123).")
+    fun pairManual(hostInput: String, portInput: String, codeInput: String) {
+        val rawHost = hostInput.trim()
+        val host = rawHost.substringBefore(':').trim()
+        val port = portInput.trim().ifEmpty { rawHost.substringAfter(':', "").trim() }.toIntOrNull()
+        if (host.isBlank() || port == null) {
+            _state.value = ConnectTvState.Error("Enter the TV IP and port shown on screen (e.g. 192.168.1.20 and 45123).")
             return
         }
         sendToTv(host, port, codeInput, token = "")
@@ -128,15 +138,22 @@ fun ConnectTvSheet(
     onDismiss: () -> Unit,
     viewModel: ConnectTvViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val ytConnection by viewModel.ytConnection.collectAsStateWithLifecycle()
     val pairState by viewModel.state.collectAsStateWithLifecycle()
-    var address by remember { mutableStateOf("") }
+    var host by remember { mutableStateOf("") }
+    var port by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
+    var codeUseLetters by remember { mutableStateOf(false) }
+    val portFocus = remember { FocusRequester() }
+    val codeFocus = remember { FocusRequester() }
 
-    val qrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
-        val contents = result.contents
-        if (!contents.isNullOrBlank()) {
-            viewModel.pairFromQr(contents)
+    val qrScanner = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val contents = result.data?.getStringExtra(QrScannerActivity.EXTRA_RESULT)
+            if (!contents.isNullOrBlank()) {
+                viewModel.pairFromQr(contents)
+            }
         }
     }
 
@@ -200,7 +217,7 @@ fun ConnectTvSheet(
                 }
             } else {
                 Text(
-                    text = "Open Sonovo on your Google TV (on the same Wi-Fi) and scan its QR code, or enter its address and 6-character code below.",
+                    text = "Open Sonovo on your Google TV (on the same Wi-Fi) and scan its QR code, or enter its IP, port, and 6-digit code below.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -209,11 +226,11 @@ fun ConnectTvSheet(
                     onClick = {
                         viewModel.reset()
                         qrScanner.launch(
-                            ScanOptions()
-                                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                .setPrompt("Scan the QR code on Sonovo TV")
-                                .setBeepEnabled(false)
-                                .setOrientationLocked(false),
+                            QrScannerActivity.createIntent(
+                                context = context,
+                                title = "Scan TV QR Code",
+                                subtitle = "Point your camera at the QR code on Sonovo TV",
+                            ),
                         )
                     },
                     enabled = pairState !is ConnectTvState.Sending,
@@ -224,24 +241,99 @@ fun ConnectTvSheet(
                     Text("Scan TV QR code")
                 }
 
-                OutlinedTextField(
-                    value = address,
-                    onValueChange = { address = it },
-                    label = { Text("TV address (e.g. 192.168.1.20:45123)") },
-                    singleLine = true,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedTextField(
+                        value = host,
+                        onValueChange = { incoming ->
+                            // Support pasting full "ip:port" directly into the IP field.
+                            if (incoming.contains(':')) {
+                                val parts = incoming.split(':', limit = 2)
+                                host = parts[0].filter { it.isDigit() || it == '.' }.take(15)
+                                port = parts.getOrElse(1) { "" }.filter(Char::isDigit).take(5)
+                            } else {
+                                host = incoming.filter { it.isDigit() || it == '.' }.take(15)
+                            }
+                        },
+                        label = { Text("TV IP") },
+                        placeholder = { Text("192.168.1.20") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Next,
+                        ),
+                        keyboardActions = KeyboardActions(onNext = { portFocus.requestFocus() }),
+                        modifier = Modifier.weight(1.45f),
+                    )
+                    OutlinedTextField(
+                        value = port,
+                        onValueChange = { incoming ->
+                            port = incoming.filter(Char::isDigit).take(5)
+                        },
+                        label = { Text("Port") },
+                        placeholder = { Text("45123") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next,
+                        ),
+                        keyboardActions = KeyboardActions(onNext = { codeFocus.requestFocus() }),
+                        modifier = Modifier
+                            .weight(0.85f)
+                            .focusRequester(portFocus),
+                    )
+                }
+
                 OutlinedTextField(
                     value = code,
-                    onValueChange = { code = it.uppercase() },
-                    label = { Text("6-character code (e.g. SNV-482)") },
+                    onValueChange = { incoming ->
+                        val cleaned = incoming.uppercase().filter { ch ->
+                            if (codeUseLetters) ch.isLetterOrDigit() || ch == '-' else ch.isDigit() || ch == '-'
+                        }
+                        code = cleaned.take(7)
+                    },
+                    label = { Text(if (codeUseLetters) "6-character code" else "6-digit code") },
+                    placeholder = { Text(if (codeUseLetters) "ABC-123" else "482-910") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (codeUseLetters) KeyboardType.Ascii else KeyboardType.Number,
+                        capitalization = KeyboardCapitalization.Characters,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (pairState !is ConnectTvState.Sending && host.isNotBlank() && port.isNotBlank() && code.isNotBlank()) {
+                                viewModel.pairManual(host, port, code)
+                            }
+                        },
+                    ),
+                    trailingIcon = {
+                        FilledTonalButton(
+                            onClick = { codeUseLetters = !codeUseLetters },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .height(32.dp),
+                        ) {
+                            Text(
+                                text = if (codeUseLetters) "123" else "ABC",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(codeFocus),
                 )
 
                 OutlinedButton(
-                    onClick = { viewModel.pairManual(address, code) },
-                    enabled = pairState !is ConnectTvState.Sending && address.isNotBlank() && code.isNotBlank(),
+                    onClick = { viewModel.pairManual(host, port, code) },
+                    enabled = pairState !is ConnectTvState.Sending && host.isNotBlank() && port.isNotBlank() && code.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (pairState is ConnectTvState.Sending) {

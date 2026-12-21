@@ -71,7 +71,7 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer, modifie
                 modifier = Modifier.weight(1f),
                 state = list,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
             ) {
                 itemsIndexed(state.queue, key = { index, _ -> keys[index] }) { index, track ->
                     val current = index == state.currentIndex

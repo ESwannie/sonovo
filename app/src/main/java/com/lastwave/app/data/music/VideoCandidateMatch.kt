@@ -29,6 +29,9 @@ internal fun isSameSongVideo(
     if (wantedTitle.isBlank()) return false
     val title = TextMatch.normalize(candidateTitle)
     if (" $wantedTitle " !in " $title ") return false
+    if (candidateSeconds != null && TextMatch.isTruncatedPreviewDuration(songDurationMs, candidateSeconds * 1_000L)) {
+        return false
+    }
 
     val candidateWords = (title.split(' ') + TextMatch.normalize(candidateChannel).split(' ')).toSet()
     val namesArtist = TextMatch.normalize(songArtist).split(' ')

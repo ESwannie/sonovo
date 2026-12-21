@@ -53,6 +53,7 @@ import com.lastwave.app.data.local.*
 import com.lastwave.app.diagnostics.SentryReporting
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.theme.appFontFamily
 
 internal data class TvPreference(val title: String, val value: String, val change: () -> Unit)
 
@@ -91,6 +92,7 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     }
     var query by rememberSaveable { mutableStateOf("") }
     var reporting by remember { mutableStateOf(SentryReporting.isEnabled(context)) }
+    var fontDrawerOpen by remember { mutableStateOf(false) }
 
     val allPreferences = tvPreferences(misc, viewModel) + listOf(
         TvPreference("Theme", theme.themeMode.name) { viewModel.setThemeMode(nextEnum(theme.themeMode, ThemeMode.entries)) },
@@ -101,6 +103,10 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         TvPreference("YouTube history sync", enabled(historySync)) { viewModel.setYtHistorySyncEnabled(!historySync) },
         TvPreference("Equalizer", enabled(eq.enabled)) { viewModel.setEqualizerEnabled(!eq.enabled) },
     )
+    val searchablePreferences = listOf(
+        TvPreference("App Font", misc.appFont.title) { fontDrawerOpen = true },
+        TvPreference("Bold Font", enabled(misc.useBoldFont)) { viewModel.setUseBoldFont(!misc.useBoldFont) },
+    ) + allPreferences
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         // Header + compact setting search box
@@ -136,16 +142,18 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         // 2-Pane Master-Detail Body
         Row(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // Left Category Rail (260.dp)
+            // Left Category Rail (236.dp)
             LazyColumn(
-                modifier = Modifier.width(260.dp).fillMaxHeight().focusRestorer(),
+                modifier = Modifier.width(236.dp).fillMaxHeight().focusRestorer(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
             ) {
                 items(TvSettingsCategory.entries, key = { it.name }) { category ->
-                    TvSettingsCategoryItem(
-                        category = category,
+                    TvSideNavButton(
+                        label = category.label,
+                        icon = category.icon,
                         selected = query.isBlank() && selectedCategory == category,
                         onClick = {
                             query = ""
@@ -163,14 +171,15 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
                 border = BorderStroke(1.dp, TvColors.Hairline),
             ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 20.dp).focusRestorer(),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp).focusRestorer(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                 ) {
                     if (query.isNotBlank()) {
                         item(key = "search_header") {
                             TvHeading("Matching \"$query\"")
                         }
-                        val matches = allPreferences.filter { it.title.contains(query, ignoreCase = true) }
+                        val matches = searchablePreferences.filter { it.title.contains(query, ignoreCase = true) }
                         if (matches.isEmpty()) {
                             item(key = "no_matches") { TvMessage("No settings match \"$query\".") }
                         } else {
@@ -198,6 +207,14 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
                                         subtitle = "Import playlists and enable Spotify Canvas",
                                         value = "Manage",
                                         onClick = { onNavigate("tv_spotify_account") },
+                                    )
+                                }
+                                item(key = "sc_acct") {
+                                    TvSettingRow(
+                                        title = "SoundCloud Account",
+                                        subtitle = "Stream your SoundCloud feed, likes, and playlists",
+                                        value = "Manage",
+                                        onClick = { onNavigate(Screen.SoundCloudLogin.route) },
                                     )
                                 }
                                 item(key = "integrations") {
@@ -230,6 +247,22 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
                                 }
                             }
                             TvSettingsCategory.APPEARANCE -> {
+                                item(key = "app_font") {
+                                    TvSettingRow(
+                                        title = "App Font",
+                                        subtitle = "Choose from 9 bundled typefaces with live preview",
+                                        value = misc.appFont.title,
+                                        onClick = { fontDrawerOpen = true },
+                                    )
+                                }
+                                item(key = "bold_font") {
+                                    TvSettingRow(
+                                        title = "Bold Font",
+                                        subtitle = "Thicken text strokes across menus and now playing",
+                                        checked = misc.useBoldFont,
+                                        onClick = { viewModel.setUseBoldFont(!misc.useBoldFont) },
+                                    )
+                                }
                                 item(key = "home_sections") {
                                     TvSettingRow(
                                         title = "Home Sections",
@@ -337,6 +370,91 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
             }
         }
     }
+
+    if (fontDrawerOpen) {
+        TvSlideOverDrawer(title = "App Font", onDismiss = { fontDrawerOpen = false }) {
+            items(AppFont.entries, key = { it.id }) { font ->
+                TvFontOptionRow(
+                    font = font,
+                    selected = font == misc.appFont,
+                    onClick = { viewModel.setAppFont(font) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvFontOptionRow(
+    font: AppFont,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val family = remember(font) { appFontFamily(font) }
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(15.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .clickable(onClick = onClick),
+        shape = shape,
+        color = when {
+            focused -> TvColors.Cream
+            selected -> TvColors.WineSoft
+            else -> TvColors.SurfaceCard
+        },
+        contentColor = if (focused) TvColors.Obsidian else TvColors.Cream,
+        border = BorderStroke(
+            width = 2.dp,
+            color = when {
+                focused -> Color.White
+                selected -> TvColors.WineBorder
+                else -> Color.Transparent
+            },
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = font.title,
+                    fontFamily = family,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (focused) TvColors.Obsidian else TvColors.Cream,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Sonovo Living Room · 123",
+                    fontFamily = family,
+                    fontSize = 12.5.sp,
+                    color = if (focused) TvColors.Obsidian.copy(alpha = 0.72f) else TvColors.Soft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (selected) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (focused) TvColors.Wine else TvColors.Obsidian.copy(alpha = 0.7f),
+                ) {
+                    Text(
+                        text = "Active",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (focused) Color.White else TvColors.WineText,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -351,18 +469,20 @@ private fun TvPreferenceSettingRow(pref: TvPreference) {
 }
 
 @Composable
-private fun TvSettingsCategoryItem(
-    category: TvSettingsCategory,
+internal fun TvSideNavButton(
+    label: String,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.03f else 1f, tween(130), label = "catScale")
+    val scale by animateFloatAsState(if (focused) 1.025f else 1f, tween(50), label = "catScale")
     val shape = RoundedCornerShape(15.dp)
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(50.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .onFocusChanged { focused = it.isFocused }
             .clip(shape)
@@ -388,16 +508,17 @@ private fun TvSettingsCategoryItem(
         ),
     ) {
         Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(category.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
-                text = category.label,
-                fontSize = 14.5.sp,
+                text = label,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -418,7 +539,11 @@ internal fun TvPermissionsScreen() {
         if (Build.VERSION.SDK_INT >= 33) "Notifications" to Manifest.permission.POST_NOTIFICATIONS else null,
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) "Microphone for recognition" to Manifest.permission.RECORD_AUDIO else null,
     )
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+    ) {
         item { TvHeading("Permissions") }
         item {
             Text(

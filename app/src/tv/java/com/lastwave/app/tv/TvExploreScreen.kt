@@ -1,35 +1,91 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.moods.MoodsRoutes
 import com.lastwave.app.ui.navigation.Screen
 
+private data class TvExploreDestination(
+    val title: String,
+    val subtitle: String,
+    val route: String,
+    val icon: ImageVector,
+    val accent: Color,
+)
+
 @Composable
 internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
     val destinations = listOf(
-        "Moods & Genres" to MoodsRoutes.GROUPS,
-        "Genre explorer" to Screen.Genres.route,
-        "Podcasts" to Screen.Podcasts.route,
-        "Discover" to Screen.Discover.route,
-        "New releases" to Screen.NewReleases.route,
-        "Identify music" to "tv_recognition",
-        "Generate mix" to Screen.Create.route,
-        "History & top music" to "tv_history",
-        "Listening stats" to Screen.ListeningStats.route,
-        "Listen Together" to Screen.Jam.createRoute(),
-        "Import playlists" to Screen.ExternalPlaylistImport.route,
-        "Storage" to Screen.Storage.route,
-        "Home sections" to Screen.HomeSections.route,
-        "Excluded songs" to Screen.ExcludedSongs.route,
+        TvExploreDestination("Moods & Genres", "Browse playlists by vibe or energy", MoodsRoutes.GROUPS, Icons.Rounded.AutoAwesome, TvMoodAccentPalette[0]),
+        TvExploreDestination("Discover", "Personalized tracks & surprise radio", Screen.Discover.route, Icons.Rounded.Explore, TvMoodAccentPalette[1]),
+        TvExploreDestination("New Releases", "Fresh albums & singles out now", Screen.NewReleases.route, Icons.Rounded.NewReleases, TvMoodAccentPalette[2]),
+        TvExploreDestination("Genre Explorer", "Dive into your top listening genres", Screen.Genres.route, Icons.Rounded.Category, TvMoodAccentPalette[3]),
+        TvExploreDestination("Podcasts", "Shows, episodes, and resume playback", Screen.Podcasts.route, Icons.Rounded.Podcasts, TvMoodAccentPalette[4]),
+        TvExploreDestination("Generate Mix", "Build smart playlists from seeds or tags", Screen.Create.route, Icons.Rounded.Tune, TvMoodAccentPalette[5]),
+        TvExploreDestination("Listen Together", "Host or join a live synced Jam room", Screen.Jam.createRoute(), Icons.Rounded.Group, TvMoodAccentPalette[0]),
+        TvExploreDestination("Identify Music", "Recognize songs playing nearby", "tv_recognition", Icons.Rounded.GraphicEq, TvMoodAccentPalette[2]),
+        TvExploreDestination("Listening Stats", "Playtime, streaks, rankings & habits", Screen.ListeningStats.route, Icons.Rounded.BarChart, TvMoodAccentPalette[3]),
+        TvExploreDestination("Listening History", "Recent plays, top albums & artists", "tv_history", Icons.Rounded.History, TvMoodAccentPalette[1]),
+        TvExploreDestination("Import Playlists", "Bring playlists from Spotify, Apple & CSV", Screen.ExternalPlaylistImport.route, Icons.Rounded.PlaylistAdd, TvMoodAccentPalette[4]),
+        TvExploreDestination("Home Sections", "Pin, reorder, or hide shelves on Home", Screen.HomeSections.route, Icons.Rounded.ViewAgenda, TvMoodAccentPalette[5]),
+        TvExploreDestination("Storage & Cache", "Manage offline downloads & audio cache", Screen.Storage.route, Icons.Rounded.Storage, TvMoodAccentPalette[2]),
+        TvExploreDestination("Excluded Songs", "Review songs hidden from recommendations", Screen.ExcludedSongs.route, Icons.Rounded.Block, TvMoodAccentPalette[0]),
     )
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TvHeading("Explore Sonovo") }
-        items(destinations, key = { it.second }) { (title, route) -> TvButton(title, { onNavigate(route) }) }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        TvScreenHeader(
+            title = "Explore Sonovo",
+            subtitle = "Discovery, mixes, podcasts, stats, and living-room tools",
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        ) {
+            items(destinations, key = { it.route }) { item ->
+                TvFeatureTile(
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    icon = item.icon,
+                    accent = item.accent,
+                    onClick = { onNavigate(item.route) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }

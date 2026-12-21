@@ -1,20 +1,22 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.lastwave.app.tv
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,63 +27,123 @@ import com.lastwave.app.playback.automix.api.ThermalProfile
 import com.lastwave.app.playback.automix.api.TransitionDurationMode
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.player.automix.AutoMixDeckView
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
-import kotlinx.coroutines.FlowPreview
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel = hiltViewModel()) {
     val playerViewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel()
     val mix by viewModel.autoMix.collectAsStateWithLifecycle()
     val settings by playerViewModel.settings.collectAsStateWithLifecycle()
     val error by viewModel.message.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TvHeading("Automix") }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvButton("Now playing", { onNavigate("tv_player") })
-                TvButton(if (mix.autoMixEnabled) "Automix: On" else "Automix: Off", { viewModel.setAutoMix(!mix.autoMixEnabled) })
-                TvButton("Duration: ${if (mix.durationMode == TransitionDurationMode.AUTO) "Auto" else "Manual"}", {
-                    viewModel.setDurationMode(if (mix.durationMode == TransitionDurationMode.AUTO) TransitionDurationMode.MANUAL else TransitionDurationMode.AUTO)
-                })
-            }
-        }
-        if (mix.durationMode == TransitionDurationMode.MANUAL) item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Target transition: ${mix.targetDurationSeconds} seconds", style = MaterialTheme.typography.titleLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TvButton("Shorter transition${if (mix.targetDurationSeconds == 12) " (minimum)" else ""}", { viewModel.setDuration(mix.targetDurationSeconds - 1) })
-                    TvButton("Longer transition${if (mix.targetDurationSeconds == 30) " (maximum)" else ""}", { viewModel.setDuration(mix.targetDurationSeconds + 1) })
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TvScreenHeader(
+            title = "Automix & Crossfade",
+            subtitle = "Beat-matched DJ blends, spectral sweeps, and live transition telemetry",
+            actions = {
+                TvPillButton("Player", { onNavigate("tv_player") }, style = TvPillStyle.Primary, icon = Icons.Rounded.GraphicEq)
+            },
+        )
+        Row(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            // Left Pane: Controls
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxHeight().focusRestorer(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            ) {
+                item {
+                    TvSettingRow(
+                        title = "Automix",
+                        subtitle = "Beat-match and blend consecutive tracks",
+                        checked = mix.autoMixEnabled,
+                        onClick = { viewModel.setAutoMix(!mix.autoMixEnabled) },
+                    )
                 }
-            }
-        }
-        item {
-            TvButton(if (mix.spectralFilterSweepsEnabled) "Spectral sweeps: On" else "Spectral sweeps: Off", {
-                viewModel.setSweeps(!mix.spectralFilterSweepsEnabled)
-            })
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Thermal profile: ${mix.thermalProfile.name.lowercase()}", style = MaterialTheme.typography.titleLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ThermalProfile.entries.forEach { profile ->
-                        TvButton(profile.name.lowercase().replaceFirstChar { it.uppercase() }, { viewModel.setThermalProfile(profile) })
+                item {
+                    TvSettingRow(
+                        title = "Transition duration mode",
+                        value = if (mix.durationMode == TransitionDurationMode.AUTO) "Auto" else "Manual",
+                        onClick = {
+                            viewModel.setDurationMode(
+                                if (mix.durationMode == TransitionDurationMode.AUTO) TransitionDurationMode.MANUAL else TransitionDurationMode.AUTO,
+                            )
+                        },
+                    )
+                }
+                if (mix.durationMode == TransitionDurationMode.MANUAL) {
+                    item {
+                        TvStepperRow(
+                            label = "Target transition",
+                            subtitle = "12s to 30s overlap",
+                            valueText = "${mix.targetDurationSeconds}s",
+                            canDecrease = mix.targetDurationSeconds > 12,
+                            canIncrease = mix.targetDurationSeconds < 30,
+                            onDecrease = { viewModel.setDuration((mix.targetDurationSeconds - 1).coerceAtLeast(12)) },
+                            onIncrease = { viewModel.setDuration((mix.targetDurationSeconds + 1).coerceAtMost(30)) },
+                        )
                     }
                 }
-            }
-        }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvButton("Crossfade: ${if (settings.crossfadeEnabled) "On" else "Off"}", { viewModel.setCrossfade(!settings.crossfadeEnabled) })
+                item {
+                    TvSettingRow(
+                        title = "Spectral filter sweeps",
+                        subtitle = "Smooth EQ frequency handoff during blends",
+                        checked = mix.spectralFilterSweepsEnabled,
+                        onClick = { viewModel.setSweeps(!mix.spectralFilterSweepsEnabled) },
+                    )
+                }
+                item { TvHeading("Thermal profile") }
+                item {
+                    TvChipBar(
+                        options = ThermalProfile.entries,
+                        selected = mix.thermalProfile,
+                        onSelect = viewModel::setThermalProfile,
+                        label = { it.name.lowercase().replaceFirstChar(Char::uppercase) },
+                    )
+                }
+                item {
+                    TvSettingRow(
+                        title = "Standard crossfade",
+                        subtitle = "Simple fade when Automix is off",
+                        checked = settings.crossfadeEnabled,
+                        onClick = { viewModel.setCrossfade(!settings.crossfadeEnabled) },
+                    )
+                }
                 if (settings.crossfadeEnabled) {
-                    TvButton("Crossfade: ${settings.crossfadeSeconds}s", { viewModel.setCrossfadeSeconds(if (settings.crossfadeSeconds >= 12) 1 else settings.crossfadeSeconds + 1) })
+                    item {
+                        TvStepperRow(
+                            label = "Crossfade length",
+                            valueText = "${settings.crossfadeSeconds}s",
+                            canDecrease = settings.crossfadeSeconds > 1,
+                            canIncrease = settings.crossfadeSeconds < 12,
+                            onDecrease = { viewModel.setCrossfadeSeconds((settings.crossfadeSeconds - 1).coerceAtLeast(1)) },
+                            onIncrease = { viewModel.setCrossfadeSeconds((settings.crossfadeSeconds + 1).coerceAtMost(12)) },
+                        )
+                    }
+                }
+                error?.let { item { TvMessage(it) } }
+            }
+
+            // Right Pane: Live Transition Deck Telemetry
+            Surface(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                shape = RoundedCornerShape(22.dp),
+                color = TvColors.Surface1.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, TvColors.Hairline),
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item { TvMixTelemetry(playerViewModel.player) }
                 }
             }
         }
-        item { TvMixTelemetry(playerViewModel.player) }
-        error?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
     }
 }
 
@@ -92,22 +154,46 @@ private fun TvMixTelemetry(player: MusicPlayer) {
     val telemetry by telemetryFlow.collectAsStateWithLifecycle(initialValue = DeckBlendTelemetry.IDLE)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TvHeading("Live transition")
-        Text("Phase: ${telemetry.phase.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
-        Text("Transition: ${telemetry.activeTransitionStyle.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
-        telemetry.syncedBpm?.let { Text("Tempo: %.1f BPM".format(it), style = MaterialTheme.typography.titleMedium) }
-        telemetry.harmonicKeyPair?.let { Text("Harmonic keys: $it", style = MaterialTheme.typography.titleMedium) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TvStatCard(
+                label = "Phase",
+                value = telemetry.phase.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase),
+                modifier = Modifier.weight(1f),
+            )
+            TvStatCard(
+                label = "Style",
+                value = telemetry.activeTransitionStyle.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        val meta = listOfNotNull(
+            telemetry.syncedBpm?.let { "Tempo: %.1f BPM".format(it) },
+            telemetry.harmonicKeyPair?.let { "Key: $it" },
+        ).joinToString(" · ")
+        if (meta.isNotBlank()) {
+            Text(meta, style = MaterialTheme.typography.titleMedium, color = TvColors.Soft)
+        }
         telemetry.incomingTrackPreview?.let { incoming ->
-            Text("Incoming: ${incoming.title} · ${incoming.artist}", style = MaterialTheme.typography.titleMedium)
+            Text("Incoming: ${incoming.title} · ${incoming.artist}", style = MaterialTheme.typography.bodyLarge, color = TvColors.Cream)
         }
         if (telemetry.isArmedOrBlending) {
-            LinearProgressIndicator(progress = { telemetry.clampedProgress }, modifier = Modifier.fillMaxWidth())
-            Text("Vocal protection: ${if (telemetry.isVocalProtected) "Active" else "Inactive"}", style = MaterialTheme.typography.bodyLarge)
+            LinearProgressIndicator(
+                progress = { telemetry.clampedProgress },
+                modifier = Modifier.fillMaxWidth(),
+                color = TvColors.WineHi,
+                trackColor = TvColors.Surface2,
+            )
+            Text(
+                text = "Vocal protection: ${if (telemetry.isVocalProtected) "Active" else "Inactive"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TvColors.Soft,
+            )
         }
         val view = telemetry.view
         if (view != null) {
             TvMixDecks(player, telemetry)
         } else if (telemetry.phase == BlendPhase.IDLE) {
-            Text("Queue two songs to see the engine's next transition here.", style = MaterialTheme.typography.bodyLarge)
+            TvMessage("Queue two songs to see the engine's next beat-matched transition here.")
         }
     }
 }
@@ -121,5 +207,5 @@ private fun TvMixDecks(player: MusicPlayer, telemetry: DeckBlendTelemetry) {
         BlendPhase.MIX_COMPLETED -> (view.cueOutMs + view.overlapMs).toDouble()
         else -> progress.positionMs.toDouble()
     }
-    AutoMixDeckView(view, head, Modifier.fillMaxWidth().height(380.dp))
+    AutoMixDeckView(view, head, Modifier.fillMaxWidth().height(260.dp))
 }

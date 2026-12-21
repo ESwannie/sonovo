@@ -1,4 +1,7 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@file:OptIn(
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    androidx.compose.ui.ExperimentalComposeUiApi::class,
+)
 
 package com.lastwave.app.tv
 
@@ -82,7 +85,10 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
     }
 
     fun playableOrNull(result: SearchResultItem): PlayableTrack? {
-        val playableTab = state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS
+        val playableTab = state.tab == SearchTab.TRACKS ||
+            state.tab == SearchTab.SOUNDCLOUD ||
+            state.tab == SearchTab.LOCAL ||
+            state.tab == SearchTab.PODCASTS
         return if (playableTab && result.entityId?.startsWith("offline_playlist:") != true) {
             result.toPlayableTrack(podcast = state.tab == SearchTab.PODCASTS)
         } else {
@@ -153,13 +159,13 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
         voiceError?.let { TvMessage(it) }
 
         // Tab Filter Chips
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().focusRestorer(),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp).focusRestorer(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(SearchTab.entries, key = { it.name }) { tab ->
-                val label = tab.name.lowercase().replaceFirstChar(Char::uppercase)
+            SearchTab.entries.forEach { tab ->
+                val label = if (tab == SearchTab.SOUNDCLOUD) "SoundCloud" else tab.name.lowercase().replaceFirstChar(Char::uppercase)
                 TvFilterChip(
                     label = label,
                     selected = state.tab == tab,
@@ -190,7 +196,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
                     LazyColumn(
                         modifier = Modifier.weight(1f).focusRestorer(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     ) {
                         itemsIndexed(suggestions, key = { index, query -> "suggestion:$index:$query" }) { _, query ->
                             TvTrackRowInternal(
@@ -221,7 +227,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
             state.results.isNotEmpty() -> {
                 val topResult = state.results.first()
                 val rest = state.results.drop(1)
-                val tabLabel = state.tab.name.lowercase().replaceFirstChar(Char::uppercase)
+                val tabLabel = if (state.tab == SearchTab.SOUNDCLOUD) "SoundCloud" else state.tab.name.lowercase().replaceFirstChar(Char::uppercase)
                 Row(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -262,7 +268,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
                                 color = TvColors.Cream,
                             )
                             Text(
-                                text = "Hold Select or Menu for options",
+                                text = "Hold OK for options",
                                 fontSize = 12.sp,
                                 color = TvColors.Muted,
                             )
@@ -270,7 +276,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
                         LazyColumn(
                             modifier = Modifier.weight(1f).focusRestorer(),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                         ) {
                             val listItems = if (rest.isNotEmpty()) rest else listOf(topResult)
                             itemsIndexed(

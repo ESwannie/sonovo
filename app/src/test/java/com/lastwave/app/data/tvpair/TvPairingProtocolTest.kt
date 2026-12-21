@@ -8,7 +8,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import okhttp3.OkHttpClient
 import org.junit.Test
 
 class TvPairingProtocolTest {
@@ -42,7 +41,13 @@ class TvPairingProtocolTest {
     }
 
     @Test
-    fun normalizesPairingCodesConsistently() {
+    fun generatesNumericSixDigitCodesAndNormalizesLegacyAlphanumeric() {
+        repeat(25) {
+            val generated = TvPairingProtocol.generateCode()
+            assertThat(generated).matches("^\\d{3}-\\d{3}$")
+            assertThat(TvPairingProtocol.normalizeCode(generated)).isEqualTo(generated)
+        }
+        assertThat(TvPairingProtocol.normalizeCode("482910")).isEqualTo("482-910")
         assertThat(TvPairingProtocol.normalizeCode("snv482")).isEqualTo("SNV-482")
         assertThat(TvPairingProtocol.normalizeCode("  SNV - 482 ")).isEqualTo("SNV-482")
         assertThat(TvPairingProtocol.normalizeCode("AB3K9P")).isEqualTo("AB3-K9P")
@@ -58,23 +63,23 @@ class TvPairingProtocolTest {
             val session = server.start(scope) { payload -> received.complete(payload) }
             assertThat(session).isNotNull()
 
-            val client = TvPairingClient(OkHttpClient())
+            val client = TvPairingClient()
             // Wrong code must be rejected.
             val bad = client.sendPairing(
                 host = session!!.host,
                 port = session.port,
-                code = "ZZZ-999",
+                code = "000-000".takeIf { it != session.code } ?: "999-999",
                 token = session.token,
                 payload = TvPairingPayload(cookieHeader = "SAPISID=test", accountName = "Test"),
             )
             assertThat(bad.isFailure).isTrue()
 
-            // Correct code + token succeeds and delivers payload once.
+            // Manual entry (empty token) with correct numeric code succeeds and delivers payload once.
             val ok = client.sendPairing(
                 host = session.host,
                 port = session.port,
-                code = session.code,
-                token = session.token,
+                code = session.code.replace("-", ""),
+                token = "",
                 payload = TvPairingPayload(
                     cookieHeader = "SAPISID=abc; __Secure-3PAPISID=def",
                     accountName = "Sonovo Listener",

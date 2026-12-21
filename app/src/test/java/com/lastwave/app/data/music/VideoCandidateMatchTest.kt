@@ -78,4 +78,18 @@ class VideoCandidateMatchTest {
     fun blankTitleNeverMatches() {
         assertFalse(matches("Anything", song = "  "))
     }
+
+    @Test
+    fun rejects30SecondPreviewEvenWhenArtistMatches() {
+        assertFalse(
+            matches(
+                title = "Robert Glasper - F.T.B. (Official Video)",
+                channel = "Robert Glasper",
+                seconds = 30,
+                song = "F.T.B.",
+                artist = "Robert Glasper",
+                durationMs = 358_000L,
+            ),
+        )
+    }
 }

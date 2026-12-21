@@ -1,6 +1,8 @@
 package com.lastwave.app.tv
 
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.soundcloud.extractSoundCloudOAuthToken
 import org.junit.Test
 import kotlin.math.max
 import kotlin.math.min
@@ -57,6 +59,30 @@ class TvUiHelpersTest {
         assertThat(tvTime(45_000L)).isEqualTo("0:45")
         assertThat(tvTime(195_000L)).isEqualTo("3:15")
         assertThat(tvTime(3_661_000L)).isEqualTo("1:01:01")
+    }
+
+    @Test
+    fun `overscan safe-zone margins stay compact without wide gutters`() {
+        assertThat(TvOverscanHorizontal).isAtLeast(20.dp)
+        assertThat(TvOverscanHorizontal).isAtMost(32.dp)
+        assertThat(TvOverscanVertical).isAtLeast(14.dp)
+        assertThat(TvOverscanVertical).isAtMost(24.dp)
+        assertThat(TvRailExpandedWidth).isGreaterThan(TvRailCollapsedWidth)
+    }
+
+    @Test
+    fun `tvMoodAccentFor is deterministic and case-insensitive`() {
+        assertThat(tvMoodAccentFor("Electronic")).isEqualTo(tvMoodAccentFor("electronic"))
+        assertThat(TvMoodAccentPalette).contains(tvMoodAccentFor("Chill"))
+        assertThat(TvMoodAccentPalette).contains(tvMoodAccentFor("Workout"))
+    }
+
+    @Test
+    fun `extractSoundCloudOAuthToken reads oauth_token from TV WebView cookies`() {
+        assertThat(
+            extractSoundCloudOAuthToken("sc_anonymous_id=abc; oauth_token=2-298423-123456-xyz; theme=dark"),
+        ).isEqualTo("2-298423-123456-xyz")
+        assertThat(extractSoundCloudOAuthToken("sc_anonymous_id=abc; theme=dark")).isNull()
     }
 
     private fun relativeLightness(argb: Int): Float {

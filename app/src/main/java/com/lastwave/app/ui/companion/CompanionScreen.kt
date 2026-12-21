@@ -1,6 +1,8 @@
 package com.lastwave.app.ui.companion
 
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,9 +58,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import com.lastwave.app.R
+import com.lastwave.app.ui.settings.QrScannerActivity
 import com.lastwave.app.data.companion.CompanionSnapshot
 import com.lastwave.app.data.companion.CompanionSuggestion
 import kotlinx.coroutines.delay
@@ -76,9 +78,12 @@ internal fun CompanionScreen(
     }
     var code by remember { mutableStateOf("") }
     var manualPairing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scanPrompt = stringResource(R.string.companion_scan_prompt)
-    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
-        result.contents?.let(viewModel::pair)
+    val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringExtra(QrScannerActivity.EXTRA_RESULT)?.let(viewModel::pair)
+        }
     }
     var query by remember(ui.address) { mutableStateOf("") }
     var submitted by remember(ui.address) { mutableStateOf<String?>(null) }
@@ -155,11 +160,13 @@ internal fun CompanionScreen(
                             Text(stringResource(R.string.companion_pairing))
                         } else {
                             Button(onClick = {
-                                scanner.launch(ScanOptions()
-                                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                    .setPrompt(scanPrompt)
-                                    .setBeepEnabled(false)
-                                    .setOrientationLocked(false))
+                                scanner.launch(
+                                    QrScannerActivity.createIntent(
+                                        context = context,
+                                        title = "Scan Companion QR",
+                                        subtitle = scanPrompt,
+                                    ),
+                                )
                             }) {
                                 Text(stringResource(R.string.companion_scan))
                             }

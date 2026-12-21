@@ -564,6 +564,7 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
             resolvePremiumFirst(videoId, authScope, maxBitrateBps)
                 ?: resolveDirectUrlFastPath(videoId, authScope, maxBitrateBps)
                 ?: resolveInnerTubeXFallback(videoId, authScope, now, startedAt, maxBitrateBps)
+                ?: resolveDirectProgressiveLastResort(videoId, authScope, maxBitrateBps)
                 ?: resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
         } catch (unplayable: ConfirmedUnplayableMediaException) {
             val replacement = resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
@@ -652,6 +653,45 @@ private suspend fun InnerTubeMusicApi.resolveCanonicalCatalogVideoId(videoId: St
     }
 }
 
+internal suspend fun InnerTubeMusicApi.resolveDirectProgressiveLastResort(
+        videoId: String,
+        authScope: String,
+        maxBitrateBps: Int?,
+    ): YouTubeAudioStream? {
+        if (maxBitrateBps != null) return null
+        val client = PLAYER_CLIENTS.firstOrNull { it.name == "IOS_PRODUCER" } ?: return null
+        if (System.currentTimeMillis() < (failedClientsUntil[clientFailureKey(videoId, client.key, authScope)] ?: 0L)) {
+            return null
+        }
+        return try {
+            kotlinx.coroutines.withTimeoutOrNull(DIRECT_FAST_CLIENT_TIMEOUT_MS) {
+                resolveDirectClientStream(
+                    videoId = videoId,
+                    client = client,
+                    visitorData = webConfig?.visitorData?.takeIf { isValidVisitorData(it) },
+                    signatureTimestamp = null,
+                    cipherContext = null,
+                    playerPoToken = null,
+                    gvsPoToken = null,
+                    authScope = authScope,
+                    probeCandidates = true,
+                    allowCipherFormats = false,
+                    maxAttempts = 1,
+                    maxBitrateBps = null,
+                )
+            }?.also { stream ->
+                noteAttempt("client=${client.id} outcome=progressive-fallback itag=${stream.itag ?: -1}")
+            }
+        } catch (cancellation: kotlinx.coroutines.CancellationException) {
+            throw cancellation
+        } catch (unplayable: ConfirmedUnplayableMediaException) {
+            throw unplayable
+        } catch (error: Exception) {
+            noteAttempt("client=${client.id} outcome=error ${resolutionFailureDetail(error)}")
+            null
+        }
+    }
+
 internal suspend fun InnerTubeMusicApi.resolveInnerTubeXFallback(
         videoId: String,
         authScope: String,
@@ -664,55 +704,74 @@ internal suspend fun InnerTubeMusicApi.resolveInnerTubeXFallback(
         } else {
             INNERTUBEX_STAGE_TIMEOUT_MS
         }
-        var failed = false
-        val candidate = try {
-            kotlinx.coroutines.withTimeoutOrNull(innerTubeXBudgetMs) {
-                val visitorData = try {
-                    getWebConfig().visitorData
-                } catch (cancellation: kotlinx.coroutines.CancellationException) {
-                    throw cancellation
-                } catch (_: Exception) {
-                    null
-                }
-                innerTubeXExtractor.resolve(videoId, visitorData, authScope, maxBitrateBps)
+        val deadline = SystemClock.elapsedRealtime() + innerTubeXBudgetMs
+        val visitorData = try {
+            kotlinx.coroutines.withTimeoutOrNull(minOf(VISITOR_BOOTSTRAP_BUDGET_MS, innerTubeXBudgetMs)) {
+                getWebConfig().visitorData
             }
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
-        } catch (failure: Throwable) {
-            failed = true
-            logClientFailure(videoId, "INNERTUBEX", failure)
-            noteAttempt("client=INNERTUBEX outcome=error ${resolutionFailureDetail(failure)}")
+        } catch (_: Exception) {
             null
         }
-        if (candidate == null) {
-            if (!failed) noteAttempt("client=INNERTUBEX outcome=empty")
-            return null
+        // Loop within the stage budget: if InnerTubeX's first chosen profile (e.g. WEB_REMIX__po)
+        // returns a 403 on probe, reportPlaybackFailure excludes it and the next iteration immediately
+        // gets the next working profile instead of abandoning playback on the first probe failure.
+        for (attempt in 0 until 3) {
+            val remaining = deadline - SystemClock.elapsedRealtime()
+            if (remaining <= 0L) {
+                noteAttempt("client=INNERTUBEX outcome=budget-exhausted attempt=$attempt")
+                return null
+            }
+            var failed = false
+            val candidate = try {
+                kotlinx.coroutines.withTimeoutOrNull(remaining) {
+                    innerTubeXExtractor.resolve(videoId, visitorData, authScope, maxBitrateBps)
+                }
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (failure: Throwable) {
+                failed = true
+                logClientFailure(videoId, "INNERTUBEX", failure)
+                noteAttempt("client=INNERTUBEX outcome=error ${resolutionFailureDetail(failure)}")
+                null
+            }
+            if (candidate == null) {
+                if (!failed) noteAttempt("client=INNERTUBEX outcome=empty")
+                return null
+            }
+            val isIosProducerProgressive = maxBitrateBps == null &&
+                candidate.mimeType.equals("video/mp4", ignoreCase = true) &&
+                candidate.clientProfile.contains("IOS_PRODUCER", ignoreCase = true)
+            val compatible = isCompatibleAudioCandidate(candidate) ||
+                candidate.codec?.equals("hls", ignoreCase = true) == true ||
+                isIosProducerProgressive
+            if (!compatible) {
+                noteAttempt("client=INNERTUBEX outcome=incompatible itag=${candidate.itag ?: -1}")
+                logStreamEvent("innertubex-rejected", candidate, detail = "compatible=false")
+                innerTubeXExtractor.reportPlaybackFailure(
+                    videoId = videoId,
+                    authScope = authScope,
+                    clientProfile = candidate.clientProfile,
+                )
+                continue
+            }
+            if (!probeStream(candidate, "innertubex-probe", retry = attempt)) {
+                innerTubeXExtractor.reportPlaybackFailure(
+                    videoId = videoId,
+                    authScope = authScope,
+                    clientProfile = candidate.clientProfile,
+                )
+                continue
+            }
+            innerTubeXExtractor.reportPlaybackSuccess(authScope, candidate.clientProfile)
+            cacheResolvedStream(candidate, now, authScope, maxBitrateBps)
+            lastResolvedStreams[resolutionKey(videoId, authScope, maxBitrateBps)] = candidate
+            logStreamEvent("resolved", candidate)
+            logStage(videoId, "innertubex", startedAt)
+            return candidate
         }
-        val compatible = isCompatibleAudioCandidate(candidate) ||
-            candidate.codec?.equals("hls", ignoreCase = true) == true
-        if (!compatible) {
-            noteAttempt("client=INNERTUBEX outcome=incompatible itag=${candidate.itag ?: -1}")
-            logStreamEvent("innertubex-rejected", candidate, detail = "compatible=false")
-            innerTubeXExtractor.reportPlaybackFailure(
-                videoId = videoId,
-                authScope = authScope,
-                clientProfile = candidate.clientProfile,
-            )
-            return null
-        }
-        if (!probeStream(candidate, "innertubex-probe")) {
-            innerTubeXExtractor.reportPlaybackFailure(
-                videoId = videoId,
-                authScope = authScope,
-                clientProfile = candidate.clientProfile,
-            )
-            return null
-        }
-        cacheResolvedStream(candidate, now, authScope, maxBitrateBps)
-        lastResolvedStreams[resolutionKey(videoId, authScope, maxBitrateBps)] = candidate
-        logStreamEvent("resolved", candidate)
-        logStage(videoId, "innertubex", startedAt)
-        return candidate
+        return null
     }
 
     /**

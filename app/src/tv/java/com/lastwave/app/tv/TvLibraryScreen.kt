@@ -1,4 +1,7 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@file:OptIn(
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    androidx.compose.ui.ExperimentalComposeUiApi::class,
+)
 
 package com.lastwave.app.tv
 
@@ -78,35 +81,25 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            LazyRow(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f).focusRestorer(),
-                contentPadding = PaddingValues(vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 4.dp).focusRestorer(),
             ) {
-                item(key = "tab_playlists") {
-                    TvFilterChip("Playlists", selected = true, onClick = { viewModel.load() })
-                }
-                item(key = "tab_downloads") {
-                    TvFilterChip("Downloads", selected = false, onClick = { onNavigate(Screen.Downloads.route) })
-                }
-                item(key = "tab_local") {
-                    TvFilterChip("Device Music", selected = false, onClick = { onNavigate("tv_local_music") })
-                }
-                item(key = "tab_import") {
-                    TvFilterChip("Import", selected = false, onClick = { onNavigate(Screen.ExternalPlaylistImport.route) })
-                }
-                item(key = "tab_sort") {
-                    val sortLabel = state.sortMode.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
-                    TvFilterChip(
-                        label = "Sort: $sortLabel",
-                        selected = false,
-                        icon = Icons.AutoMirrored.Rounded.Sort,
-                        onClick = { viewModel.setSortMode(nextEnum(state.sortMode, PlaylistSortMode.entries)) },
-                    )
-                }
+                TvFilterChip("Playlists", selected = true, onClick = { viewModel.load() })
+                TvFilterChip("Downloads", selected = false, onClick = { onNavigate(Screen.Downloads.route) })
+                TvFilterChip("Device Music", selected = false, onClick = { onNavigate("tv_local_music") })
+                TvFilterChip("Import", selected = false, onClick = { onNavigate(Screen.ExternalPlaylistImport.route) })
+                val sortLabel = state.sortMode.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
+                TvFilterChip(
+                    label = "Sort: $sortLabel",
+                    selected = false,
+                    icon = Icons.AutoMirrored.Rounded.Sort,
+                    onClick = { viewModel.setSortMode(nextEnum(state.sortMode, PlaylistSortMode.entries)) },
+                )
             }
             Text(
-                text = "Hold Select or Menu for playlist options",
+                text = "Hold OK for playlist options",
                 fontSize = 12.sp,
                 color = TvColors.Muted,
                 modifier = Modifier.padding(start = 12.dp),
@@ -122,9 +115,9 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),
             modifier = Modifier.weight(1f).focusRestorer(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
             items(state.playlists, key = { "playlist:${it.id}" }) { playlist ->
                 val count = playlist.remoteTrackCount ?: playlist.tracks.size

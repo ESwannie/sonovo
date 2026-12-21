@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,16 +61,16 @@ internal fun TvPlayerVideoDialog(
         onDispose { viewModel.setVideoActive(false); viewModel.player.playWhenReady = false }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(shown.title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvButton("Close video", onDismiss, Modifier.focusRequester(close))
-                    TvButton(if (chrome.isPlaying) "Pause" else "Play", player::togglePlayPause)
-                    TvButton("Rewind 10s", { seekRelative(player, -10_000L) })
-                    TvButton("Forward 10s", { seekRelative(player, 10_000L) })
-                    TvButton("Quality", { quality = true })
-                    TvButton("Choose music video", { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) })
+        Surface(Modifier.fillMaxSize(), color = TvColors.Obsidian) {
+            Column(Modifier.fillMaxSize().padding(horizontal = TvOverscanHorizontal, vertical = TvOverscanVertical), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(shown.title, style = MaterialTheme.typography.titleLarge, color = TvColors.Cream, maxLines = 1)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TvPillButton("Close video", onDismiss, Modifier.focusRequester(close), style = TvPillStyle.Primary)
+                    TvPillButton(if (chrome.isPlaying) "Pause" else "Play", player::togglePlayPause, style = TvPillStyle.Ghost)
+                    TvPillButton("−10s", { seekRelative(player, -10_000L) }, style = TvPillStyle.Ghost)
+                    TvPillButton("+10s", { seekRelative(player, 10_000L) }, style = TvPillStyle.Ghost)
+                    TvPillButton("Quality", { quality = true }, style = TvPillStyle.Ghost)
+                    TvPillButton("Choose video", { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) }, style = TvPillStyle.Ghost)
                 }
                 if (video is SyncedVideoUiState.Error) {
                     TvMessage((video as SyncedVideoUiState.Error).message) {
@@ -106,7 +105,7 @@ private fun TvPlayerVideoPicker(viewModel: SyncedVideoViewModel, track: Playable
     var link by remember(track) { mutableStateOf("") }
     var invalidLink by remember { mutableStateOf(false) }
     if (picker != VideoPickerUiState.Hidden) TvPlayerDialog("Choose a music video", viewModel::dismissVideoPicker) {
-        item { OutlinedTextField(link, { link = it; invalidLink = false }, singleLine = true, label = { Text("YouTube link or video ID") }, isError = invalidLink, modifier = Modifier.fillMaxWidth()) }
+        item { TvTextField(link, { link = it; invalidLink = false }, label = "YouTube link or video ID", isError = invalidLink) }
         if (link.isNotBlank()) item { TvButton("Use video link", { invalidLink = !viewModel.selectVideoUrl(link) }, Modifier.fillMaxWidth()) }
         item { TvButton("Use automatic match", viewModel::clearVideoOverride, Modifier.fillMaxWidth()) }
         when (val state = picker) {

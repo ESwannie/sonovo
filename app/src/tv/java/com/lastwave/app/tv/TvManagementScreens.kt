@@ -1,4 +1,7 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@file:OptIn(
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    androidx.compose.ui.ExperimentalComposeUiApi::class,
+)
 
 package com.lastwave.app.tv
 
@@ -8,22 +11,43 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExitToApp
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,16 +55,19 @@ import com.lastwave.app.data.download.SafTreeFiles
 import com.lastwave.app.data.jam.ChatMessagePayload
 import com.lastwave.app.data.jam.JamProtocolConstants
 import com.lastwave.app.data.jam.parseJamCode
-import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import com.lastwave.app.data.local.DownloadFolderStructure
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
+import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.settings.*
-import kotlinx.coroutines.flow.collect
 
 @Composable
-internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: DownloadsViewModel = hiltViewModel(), storage: StorageViewModel = hiltViewModel()) {
+internal fun TvDownloadsScreen(
+    onNavigate: (String) -> Unit,
+    viewModel: DownloadsViewModel = hiltViewModel(),
+    storage: StorageViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
     val tracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
     val artists by viewModel.downloadedArtists.collectAsStateWithLifecycle()
@@ -61,7 +88,7 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
     var query by rememberSaveable { mutableStateOf("") }
     var losslessOnly by rememberSaveable { mutableStateOf(false) }
     var lyricsOnly by rememberSaveable { mutableStateOf(false) }
-    var options by rememberSaveable { mutableStateOf(false) }
+    var optionsOpen by remember { mutableStateOf(false) }
     var folderInput by remember(folder) { mutableStateOf(folder) }
     var artistName by rememberSaveable { mutableStateOf<String?>(null) }
     var albumKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -77,16 +104,18 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
         if (uri != null && SafTreeFiles.takePersistedAccess(context, uri)) viewModel.setDownloadTreeUri(uri.toString())
     }
     LaunchedEffect(viewModel) {
-        viewModel.deleteEvents.collect { event -> when (event) {
-            is DownloadsViewModel.DeleteEvent.NeedsConsent -> {
-                consentTrack = event.track
-                runCatching { consent.launch(IntentSenderRequest.Builder(event.request).build()) }.onFailure {
-                    consentTrack = null
-                    message = "The system couldn't open deletion approval. The file was kept."
+        viewModel.deleteEvents.collect { event ->
+            when (event) {
+                is DownloadsViewModel.DeleteEvent.NeedsConsent -> {
+                    consentTrack = event.track
+                    runCatching { consent.launch(IntentSenderRequest.Builder(event.request).build()) }.onFailure {
+                        consentTrack = null
+                        message = "The system couldn't open deletion approval. The file was kept."
+                    }
                 }
+                DownloadsViewModel.DeleteEvent.Failed -> message = "Couldn't delete the file."
             }
-            DownloadsViewModel.DeleteEvent.Failed -> message = "Couldn't delete the file."
-        } }
+        }
     }
     ManagementStorageEvents(storage) { message = it }
     val detailTracks = when {
@@ -99,92 +128,223 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
         (detailTracks ?: tracks).filter {
             (query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) || it.album.contains(query, true)) &&
                 (!losslessOnly || it.isLossless) && (!lyricsOnly || it.hasLyrics)
-        }.let { list -> when (songSort) {
-            SongSortOption.RECENT -> list.sortedByDescending { it.downloadedAtMillis }
-            SongSortOption.OLDEST -> list.sortedBy { it.downloadedAtMillis }
-            SongSortOption.TITLE_AZ -> list.sortedBy { it.title.lowercase() }
-            SongSortOption.ARTIST_AZ -> list.sortedBy { it.artist.lowercase() }
-            SongSortOption.SIZE_DESC -> list.sortedByDescending { it.fileSizeBytes }
-        } }
+        }.let { list ->
+            when (songSort) {
+                SongSortOption.RECENT -> list.sortedByDescending { it.downloadedAtMillis }
+                SongSortOption.OLDEST -> list.sortedBy { it.downloadedAtMillis }
+                SongSortOption.TITLE_AZ -> list.sortedBy { it.title.lowercase() }
+                SongSortOption.ARTIST_AZ -> list.sortedBy { it.artist.lowercase() }
+                SongSortOption.SIZE_DESC -> list.sortedByDescending { it.fileSizeBytes }
+            }
+        }
     }
-    val orderedArtists = remember(artists, artistSort, query) { artists.filter { it.name.contains(query, true) }.let { list -> when (artistSort) {
+    val orderedArtists = remember(artists, artistSort, query) {
+        artists.filter { it.name.contains(query, true) }.let { list ->
+            when (artistSort) {
                 ArtistSortOption.NAME_AZ -> list.sortedBy { it.name.lowercase() }
                 ArtistSortOption.MOST_SONGS -> list.sortedByDescending { it.tracks.size }
                 ArtistSortOption.STORAGE_SIZE -> list.sortedByDescending { it.totalSizeBytes }
-            } } }
-    val orderedAlbums = remember(albums, albumSort, query) { albums.filter { it.title.contains(query, true) || it.artist.contains(query, true) }.let { list -> when (albumSort) {
+            }
+        }
+    }
+    val orderedAlbums = remember(albums, albumSort, query) {
+        albums.filter { it.title.contains(query, true) || it.artist.contains(query, true) }.let { list ->
+            when (albumSort) {
                 AlbumSortOption.TITLE_AZ -> list.sortedBy { it.title.lowercase() }
                 AlbumSortOption.ARTIST_AZ -> list.sortedBy { it.artist.lowercase() }
                 AlbumSortOption.MOST_TRACKS -> list.sortedByDescending { it.tracks.size }
                 AlbumSortOption.RECENT -> list.sortedByDescending { it.tracks.maxOfOrNull { track -> track.downloadedAtMillis } ?: 0L }
-            } } }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
-        item("title") { TvHeading(artistName ?: albumKey?.substringBefore('|') ?: "Downloads") }
-        item("summary") { Text("${tracks.size} songs · ${Formatter.formatFileSize(context, bytes ?: 0L)}", style = MaterialTheme.typography.titleMedium) }
-        item("search") { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search downloads") }, singleLine = true) }
-        item("options") { ManagementActions("Download options" to { options = !options }, "Storage" to { onNavigate(Screen.Storage.route) }) }
-        if (options) {
-            item("lyrics") { TvButton("Download lyrics: ${if (lyrics) "On" else "Off"}", { viewModel.setDownloadLyrics(!lyrics) }) }
-            item("folder") { OutlinedTextField(folderInput, { folderInput = it }, Modifier.fillMaxWidth(), label = { Text("Music subfolder name") }, singleLine = true) }
-            item("location") {
-                Text(viewModel.describeCustomLocation() ?: "Music/$folder")
-                ManagementActions("Save folder name" to { viewModel.setDownloadFolder(folderInput) }, "Choose folder" to {
-                    runCatching { location.launch(null) }.onFailure { message = "No folder picker is installed on this TV." }
-                }, "Open folder" to viewModel::openInFileManager)
-            }
-            if (tree.isNotBlank()) item("reset_location") { TvButton("Use default Music folder", viewModel::clearDownloadTreeUri) }
-            item("structure") { ManagementChoices(DownloadFolderStructure.entries, structure, viewModel::setDownloadStructure) { stringResource(it.titleRes) } }
-            item("folder_artists") { ManagementActions(
-                "Album artist folders: ${if (albumArtist) "On" else "Off"}" to { viewModel.setUseAlbumArtistForFolders(!albumArtist) },
-                "Primary artist only: ${if (primaryArtist) "On" else "Off"}" to { viewModel.setPrimaryArtistOnly(!primaryArtist) },
-            ) }
-            item("clear") { ManagementActions(
-                "Clear history only" to { confirm = "Remove download history while keeping the audio files?" to viewModel::clearHistoryOnly },
-                "Delete all downloads" to { confirm = "Delete all downloaded music files?" to storage::deleteDownloadedMusic },
-            ) }
-        }
-        if (artistName != null || albumKey != null) item("back") { TvButton("Back to downloads", { artistName = null; albumKey = null }) }
-        else item("tabs") { ManagementChoices(listOf("Songs", "Artists", "Albums"), tab, { tab = it }) { it } }
-        val inSongs = tab == "Songs" || artistName != null || albumKey != null
-        if (inSongs) {
-            item("sort") { ManagementChoices(SongSortOption.entries, songSort, viewModel::setSongSort) { it.label } }
-            item("filters") { ManagementActions(
-                "Lossless only: ${if (losslessOnly) "On" else "Off"}" to { losslessOnly = !losslessOnly },
-                "With lyrics only: ${if (lyricsOnly) "On" else "Off"}" to { lyricsOnly = !lyricsOnly },
-            ) }
-            if (songs.isNotEmpty()) item("play") { ManagementActions(
-                "Play all" to { viewModel.playTracks(songs); onNavigate("tv_player") },
-                "Shuffle all" to { viewModel.playTracks(songs, startShuffled = true); onNavigate("tv_player") },
-            ) }
-            if (songs.isEmpty()) item("empty") { TvMessage("No downloaded songs match. Grant media access in Permissions if files are missing.") }
-            items(songs, key = { it.id }) { track ->
-                TvTrackRow(track.title, "${track.artist} · ${track.formatBadge}", track.artworkUrl, {
-                    viewModel.playTrack(track, songs); onNavigate("tv_player")
-                }, trailing = { TvButton("Actions", { selected = track }) })
-            }
-        } else if (tab == "Artists") {
-            item("sort") { ManagementChoices(ArtistSortOption.entries, artistSort, viewModel::setArtistSort) { it.label } }
-            items(orderedArtists, key = { it.name }) { artist -> TvTrackRow(artist.name, "${artist.tracks.size} songs · ${artist.albumCount} albums", artist.artworkUrl, { artistName = artist.name }) }
-        } else {
-            item("sort") { ManagementChoices(AlbumSortOption.entries, albumSort, viewModel::setAlbumSort) { it.label } }
-            items(orderedAlbums, key = { "${it.title}|${it.artist}" }) { album -> TvTrackRow(album.title, "${album.artist} · ${album.tracks.size} songs", album.artworkUrl, { albumKey = "${album.title}|${album.artist}" }) }
-        }
-        val transfers = active.values.filter { !it.isFinished }
-        if (transfers.isNotEmpty()) {
-            item("active_title") { TvHeading("Active downloads") }
-            item("cancel_all") { TvButton("Cancel all downloads", viewModel::cancelAllDownloads) }
-            items(transfers, key = { "active:${it.key}" }) { transfer ->
-                TvButton("${transfer.title} · ${transfer.error ?: if (transfer.isWaitingForConnection) "Waiting for network" else "${transfer.progressPercent}%"} · Cancel", { viewModel.cancelDownload(transfer.key) }, Modifier.fillMaxWidth())
             }
         }
     }
-    selected?.let { track -> TvPlayerDialog(track.title, { selected = null }) {
-        item { TvButton("Play next", { selected = null; viewModel.playNext(track) }) }
-        item { TvButton("Add to queue", { selected = null; viewModel.addToQueue(track) }) }
-        item { TvButton("Add to playlist", { selected = null; addToPlaylist(track.toPlayableTrack()) }) }
-        item { TvButton("Delete audio file", { selected = null; confirm = "Delete ${track.title} from this device?" to { viewModel.deleteTrack(track) } }) }
-        item { TvButton("Remove history only", { selected = null; confirm = "Remove ${track.title} from history while keeping its file?" to { viewModel.deleteHistoryRecordOnly(track) } }) }
-    } }
+    val inSongs = tab == "Songs" || artistName != null || albumKey != null
+
+    Column(Modifier.fillMaxSize().tvFocusContainer(artistName ?: albumKey), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvScreenHeader(
+            title = artistName ?: albumKey?.substringBefore('|') ?: "Downloads",
+            subtitle = "${tracks.size} songs · ${Formatter.formatFileSize(context, bytes ?: 0L)}",
+            onBack = if (artistName != null || albumKey != null) ({ artistName = null; albumKey = null }) else null,
+            actions = {
+                TvTextField(query, { query = it }, label = "Search downloads…", searchIcon = true, modifier = Modifier.width(230.dp))
+                if (inSongs && songs.isNotEmpty()) {
+                    TvPillButton("Play", { viewModel.playTracks(songs); onNavigate("tv_player") }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
+                    TvPillButton("Shuffle", { viewModel.playTracks(songs, startShuffled = true); onNavigate("tv_player") }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
+                }
+                TvIconCircleButton(Icons.Rounded.Tune, "Download options", { optionsOpen = true }, size = 42.dp)
+                TvIconCircleButton(Icons.Rounded.Storage, "Storage", { onNavigate(Screen.Storage.route) }, size = 42.dp)
+            },
+        )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp).focusRestorer(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (artistName == null && albumKey == null) {
+                listOf("Songs", "Artists", "Albums").forEach { label ->
+                    TvFilterChip(label, selected = tab == label, onClick = { tab = label })
+                }
+            }
+            if (inSongs) {
+                TvFilterChip(
+                    label = "Sort: ${songSort.label}",
+                    selected = false,
+                    icon = Icons.AutoMirrored.Rounded.Sort,
+                    onClick = { viewModel.setSongSort(nextEnum(songSort, SongSortOption.entries)) },
+                )
+                TvFilterChip("Lossless", selected = losslessOnly, onClick = { losslessOnly = !losslessOnly })
+                TvFilterChip("With lyrics", selected = lyricsOnly, onClick = { lyricsOnly = !lyricsOnly })
+            } else if (tab == "Artists") {
+                TvFilterChip(
+                    label = "Sort: ${artistSort.label}",
+                    selected = false,
+                    icon = Icons.AutoMirrored.Rounded.Sort,
+                    onClick = { viewModel.setArtistSort(nextEnum(artistSort, ArtistSortOption.entries)) },
+                )
+            } else {
+                TvFilterChip(
+                    label = "Sort: ${albumSort.label}",
+                    selected = false,
+                    icon = Icons.AutoMirrored.Rounded.Sort,
+                    onClick = { viewModel.setAlbumSort(nextEnum(albumSort, AlbumSortOption.entries)) },
+                )
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).focusRestorer(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            val transfers = active.values.filter { !it.isFinished }
+            if (transfers.isNotEmpty()) {
+                item("active_title") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        TvHeading("Active downloads")
+                        TvPillButton("Cancel all", viewModel::cancelAllDownloads, style = TvPillStyle.Ghost)
+                    }
+                }
+                items(transfers, key = { "active:${it.key}" }) { transfer ->
+                    TvSettingRow(
+                        title = transfer.title,
+                        subtitle = transfer.error ?: if (transfer.isWaitingForConnection) "Waiting for network" else "Downloading…",
+                        value = if (transfer.error != null) "Cancel" else "${transfer.progressPercent}% · Cancel",
+                        onClick = { viewModel.cancelDownload(transfer.key) },
+                    )
+                }
+            }
+
+            if (inSongs) {
+                if (songs.isEmpty()) {
+                    item("empty") { TvMessage("No downloaded songs match. Grant media access in Permissions if files are missing.") }
+                }
+                items(songs, key = { it.id }) { track ->
+                    TvTrackRowInternal(
+                        title = track.title,
+                        subtitle = track.artist,
+                        artworkUrl = track.artworkUrl,
+                        badge = track.formatBadge,
+                        onClick = { viewModel.playTrack(track, songs); onNavigate("tv_player") },
+                        onLongClickOrMenu = { selected = track },
+                        trailing = {
+                            TvIconCircleButton(Icons.Rounded.MoreVert, "Download options", { selected = track }, size = 40.dp)
+                        },
+                    )
+                }
+            } else if (tab == "Artists") {
+                items(orderedArtists, key = { it.name }) { artist ->
+                    TvTrackRowInternal(
+                        title = artist.name,
+                        subtitle = "${artist.tracks.size} songs · ${artist.albumCount} albums",
+                        artworkUrl = artist.artworkUrl,
+                        onClick = { artistName = artist.name },
+                    )
+                }
+            } else {
+                items(orderedAlbums, key = { "${it.title}|${it.artist}" }) { album ->
+                    TvTrackRowInternal(
+                        title = album.title,
+                        subtitle = "${album.artist} · ${album.tracks.size} songs",
+                        artworkUrl = album.artworkUrl,
+                        onClick = { albumKey = "${album.title}|${album.artist}" },
+                    )
+                }
+            }
+        }
+    }
+
+    if (optionsOpen) {
+        TvSlideOverDrawer(title = "Download Options", onDismiss = { optionsOpen = false }) {
+            item {
+                TvSettingRow("Download lyrics", checked = lyrics, onClick = { viewModel.setDownloadLyrics(!lyrics) })
+            }
+            item {
+                TvSettingRow(
+                    title = "Folder structure",
+                    value = stringResource(structure.titleRes),
+                    onClick = { viewModel.setDownloadStructure(nextEnum(structure, DownloadFolderStructure.entries)) },
+                )
+            }
+            item {
+                TvSettingRow("Album artist folders", checked = albumArtist, onClick = { viewModel.setUseAlbumArtistForFolders(!albumArtist) })
+            }
+            item {
+                TvSettingRow("Primary artist only", checked = primaryArtist, onClick = { viewModel.setPrimaryArtistOnly(!primaryArtist) })
+            }
+            item {
+                TvTextField(folderInput, { folderInput = it }, label = "Music subfolder name")
+            }
+            item {
+                TvSettingRow(
+                    title = "Save folder name",
+                    subtitle = viewModel.describeCustomLocation() ?: "Music/$folder",
+                    value = "Save",
+                    onClick = { viewModel.setDownloadFolder(folderInput) },
+                )
+            }
+            item {
+                TvSettingRow("Choose custom folder", onClick = {
+                    runCatching { location.launch(null) }.onFailure { message = "No folder picker is installed on this TV." }
+                })
+            }
+            item { TvSettingRow("Open in file manager", onClick = viewModel::openInFileManager) }
+            if (tree.isNotBlank()) {
+                item { TvSettingRow("Use default Music folder", onClick = viewModel::clearDownloadTreeUri) }
+            }
+            item {
+                TvSettingRow("Clear download history only", onClick = {
+                    optionsOpen = false
+                    confirm = "Remove download history while keeping the audio files?" to viewModel::clearHistoryOnly
+                })
+            }
+            item {
+                TvSettingRow("Delete all downloads", onClick = {
+                    optionsOpen = false
+                    confirm = "Delete all downloaded music files?" to storage::deleteDownloadedMusic
+                })
+            }
+        }
+    }
+
+    selected?.let { track ->
+        TvSlideOverDrawer(title = track.title, onDismiss = { selected = null }) {
+            item { TvSettingRow("Play next", onClick = { selected = null; viewModel.playNext(track) }) }
+            item { TvSettingRow("Add to queue", onClick = { selected = null; viewModel.addToQueue(track) }) }
+            item { TvSettingRow("Add to playlist", onClick = { selected = null; addToPlaylist(track.toPlayableTrack()) }) }
+            item {
+                TvSettingRow("Delete audio file", onClick = {
+                    selected = null
+                    confirm = "Delete ${track.title} from this device?" to { viewModel.deleteTrack(track) }
+                })
+            }
+            item {
+                TvSettingRow("Remove history only", onClick = {
+                    selected = null
+                    confirm = "Remove ${track.title} from history while keeping its file?" to { viewModel.deleteHistoryRecordOnly(track) }
+                })
+            }
+        }
+    }
     confirm?.let { ManagementConfirmation(it.first, { confirm = null }) { it.second(); confirm = null } }
     message?.let { TvNoticeDialog(it) { message = null } }
 }
@@ -197,16 +357,81 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     ManagementStorageEvents(viewModel) { message = it }
     LaunchedEffect(viewModel) { viewModel.refreshCacheUsage() }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
-        item("title") { TvHeading("Storage") }
-        item("refresh") { TvButton("Refresh usage", viewModel::refreshCacheUsage) }
-        item("cache") { TvMessage("Artwork: ${Formatter.formatFileSize(context, state.artworkCacheBytes)}\nStreamed audio: ${Formatter.formatFileSize(context, state.streamedAudioCacheBytes)}\nDownloads: ${state.downloadCount} songs · ${Formatter.formatFileSize(context, state.downloadBytes)}") }
-        item("limit_title") { TvHeading("Cache limit: ${state.cacheLimitMb} MB") }
-        item("limit") { ManagementChoices(listOf(128, 192, 256, 320, 512, 768, 1024, 1536, 2048, 3072, 4000), state.cacheLimitMb, viewModel::setCacheLimit) { "$it MB" } }
-        item("clear") { TvButton("Clear artwork and audio cache", { confirm = "Clear cached artwork and streamed audio? Downloaded music will be kept." to viewModel::clearCache }) }
-        if (state.lastCacheClearAtEpochMs > 0L) item("history") { Text("Last cleared: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(state.lastCacheClearAtEpochMs))} · Freed ${Formatter.formatFileSize(context, state.lastCacheClearFreedBytes)}") }
-        item("downloads") { TvButton("Manage downloads", { onNavigate(Screen.Downloads.route) }) }
-        if (state.downloadCount > 0) item("delete") { TvButton("Delete downloaded music", { confirm = "Delete all ${state.downloadCount} downloaded songs from this device?" to viewModel::deleteDownloadedMusic }) }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TvScreenHeader(
+            title = "Storage & Cache",
+            subtitle = "Audio cache, artwork cache, and downloaded offline music",
+            actions = {
+                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh usage", viewModel::refreshCacheUsage, size = 42.dp)
+            },
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f).focusRestorer(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            item("usage_cards") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TvStatCard(
+                        label = "Artwork Cache",
+                        value = Formatter.formatFileSize(context, state.artworkCacheBytes),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TvStatCard(
+                        label = "Streamed Audio",
+                        value = Formatter.formatFileSize(context, state.streamedAudioCacheBytes),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TvStatCard(
+                        label = "Downloads",
+                        value = Formatter.formatFileSize(context, state.downloadBytes),
+                        subtitle = "${state.downloadCount} offline songs",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item("limit_title") { TvHeading("Audio cache limit · ${state.cacheLimitMb} MB") }
+            item("limit") {
+                TvChipBar(
+                    options = listOf(128, 192, 256, 320, 512, 768, 1024, 1536, 2048, 3072, 4000),
+                    selected = state.cacheLimitMb,
+                    onSelect = viewModel::setCacheLimit,
+                    label = { "$it MB" },
+                )
+            }
+            item("clear") {
+                val clearedSubtitle = if (state.lastCacheClearAtEpochMs > 0L) {
+                    "Last cleared ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(state.lastCacheClearAtEpochMs))} · Freed ${Formatter.formatFileSize(context, state.lastCacheClearFreedBytes)}"
+                } else {
+                    "Frees temporary artwork and streamed audio while keeping downloads"
+                }
+                TvSettingRow(
+                    title = "Clear artwork and audio cache",
+                    subtitle = clearedSubtitle,
+                    value = "Clear",
+                    onClick = { confirm = "Clear cached artwork and streamed audio? Downloaded music will be kept." to viewModel::clearCache },
+                )
+            }
+            item("downloads") {
+                TvSettingRow(
+                    title = "Manage downloads",
+                    subtitle = "${state.downloadCount} songs saved offline",
+                    value = "Open",
+                    onClick = { onNavigate(Screen.Downloads.route) },
+                )
+            }
+            if (state.downloadCount > 0) {
+                item("delete") {
+                    TvSettingRow(
+                        title = "Delete all downloaded music",
+                        subtitle = "Permanently removes ${state.downloadCount} offline audio files",
+                        value = "Delete",
+                        onClick = { confirm = "Delete all ${state.downloadCount} downloaded songs from this device?" to viewModel::deleteDownloadedMusic },
+                    )
+                }
+            }
+        }
     }
     confirm?.let { ManagementConfirmation(it.first, { confirm = null }) { it.second(); confirm = null } }
     message?.let { TvNoticeDialog(it) { message = null } }
@@ -234,94 +459,246 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     }
     val canControl = state.isHost || state.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
     val modes = listOf(JamProtocolConstants.MODE_COLLABORATIVE, JamProtocolConstants.MODE_HOST_ONLY)
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
-        item("title") { TvHeading(if (state.isConnected) state.roomName.ifBlank { "Jam · ${state.roomCode}" } else "Listen together") }
-        state.errorMessage?.let { error -> item("error") { TvMessage(error) } }
+
+    Column(Modifier.fillMaxSize().tvFocusContainer(state.isConnected), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TvScreenHeader(
+            title = if (state.isConnected) state.roomName.ifBlank { "Jam · ${state.roomCode}" } else "Listen Together",
+            subtitle = if (state.isConnected) "Room code ${state.roomCode} · ${state.participants.size} listening" else "Sync live music sessions with friends across phones and TVs",
+            actions = if (state.isConnected) ({
+                TvPillButton("Copy code", { clipboard.setText(AnnotatedString(state.roomCode)); message = "Room code copied: ${state.roomCode}" }, style = TvPillStyle.Ghost, icon = Icons.Rounded.ContentCopy)
+                TvPillButton("Share", {
+                    runCatching { viewModel.shareInvite(state.roomCode) }.onFailure { message = "Invite friends with room code ${state.roomCode}." }
+                }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Share)
+                TvPillButton("Leave", viewModel::leaveSession, style = TvPillStyle.Wine, icon = Icons.Rounded.ExitToApp)
+            }) else null,
+        )
+
+        state.errorMessage?.let { error -> TvMessage(error) }
+
         if (!state.isConnected) {
-            item("name") { OutlinedTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true) }
-            if (state.isConnecting) item("connecting") {
-                TvMessage("Connecting…")
-                TvButton("Cancel", viewModel::leaveSession)
-            } else {
-                item("code") { OutlinedTextField(roomInput, { roomInput = it }, Modifier.fillMaxWidth(), label = { Text("Room code or invite link") }, singleLine = true) }
-                item("join") { TvButton("Join room", {
-                    val code = parseJamCode(roomInput)
-                    viewModel.setPendingCode(code)
-                    viewModel.joinJamSession(code)
-                }) }
-                item("modes") { ManagementChoices(modes, state.roomMode, viewModel::setPendingRoomMode) { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" } }
-                item("create") { TvButton("Create room", { viewModel.startJamSession() }) }
-            }
-            item("server") { OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Jam server URL") }, singleLine = true) }
-            item("server_actions") { ManagementActions("Save server" to { viewModel.setCustomServerUrl(server) }, "Reset server" to viewModel::resetServerUrl) }
-        } else {
-            item("sections") { ManagementChoices(listOf("Player", "Chat", "People", "Queue"), section, { section = it }) { it } }
-            item("room") { ManagementActions("Copy room code" to { clipboard.setText(AnnotatedString(state.roomCode)); message = "Room code copied: ${state.roomCode}" }, "Share invite" to {
-                runCatching { viewModel.shareInvite(state.roomCode) }.onFailure { message = "No sharing app is installed. Invite listeners with room code ${state.roomCode}." }
-            }, "Leave room" to viewModel::leaveSession) }
-            when (section) {
-                "Player" -> {
-                    item("track") { TvTrackRow(state.currentTrackTitle.ifBlank { "Nothing playing" }, state.currentTrackArtist, state.currentArtworkUrl, { message = "${state.currentTrackTitle}\n${state.currentTrackArtist}" }) }
-                    if (cooldown > 0L) item("cooldown") { Text("Pause and skip are temporarily locked until ${java.text.DateFormat.getTimeInstance().format(java.util.Date(cooldown))}.") }
-                    if (canControl) {
-                        if (!state.isPlaying || cooldown == 0L) item("toggle") { TvButton(if (state.isPlaying) "Pause" else "Play", viewModel::togglePlayback) }
-                        if (cooldown == 0L) {
-                            item("skip") { ManagementActions("Previous" to viewModel::skipPrevious, "Next" to viewModel::skipNext) }
-                            item("seek") { TvJamSeekControls(viewModel) }
-                        }
-                    } else item("host_only") { TvMessage("Playback is controlled by the host.") }
-                    if (state.isHost && !state.isRadio) item("modes") { ManagementChoices(modes, state.roomMode, viewModel::changeActiveRoomMode) { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" } }
-                    item("find") { TvButton("Find music", { onNavigate(Screen.Search.createRoute()) }) }
-                }
-                "Chat" -> {
-                    reply?.let { target -> item("reply") { TvButton("Replying to ${target.userName}: ${target.text} · Cancel", { reply = null }) } }
-                    item("input") { OutlinedTextField(chatInput, { chatInput = it }, Modifier.fillMaxWidth(), label = { Text("Message") }, singleLine = true) }
-                    if (chatInput.isNotBlank()) item("send") { TvButton("Send message", { viewModel.sendChat(chatInput, reply?.id); chatInput = ""; reply = null }) }
-                    if (chats.isEmpty()) item("empty_chat") { TvMessage("No messages yet.") }
-                    itemsIndexed(chats, key = { index, chat -> "chat:$index:${chat.id}" }) { _, chat ->
-                        TvButton("${chat.userName}: ${chat.text}", { selectedChat = chat }, Modifier.fillMaxWidth())
-                    }
-                }
-                "People" -> {
-                    items(state.participants, key = { it.userId }) { person ->
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TvButton(person.name + when { person.isCoHost -> " · Co-host"; person.isHost -> " · Host"; else -> "" }, { message = person.name + if (person.userId == state.myUserId) " (You)" else "" }, Modifier.fillMaxWidth())
-                            if (state.isMainHost && person.userId != state.myUserId) {
-                                when {
-                                    state.isRadio -> TvButton("Make admin", { viewModel.makeAdmin(person.userId) })
-                                    person.isCoHost -> TvButton("Remove host", { viewModel.revokeHost(person.userId) })
-                                    state.coHostId.isEmpty() -> TvButton("Make host", { viewModel.grantHost(person.userId) })
-                                }
+            Row(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                // Left Card: Join Existing Room
+                Surface(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = TvColors.Surface1.copy(alpha = 0.88f),
+                    border = BorderStroke(1.dp, TvColors.Hairline),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(22.dp).focusRestorer(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(4.dp),
+                    ) {
+                        item { TvHeading("Join a room") }
+                        item { TvTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, label = "Display name") }
+                        if (state.isConnecting) {
+                            item { TvMessage("Connecting to Jam room…") }
+                            item { TvPillButton("Cancel", viewModel::leaveSession, style = TvPillStyle.Ghost) }
+                        } else {
+                            item { TvTextField(roomInput, { roomInput = it }, label = "Room code or invite link") }
+                            item {
+                                TvPillButton(
+                                    label = "Join Room",
+                                    onClick = {
+                                        val code = parseJamCode(roomInput)
+                                        viewModel.setPendingCode(code)
+                                        viewModel.joinJamSession(code)
+                                    },
+                                    style = TvPillStyle.Primary,
+                                    icon = Icons.Rounded.GroupAdd,
+                                )
                             }
                         }
                     }
                 }
-                "Queue" -> {
-                    if (state.queue.isEmpty()) item("empty_queue") { TvMessage("Nothing queued.") }
-                    itemsIndexed(state.queue, key = { index, track -> "queue:$index:${track.id}" }) { _, track ->
-                        TvTrackRow(track.title, track.artist, track.artworkUrl, { message = "${track.title}\n${track.artist}" })
+
+                // Right Card: Host Room + Server Config
+                Surface(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = TvColors.Surface1.copy(alpha = 0.88f),
+                    border = BorderStroke(1.dp, TvColors.Hairline),
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(22.dp).focusRestorer(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(4.dp),
+                    ) {
+                        item { TvHeading("Host a room") }
+                        item {
+                            TvChipBar(
+                                options = modes,
+                                selected = state.roomMode,
+                                onSelect = viewModel::setPendingRoomMode,
+                                label = { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" },
+                            )
+                        }
+                        if (!state.isConnecting) {
+                            item {
+                                TvPillButton("Create Room", { viewModel.startJamSession() }, style = TvPillStyle.Wine, icon = Icons.Rounded.PlayArrow)
+                            }
+                        }
+                        item { TvTextField(server, { server = it }, label = "Jam server URL") }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TvPillButton("Save server", { viewModel.setCustomServerUrl(server) }, style = TvPillStyle.Ghost)
+                                TvPillButton("Reset", viewModel::resetServerUrl, style = TvPillStyle.Ghost)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            TvChipBar(
+                options = listOf("Player", "Chat", "People", "Queue"),
+                selected = section,
+                onSelect = { section = it },
+                label = { it },
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f).focusRestorer(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            ) {
+                when (section) {
+                    "Player" -> {
+                        item("track") {
+                            TvTrackRowInternal(
+                                title = state.currentTrackTitle.ifBlank { "Nothing playing" },
+                                subtitle = state.currentTrackArtist,
+                                artworkUrl = state.currentArtworkUrl,
+                                highlighted = state.isPlaying,
+                                onClick = { message = "${state.currentTrackTitle}\n${state.currentTrackArtist}" },
+                            )
+                        }
+                        if (cooldown > 0L) {
+                            item("cooldown") {
+                                TvMessage("Pause and skip are temporarily locked until ${java.text.DateFormat.getTimeInstance().format(java.util.Date(cooldown))}.")
+                            }
+                        }
+                        if (canControl) {
+                            item("controls") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (cooldown == 0L) {
+                                        TvIconCircleButton(Icons.Rounded.FastRewind, "Rewind 10s", {
+                                            viewModel.seekTo((viewModel.progress.value.positionMs - 10_000L).coerceAtLeast(0L))
+                                        })
+                                        TvIconCircleButton(Icons.Rounded.SkipPrevious, "Previous", viewModel::skipPrevious)
+                                    }
+                                    if (!state.isPlaying || cooldown == 0L) {
+                                        TvIconCircleButton(
+                                            icon = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                            contentDescription = if (state.isPlaying) "Pause" else "Play",
+                                            onClick = viewModel::togglePlayback,
+                                            size = 56.dp,
+                                            primary = true,
+                                        )
+                                    }
+                                    if (cooldown == 0L) {
+                                        TvIconCircleButton(Icons.Rounded.SkipNext, "Next", viewModel::skipNext)
+                                        TvIconCircleButton(Icons.Rounded.FastForward, "Forward 10s", {
+                                            val progress = viewModel.progress.value
+                                            val target = progress.positionMs + 10_000L
+                                            viewModel.seekTo(if (progress.durationMs > 0) target.coerceAtMost(progress.durationMs) else target)
+                                        })
+                                    }
+                                    TvPillButton("Find music", { onNavigate(Screen.Search.createRoute()) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Search)
+                                }
+                            }
+                        } else {
+                            item("host_only") { TvMessage("Playback is controlled by the host.") }
+                        }
+                        if (state.isHost && !state.isRadio) {
+                            item("modes") {
+                                TvChipBar(
+                                    options = modes,
+                                    selected = state.roomMode,
+                                    onSelect = viewModel::changeActiveRoomMode,
+                                    label = { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" },
+                                )
+                            }
+                        }
+                    }
+                    "Chat" -> {
+                        reply?.let { target ->
+                            item("reply") {
+                                TvSettingRow(
+                                    title = "Replying to ${target.userName}",
+                                    subtitle = target.text,
+                                    value = "Cancel",
+                                    onClick = { reply = null },
+                                )
+                            }
+                        }
+                        item("input") {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TvTextField(chatInput, { chatInput = it }, label = "Send a message…", modifier = Modifier.weight(1f))
+                                if (chatInput.isNotBlank()) {
+                                    TvPillButton("Send", {
+                                        viewModel.sendChat(chatInput, reply?.id)
+                                        chatInput = ""
+                                        reply = null
+                                    }, style = TvPillStyle.Primary, icon = Icons.Rounded.Send)
+                                }
+                            }
+                        }
+                        if (chats.isEmpty()) item("empty_chat") { TvMessage("No messages yet.") }
+                        itemsIndexed(chats, key = { index, chat -> "chat:$index:${chat.id}" }) { _, chat ->
+                            TvSettingRow(title = chat.userName, subtitle = chat.text, value = "Reply", onClick = { selectedChat = chat })
+                        }
+                    }
+                    "People" -> {
+                        items(state.participants, key = { it.userId }) { person ->
+                            val role = when {
+                                person.isCoHost -> "Co-host"
+                                person.isHost -> "Host"
+                                else -> "Listener"
+                            }
+                            val canManage = state.isMainHost && person.userId != state.myUserId
+                            val actionLabel = when {
+                                !canManage -> role
+                                state.isRadio -> "Make admin"
+                                person.isCoHost -> "Remove host"
+                                state.coHostId.isEmpty() -> "Make host"
+                                else -> role
+                            }
+                            TvSettingRow(
+                                title = person.name + if (person.userId == state.myUserId) " (You)" else "",
+                                subtitle = role,
+                                value = actionLabel,
+                                onClick = {
+                                    when {
+                                        !canManage -> message = "${person.name} · $role"
+                                        state.isRadio -> viewModel.makeAdmin(person.userId)
+                                        person.isCoHost -> viewModel.revokeHost(person.userId)
+                                        state.coHostId.isEmpty() -> viewModel.grantHost(person.userId)
+                                        else -> message = "${person.name} · $role"
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    "Queue" -> {
+                        if (state.queue.isEmpty()) item("empty_queue") { TvMessage("Nothing queued.") }
+                        itemsIndexed(state.queue, key = { index, track -> "queue:$index:${track.id}" }) { _, track ->
+                            TvTrackRowInternal(track.title, track.artist, track.artworkUrl, { message = "${track.title}\n${track.artist}" })
+                        }
                     }
                 }
             }
         }
     }
-    selectedChat?.let { chat -> TvPlayerDialog(chat.userName, { selectedChat = null }) {
-        item { Text(chat.text, style = MaterialTheme.typography.bodyLarge) }
-        item { TvButton("Reply", { reply = chat; selectedChat = null }) }
-    } }
+    selectedChat?.let { chat ->
+        TvPlayerDialog(chat.userName, { selectedChat = null }) {
+            item { Text(chat.text, style = MaterialTheme.typography.bodyLarge, color = TvColors.Soft) }
+            item { TvPillButton("Reply", { reply = chat; selectedChat = null }, style = TvPillStyle.Primary) }
+        }
+    }
     notice?.let { TvNoticeDialog(it.message, viewModel::clearNotice) }
     message?.let { TvNoticeDialog(it) { message = null } }
-}
-
-@Composable
-private fun TvJamSeekControls(viewModel: LastWaveJamViewModel) {
-    ManagementActions("Rewind 10 seconds" to {
-        viewModel.seekTo((viewModel.progress.value.positionMs - 10_000L).coerceAtLeast(0L))
-    }, "Forward 10 seconds" to {
-        val progress = viewModel.progress.value
-        val target = progress.positionMs + 10_000L
-        viewModel.seekTo(if (progress.durationMs > 0) target.coerceAtMost(progress.durationMs) else target)
-    })
 }
 
 @Composable
@@ -334,39 +711,25 @@ private fun ManagementStorageEvents(viewModel: StorageViewModel, onMessage: (Str
         pending = null
     }
     LaunchedEffect(viewModel) {
-        viewModel.events.collect { event -> when (event) {
-            is StorageViewModel.Event.Message -> message(context.getString(event.stringRes))
-            is StorageViewModel.Event.DeleteConsentRequired -> {
-                pending = event.tracks
-                runCatching { consent.launch(IntentSenderRequest.Builder(event.request).build()) }.onFailure {
-                    pending = null; message("The system couldn't open deletion approval. The remaining files were kept.")
+        viewModel.events.collect { event ->
+            when (event) {
+                is StorageViewModel.Event.Message -> message(context.getString(event.stringRes))
+                is StorageViewModel.Event.DeleteConsentRequired -> {
+                    pending = event.tracks
+                    runCatching { consent.launch(IntentSenderRequest.Builder(event.request).build()) }.onFailure {
+                        pending = null
+                        message("The system couldn't open deletion approval. The remaining files were kept.")
+                    }
                 }
             }
-        } }
+        }
     }
 }
 
 @Composable
 private fun ManagementConfirmation(message: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     TvPlayerDialog("Confirm", onDismiss) {
-        item { Text(message, style = MaterialTheme.typography.bodyLarge) }
-        item { TvButton("Confirm", onConfirm) }
-    }
-}
-
-@Composable
-private fun ManagementActions(vararg actions: Pair<String, () -> Unit>) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
-        itemsIndexed(actions.toList()) { _, action -> TvButton(action.first, action.second) }
-    }
-}
-
-@Composable
-private fun <T> ManagementChoices(options: List<T>, selected: T, select: (T) -> Unit, label: @Composable (T) -> String) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
-        itemsIndexed(options) { _, option ->
-            val text = label(option)
-            TvButton(if (option == selected) "Selected: $text" else text, { if (option != selected) select(option) })
-        }
+        item { Text(message, style = MaterialTheme.typography.bodyLarge, color = TvColors.Soft) }
+        item { TvPillButton("Confirm", onConfirm, style = TvPillStyle.Wine) }
     }
 }

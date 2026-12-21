@@ -167,6 +167,37 @@ fun appFontFamily(font: AppFont): FontFamily = fontFamilies.getOrPut(font) {
     when (font) {
         AppFont.SYSTEM -> FontFamily.Default
         AppFont.MANROPE -> variableFamily(R.font.manrope)
+        AppFont.GOOGLE_SANS_FLEX -> variableFamily(R.font.google_sans_flex)
+        AppFont.BRICOLAGE -> variableFamily(R.font.bricolage_grotesque)
+        AppFont.FRAUNCES -> variableFamily(R.font.fraunces_soft)
+        AppFont.RALEWAY -> FontFamily(
+            Font(R.font.raleway_400_normal, FontWeight.Normal),
+            Font(R.font.raleway_500_normal, FontWeight.Medium),
+            Font(R.font.raleway_600_normal, FontWeight.SemiBold),
+            Font(R.font.raleway_700_normal, FontWeight.Bold),
+            Font(R.font.raleway_700_normal, FontWeight.ExtraBold),
+        )
+        AppFont.PLAYFAIR -> FontFamily(
+            Font(R.font.playfair_display_400_normal, FontWeight.Normal),
+            Font(R.font.playfair_display_400_normal, FontWeight.Medium),
+            Font(R.font.playfair_display_600_normal, FontWeight.SemiBold),
+            Font(R.font.playfair_display_700_normal, FontWeight.Bold),
+            Font(R.font.playfair_display_700_normal, FontWeight.ExtraBold),
+        )
+        AppFont.SPLINE_MONO -> FontFamily(
+            Font(R.font.spline_sans_mono_400_normal, FontWeight.Normal),
+            Font(R.font.spline_sans_mono_500_normal, FontWeight.Medium),
+            Font(R.font.spline_sans_mono_600_normal, FontWeight.SemiBold),
+            Font(R.font.spline_sans_mono_700_normal, FontWeight.Bold),
+            Font(R.font.spline_sans_mono_700_normal, FontWeight.ExtraBold),
+        )
+        AppFont.SPACE_MONO -> FontFamily(
+            Font(R.font.space_mono_400_normal, FontWeight.Normal),
+            Font(R.font.space_mono_400_normal, FontWeight.Medium),
+            Font(R.font.space_mono_700_normal, FontWeight.SemiBold),
+            Font(R.font.space_mono_700_normal, FontWeight.Bold),
+            Font(R.font.space_mono_700_normal, FontWeight.ExtraBold),
+        )
     }
 }
 

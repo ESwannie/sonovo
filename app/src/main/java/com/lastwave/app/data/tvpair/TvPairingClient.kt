@@ -3,19 +3,16 @@ package com.lastwave.app.data.tvpair
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.concurrent.TimeUnit
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.net.SocketTimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class TvPairingClient @Inject constructor(
-    private val httpClient: OkHttpClient,
-) {
+class TvPairingClient @Inject constructor() {
     private val json = Json { encodeDefaults = true }
 
     suspend fun sendPairing(
@@ -35,30 +32,57 @@ class TvPairingClient @Inject constructor(
                 throw IllegalArgumentException("Invalid TV port.")
             }
             if (normalizedCode.isEmpty()) {
-                throw IllegalArgumentException("Enter the 6-character code shown on your TV.")
+                throw IllegalArgumentException("Enter the 6-digit code shown on your TV.")
             }
             if (payload.cookieHeader.isBlank()) {
                 throw IllegalStateException("Connect YouTube Music on your phone first.")
             }
 
-            val bodyJson = json.encodeToString(
+            val bodyBytes = json.encodeToString(
                 TvPairingWireRequest.serializer(),
                 TvPairingWireRequest(code = normalizedCode, token = token.trim(), payload = payload),
-            )
-            val client = httpClient.newBuilder()
-                .connectTimeout(6, TimeUnit.SECONDS)
-                .readTimeout(8, TimeUnit.SECONDS)
-                .writeTimeout(8, TimeUnit.SECONDS)
-                .build()
-            val request = Request.Builder()
-                .url("http://$cleanHost:$port/pair")
-                .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    val reason = resp.body?.string()?.trim().orEmpty().ifBlank { "HTTP ${resp.code}" }
-                    throw IOException("TV refused pairing ($reason). Check the code and retry.")
+            ).toByteArray(Charsets.UTF_8)
+
+            // Direct LAN socket avoids Android's cleartext-HTTP block on private Wi-Fi IPs without relaxing app-wide HTTPS policy.
+            val headerBytes = buildString {
+                append("POST /pair HTTP/1.1\r\n")
+                append("Host: ").append(cleanHost).append(':').append(port).append("\r\n")
+                append("Content-Type: application/json; charset=utf-8\r\n")
+                append("Content-Length: ").append(bodyBytes.size).append("\r\n")
+                append("Connection: close\r\n\r\n")
+            }.toByteArray(Charsets.UTF_8)
+
+            val responseText = try {
+                Socket().use { socket ->
+                    socket.connect(InetSocketAddress(cleanHost, port), 6_000)
+                    socket.soTimeout = 8_000
+                    val output = socket.getOutputStream()
+                    output.write(headerBytes)
+                    output.write(bodyBytes)
+                    output.flush()
+
+                    val input = socket.getInputStream()
+                    val buf = ByteArrayOutputStream()
+                    val chunk = ByteArray(1024)
+                    while (buf.size() < 4096) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        buf.write(chunk, 0, n)
+                    }
+                    buf.toString(Charsets.UTF_8.name())
                 }
+            } catch (_: SocketTimeoutException) {
+                throw IOException("Timed out reaching your TV at $cleanHost:$port. Make sure both devices are on the same Wi-Fi.")
+            } catch (e: IOException) {
+                throw IOException("Couldn't reach your TV at $cleanHost:$port. Make sure the TV pairing screen is open on the same Wi-Fi.", e)
+            }
+
+            val statusLine = responseText.substringBefore("\r\n").trim()
+            val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull()
+                ?: throw IOException("Unexpected response from TV.")
+            if (statusCode !in 200..299) {
+                val reason = responseText.substringAfter("\r\n\r\n", "").trim().ifBlank { "HTTP $statusCode" }
+                throw IOException("TV refused pairing ($reason). Check the code and retry.")
             }
         }
     }

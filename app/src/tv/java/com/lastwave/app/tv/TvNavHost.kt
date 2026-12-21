@@ -1,5 +1,8 @@
 package com.lastwave.app.tv
 
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +20,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
-import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.navigation.*
 
 @Composable
@@ -25,10 +27,11 @@ internal fun TvNavHost(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = { ExpressiveMotion.forwardEnter() },
-        exitTransition = { ExpressiveMotion.forwardExit() },
-        popEnterTransition = { ExpressiveMotion.backEnter() },
-        popExitTransition = { ExpressiveMotion.backExit() },
+        // Snap exit to alpha 0 immediately so transparent TV screens never overlap during route swaps or full-bleed switches.
+        enterTransition = { fadeIn(snap()) },
+        exitTransition = { fadeOut(snap()) },
+        popEnterTransition = { fadeIn(snap()) },
+        popExitTransition = { fadeOut(snap()) },
     ) {
 
         composable(Screen.Playlist.route) { TvFocusScope { TvLibraryScreen({ navController.navigate(it) }) } }
@@ -111,6 +114,8 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.SpotifyLogin.route) { TvFocusScope { TvSpotifyAccountScreen() } }
         composable(Screen.SpotifyTokenImport.route) { TvFocusScope { TvSpotifyAccountScreen() } }
+        composable(Screen.SoundCloud.route) { TvFocusScope { TvSoundCloudScreen({ navController.navigate(it) }) } }
+        composable(Screen.SoundCloudLogin.route) { TvFocusScope { TvSoundCloudAccountScreen() } }
 
         composable(
             route = Screen.Jam.route,

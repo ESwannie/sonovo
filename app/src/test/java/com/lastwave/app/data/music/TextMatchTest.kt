@@ -183,4 +183,33 @@ class TextMatchTest {
         assertTrue(!TextMatch.isRuntimeConfirmedTitleMatch("Ee Paradeva", "Ee Paradevana", 240_000L, 240))
         assertTrue(!TextMatch.isRuntimeConfirmedTitleMatch("Ee Paradevana", "Ee Paradevana", null, 240))
     }
+
+    @Test
+    fun truncatedPreviewDurationRejects30SecondClipsForFullSongs() {
+        // Real regression: F.T.B. (5:58) resolved to a 30s preview clip yqbqqbSO2bE.
+        assertTrue(TextMatch.isTruncatedPreviewDuration(expectedMs = 358_000L, actualMs = 30_221L))
+        assertTrue(TextMatch.isTruncatedPreviewDuration(expectedMs = 130_000L, actualMs = 30_000L))
+        assertTrue(TextMatch.isTruncatedPreviewDuration(expectedMs = 358_000L, actualMs = 120_000L))
+        // Normal duration variation and short interludes remain accepted.
+        assertTrue(!TextMatch.isTruncatedPreviewDuration(expectedMs = 358_000L, actualMs = 345_000L))
+        assertTrue(!TextMatch.isTruncatedPreviewDuration(expectedMs = 42_000L, actualMs = 40_000L))
+        assertTrue(!TextMatch.isTruncatedPreviewDuration(expectedMs = null, actualMs = 30_000L))
+    }
+
+    @Test
+    fun previewAndTeaserWordsAreRefusedAsDifferentTakes() {
+        assertTrue(!TextMatch.isSameTake("F.T.B. (Preview)", "F.T.B.", "Robert Glasper"))
+        assertTrue(!TextMatch.isSameTake("F.T.B. Official Teaser", "F.T.B.", "Robert Glasper"))
+        assertTrue(!TextMatch.isSameTake("F.T.B. #Shorts", "F.T.B.", "Robert Glasper"))
+    }
+
+    @Test
+    fun knownDurationOutranksMissingDurationOnLongSongs() {
+        val full = YouTubeMusicTrack("full", "F.T.B.", "Robert Glasper", durationSeconds = 357)
+        val unknown = YouTubeMusicTrack("short", "F.T.B.", "Robert Glasper", durationSeconds = null)
+        assertTrue(
+            TextMatch.matchScore(full, "F.T.B.", "Robert Glasper", 358_000L) >
+                TextMatch.matchScore(unknown, "F.T.B.", "Robert Glasper", 358_000L),
+        )
+    }
 }

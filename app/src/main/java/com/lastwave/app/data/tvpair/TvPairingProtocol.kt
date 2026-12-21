@@ -44,7 +44,7 @@ object TvPairingProtocol {
     const val MAX_FAILED_ATTEMPTS = 5
     const val SESSION_TTL_MS = 5L * 60L * 1000L
 
-    private const val CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    private const val CODE_ALPHABET = "0123456789"
     private val random = SecureRandom()
 
     fun generateCode(): String {

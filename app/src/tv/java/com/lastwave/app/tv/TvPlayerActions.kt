@@ -1,7 +1,10 @@
 package com.lastwave.app.tv
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,8 +13,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,12 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -51,7 +58,13 @@ import kotlinx.coroutines.CancellationException
 @Composable
 fun TvTrackActionsButton(track: PlayableTrack, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    TvButton("Actions", { open = true }, modifier)
+    TvIconCircleButton(
+        icon = Icons.Rounded.MoreVert,
+        contentDescription = "Track options",
+        onClick = { open = true },
+        size = 40.dp,
+        modifier = modifier,
+    )
     if (open) TvTrackActions(track, { open = false })
 }
 
@@ -159,7 +172,7 @@ fun TvTrackActions(
         listOf(0, 15, 30, 60).forEach { minutes -> item {
             TvButton(if (minutes == 0) "Cancel timer" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
         } }
-        item { OutlinedTextField(customMinutes, { customMinutes = it }, singleLine = true, label = { Text("Custom minutes") }, modifier = Modifier.fillMaxWidth()) }
+        item { TvTextField(customMinutes, { customMinutes = it }, label = "Custom minutes") }
         val minutes = customMinutes.toIntOrNull()?.takeIf { it > 0 }
         if (minutes != null) item { TvButton("Set $minutes minute timer", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth()) }
     }
@@ -177,7 +190,7 @@ fun TvAddToPlaylistDialog(
     LaunchedEffect(viewModel) { viewModel.prepareCustomPlaylists() }
     TvPlayerDialog("Add to playlist", onDismiss) {
         item {
-            OutlinedTextField(title, { title = it }, label = { Text("New playlist name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            TvTextField(title, { title = it }, label = "New playlist name")
         }
         if (title.isNotBlank()) item {
             TvButton("Create playlist and add", {
@@ -212,13 +225,44 @@ fun TvAddToPlaylistDialog(
 internal fun TvPlayerDialog(title: String, onDismiss: () -> Unit, content: LazyListScope.() -> Unit) {
     val first = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.widthIn(max = 680.dp).fillMaxWidth(0.85f).fillMaxHeight(0.9f), shape = RoundedCornerShape(24.dp)) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvHeading(title)
-                TvButton("Close", onDismiss, Modifier.focusRequester(first))
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        Surface(
+            modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(0.8f).fillMaxHeight(0.86f),
+            shape = RoundedCornerShape(24.dp),
+            color = TvColors.DrawerBg,
+            contentColor = TvColors.Cream,
+            border = BorderStroke(1.dp, TvColors.Hairline),
+            shadowElevation = 24.dp,
+        ) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = TvColors.Cream,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 12.dp),
+                    )
+                    TvIconCircleButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        onClick = onDismiss,
+                        size = 40.dp,
+                        modifier = Modifier.focusRequester(first),
+                    )
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                    content = content,
+                )
             }
         }
-        LaunchedEffect(Unit) { first.requestFocus() }
+        LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     }
 }

@@ -21,8 +21,6 @@ import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -132,11 +130,10 @@ private fun TvPhonePairCard(
         shape = RoundedCornerShape(26.dp),
         color = TvColors.Surface1.copy(alpha = 0.88f),
         border = BorderStroke(1.dp, TvColors.Hairline),
-        shadowElevation = 18.dp,
     ) {
         Column(
-            modifier = Modifier.padding(28.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth(),
@@ -167,11 +164,11 @@ private fun TvPhonePairCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Surface(
-                    modifier = Modifier.size(148.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.size(128.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = Color.White,
                     shadowElevation = 8.dp,
                 ) {
@@ -203,7 +200,7 @@ private fun TvPhonePairCard(
                         color = TvColors.Cream,
                     )
                     Text(
-                        text = "Open Settings -> Connect TV on your phone and scan this QR code or enter the pairing code.",
+                        text = "Open Settings -> Connect TV on your phone and scan this QR code or enter the 6-digit code.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TvColors.Soft,
                     )
@@ -328,8 +325,8 @@ internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewMode
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 56.dp, vertical = 40.dp),
-        horizontalArrangement = Arrangement.spacedBy(48.dp),
+            .padding(horizontal = TvOverscanHorizontal + 12.dp, vertical = TvOverscanVertical + 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -444,8 +441,8 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
     ) {
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
         ) {
             item { TvHeading("YouTube Music") }
             item {
@@ -465,20 +462,12 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
                 }
             }
             item {
-                OutlinedTextField(
+                TvTextField(
                     value = cookies,
                     onValueChange = { cookies = it },
-                    label = { Text("Session cookies (optional keyboard fallback)") },
-                    modifier = Modifier.fillMaxWidth(),
+                    label = "Session cookies (optional keyboard fallback)",
                     visualTransformation = PasswordVisualTransformation(),
-                    maxLines = 3,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = TvColors.Cream,
-                        unfocusedBorderColor = TvColors.Hairline,
-                        focusedTextColor = TvColors.Cream,
-                        unfocusedTextColor = TvColors.Cream,
-                    ),
+                    singleLine = false,
                 )
             }
             if (!state.verifying && cookies.isNotBlank()) {
@@ -536,36 +525,34 @@ internal fun TvSpotifyAccountScreen(viewModel: SpotifyLoginViewModel = hiltViewM
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
     ) {
-        item { TvHeading("Spotify") }
-        item { TvMessage(if (connected) "Connected" else "Connect to import playlists and use Spotify Canvas.") }
+        item { TvScreenHeader("Spotify", subtitle = if (connected) "Connected" else "Import playlists and enable Spotify Canvas") }
         if (!busy) {
             item {
-                TvPillButton(
-                    label = "Open browser sign-in",
-                    onClick = { operation.clearOutcome(); browser = true },
-                    style = TvPillStyle.Primary,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvPillButton(
+                        label = "Open browser sign-in",
+                        onClick = { operation.clearOutcome(); browser = true },
+                        style = TvPillStyle.Primary,
+                    )
+                    if (connected) {
+                        TvPillButton("Disconnect", viewModel::clearConnection, style = TvPillStyle.Ghost)
+                    }
+                }
             }
         }
         item {
-            OutlinedTextField(
+            TvTextField(
                 value = cookie,
                 onValueChange = { cookie = it },
-                label = { Text("sp_dc cookie") },
-                singleLine = true,
+                label = "sp_dc cookie (optional keyboard fallback)",
                 visualTransformation = PasswordVisualTransformation(),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
             )
         }
         if (!busy && cookie.isNotBlank()) {
             item { TvPillButton("Connect", { connect(cookie) }, style = TvPillStyle.Wine) }
-        }
-        if (connected && !busy) {
-            item { TvPillButton("Disconnect", viewModel::clearConnection, style = TvPillStyle.Ghost) }
         }
         if (busy) item { TvMessage("Connecting…") }
         message?.let { item { TvMessage(it) } }
@@ -599,7 +586,7 @@ internal class TvSpotifySignInState : ViewModel() {
 }
 
 // Authentication must finish even when the user navigates away from its TV screen.
-private fun Context.tvAuthOwner(): TvActivity {
+internal fun Context.tvAuthOwner(): TvActivity {
     var context = this
     while (context is ContextWrapper) {
         if (context is TvActivity) return context

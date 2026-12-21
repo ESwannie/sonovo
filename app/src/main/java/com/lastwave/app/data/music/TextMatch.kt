@@ -29,6 +29,7 @@ internal object TextMatch {
         // could replace the original (e.g. "VIP", "8D", "Super Slowed").
         "vip", "8d", "boosted", "bassboosted", "lofi", "phonk", "spedup", "reverb",
         "hardstyle", "techno", "rework", "bootleg", "flip", "mashup", "reprise",
+        "preview", "teaser", "snippet", "shorts",
         // Same rendition markers in the languages this app serves, stored
         // normalized to match [normalize] output. They feed the subset matcher
         // and [matchScore]'s unexpected-variant penalty like the English ones.
@@ -53,7 +54,7 @@ internal object TextMatch {
         "spedup", "nightcore", "acoustic", "demo", "extended", "unplugged", "rerecorded",
         "vip", "8d", "boosted", "bassboosted", "lofi", "reverb", "rework", "bootleg",
         "flip", "mashup", "medley", "reprise", "acapella", "acappella", "orchestral",
-        "symphonic", "concert",
+        "symphonic", "concert", "preview", "teaser", "snippet", "shorts",
         "vivo", "acustico", "acoustique", "akustik", "canli",
         "ライブ", "カバー", "リミックス", "アコースティック", "カラオケ",
         "라이브", "커버", "리믹스", "어쿠스틱",
@@ -83,6 +84,14 @@ internal object TextMatch {
         val expected = expectedMs?.takeIf { it > 0 }?.div(1000L) ?: return false
         val got = candidateSec?.takeIf { it > 0 } ?: return false
         return kotlin.math.abs(got - expected) > limitSec
+    }
+
+    /** True when a resolved stream is clearly a short teaser/preview clip for a full-length song. */
+    fun isTruncatedPreviewDuration(expectedMs: Long?, actualMs: Long?): Boolean {
+        val expected = expectedMs?.takeIf { it >= 60_000L } ?: return false
+        val actual = actualMs?.takeIf { it > 0L } ?: return false
+        return (actual <= 45_000L && expected - actual >= 25_000L) ||
+            (actual * 2L < expected && expected - actual > SEVERE_DURATION_DRIFT_SEC * 1_000L)
     }
 
     /**
@@ -251,7 +260,8 @@ internal object TextMatch {
     fun matchScore(candidate: YouTubeMusicTrack, title: String, artist: String, expectedDurationMs: Long?): Int {
         val base = matchScore(candidate, title, artist)
         val expected = expectedDurationMs?.takeIf { it > 0 }?.div(1000L) ?: return base
-        val got = candidate.durationSeconds?.takeIf { it > 0 }?.toLong() ?: return base
+        val got = candidate.durationSeconds?.takeIf { it > 0 }?.toLong()
+            ?: return if (expected >= 60L) base - 450 else base
         val diff = kotlin.math.abs(got - expected)
         return base + when {
             diff <= 3 -> 300

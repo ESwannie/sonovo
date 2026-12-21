@@ -2022,6 +2022,12 @@ class MusicPlayer @Inject constructor(
             // Addon DASH segments are 10 s, so CLOSEST_SYNC could land seconds early.
             .setSeekParameters(SeekParameters.EXACT)
             .build().apply {
+                // Progressive fallbacks (e.g. IOS_PRODUCER itag 18 video/mp4) carry an AAC
+                // audio track alongside video; disable video tracks so the audio player decodes
+                // only audio with zero video-decoder overhead.
+                trackSelectionParameters = trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                    .build()
                 musicHapticsController.registerPlayerTaps(this, hapticTaps)
                 // Feed ReplayGain container tags into loudness normalization.
                 // Additive listener: never touches playback, 0 dB without tags.
@@ -7139,6 +7145,25 @@ class MusicPlayer @Inject constructor(
         trackId: Long,
     ): ResolvedStream {
         val resolved = soundCloudApi.resolveStream(trackId)
+        // SoundCloud Go+ tracks only expose 30-second snipped previews without a Go+ session.
+        // Try resolving the full-length recording on YouTube before settling for a 30s preview.
+        if (resolved.isPreview && track.title.isNotBlank() && vpnYoutubeLoginRequiredExceptionOrNull() == null) {
+            val fullYoutube = try {
+                resolveYoutubeTrackAudioStream(
+                    track = track.copy(videoId = null, playbackUrl = null),
+                    videoId = null,
+                    claimPlayback = false,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+            if (fullYoutube != null) {
+                android.util.Log.i("MusicPlayer", "[SOUNDCLOUD] replaced 30s preview for '${track.title}' with full YouTube stream")
+                return fullYoutube
+            }
+        }
         return ResolvedStream(
             url = resolved.url,
             mimeType = resolved.mimeType,
@@ -7168,22 +7193,29 @@ class MusicPlayer @Inject constructor(
                 trackId = track.internalTrackId?.takeIf { it.isNotBlank() } ?: directId,
                 youtubeVideoId = directId,
             )
-            val entry = try {
-                resolveYoutubeEntry(identity, track.durationMs, claimPlayback, requestedQuality)
+            return try {
+                val entry = resolveYoutubeEntry(identity, track.durationMs, claimPlayback, requestedQuality)
+                acceptResolvedIdentity(track, identity, entry, claimPlayback = claimPlayback)
             } catch (failure: Throwable) {
                 if (failure is CancellationException || !isDeadVideoIdFailure(failure) || track.title.isBlank()) {
                     throw failure
                 }
-                return resolveRematchedYoutubeStream(track, directId, claimPlayback, requestedQuality, deadFailure = failure)
+                resolveRematchedYoutubeStream(track, directId, claimPlayback, requestedQuality, deadFailure = failure)
             }
-            return acceptResolvedIdentity(track, identity, entry, claimPlayback = claimPlayback)
         }
         if (track.title.isBlank()) throw java.io.IOException("No video ID or search query available for track")
         val matchId = findPlaybackVideoId(track, claimPlayback)
             ?: throw java.io.IOException("No playable match found")
         val identity = TrackIdentity(matchId, matchId)
-        val entry = resolveYoutubeEntry(identity, track.durationMs, claimPlayback, requestedQuality)
-        return acceptResolvedIdentity(track, identity, entry, claimPlayback = claimPlayback)
+        return try {
+            val entry = resolveYoutubeEntry(identity, track.durationMs, claimPlayback, requestedQuality)
+            acceptResolvedIdentity(track, identity, entry, requestedIdOverride = matchId, claimPlayback = claimPlayback)
+        } catch (failure: Throwable) {
+            if (failure is CancellationException || !isDeadVideoIdFailure(failure)) {
+                throw failure
+            }
+            resolveRematchedYoutubeStream(track, matchId, claimPlayback, requestedQuality, deadFailure = failure)
+        }
     }
 
     private suspend fun resolveYoutubeEntry(
@@ -7233,7 +7265,7 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /** Rematch an unplayable stored ID (up to 2 attempts, excluding failed IDs) so callers can persist its replacement. */
+    /** Rematch an unplayable stored ID (up to 3 attempts, excluding failed IDs) so callers can persist its replacement. */
     private suspend fun resolveRematchedYoutubeStream(
         track: PlayableTrack,
         deadVideoId: String,
@@ -7247,7 +7279,7 @@ class MusicPlayer @Inject constructor(
         )
         val excluded = linkedSetOf(deadVideoId)
         var lastError: Throwable = deadFailure
-        for (attempt in 0 until 2) {
+        for (attempt in 0 until 3) {
             val matchId = try {
                 if (claimPlayback && attempt == 0) PlaybackStartupLog.videoIdLookupStart()
                 innerTube.findBestMatch(
@@ -7285,7 +7317,7 @@ class MusicPlayer @Inject constructor(
                 }
                 lastError = failure
                 innerTube.reportPlaybackFailure(matchId)
-                if (attempt == 1) throw failure
+                if (attempt == 2) throw failure
             }
         }
         throw java.io.IOException(
@@ -7332,6 +7364,28 @@ class MusicPlayer @Inject constructor(
                 innerTube.invalidateCache(resolvedId)
                 throw java.io.IOException(
                     "Rejected mismatched stream requested=$requestedId resolved=$resolvedId",
+                )
+            }
+            // Never accept a 30-second teaser/Shorts clip or severely wrong cut for a full-length song.
+            val actualDurationMs = entry.durationMs ?: resolved.durationMs
+            val isRematch = requestedIdOverride != null
+            val isTruncated = com.lastwave.app.data.music.TextMatch.isTruncatedPreviewDuration(
+                expectedMs = track.durationMs,
+                actualMs = actualDurationMs,
+            )
+            val isSevereRematchDrift = isRematch &&
+                actualDurationMs != null &&
+                actualDurationMs > 0L &&
+                com.lastwave.app.data.music.TextMatch.isSevereDurationMismatch(
+                    expectedMs = track.durationMs,
+                    candidateSec = (actualDurationMs / 1_000L).toInt(),
+                )
+            if (isTruncated || isSevereRematchDrift) {
+                streamResolver.cache.invalidate(identity)
+                preparedStreams.remove(resolved.cacheKey)
+                innerTube.invalidateCache(identity.youtubeVideoId)
+                throw java.io.IOException(
+                    "Rejected truncated preview stream (${actualDurationMs}ms vs expected ${track.durationMs}ms) for ${identity.youtubeVideoId}",
                 )
             }
         }
@@ -9637,12 +9691,15 @@ internal fun PlayableTrack.toMediaItem(resolved: MusicPlayer.ResolvedStream? = n
 internal fun com.lastwave.app.playback.resolve.StreamCache.toPlayerStream(): MusicPlayer.ResolvedStream {
     val ytStream = toYouTubeAudioStream()
     val trueBitrate = ytStream.bitrate.takeIf { it > 0 }?.let { (it + 500) / 1_000 }
-    val rawCodec = ytStream.codec?.substringBefore(',')?.trim()?.uppercase()?.ifBlank {
+    val fullCodec = ytStream.codec.orEmpty().uppercase()
+    val rawCodec = fullCodec.substringBefore(',').trim().ifBlank {
         ytStream.mimeType?.substringAfter("audio/")?.substringBefore(';')?.uppercase()?.ifBlank { "WEBM" } ?: "WEBM"
-    } ?: "WEBM"
+    }
     val codec = when {
-        rawCodec.contains("OPUS") || rawCodec == "WEBM" -> "OPUS"
-        rawCodec.contains("M4A") || rawCodec.contains("MP4") || rawCodec.contains("MP4A") || rawCodec.contains("AAC") || rawCodec == "HLS" -> "AAC"
+        fullCodec.contains("OPUS") || rawCodec == "WEBM" -> "OPUS"
+        fullCodec.contains("MP4A") || rawCodec.contains("M4A") || rawCodec.contains("MP4") ||
+            rawCodec.contains("AAC") || rawCodec == "HLS" ||
+            ytStream.mimeType.equals("video/mp4", ignoreCase = true) -> "AAC"
         else -> rawCodec
     }
     val cleanMime = ytStream.mimeType?.substringBefore(';')?.trim().orEmpty()

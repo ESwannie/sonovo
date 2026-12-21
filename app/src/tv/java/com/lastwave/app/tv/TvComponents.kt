@@ -1,4 +1,8 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(
+    androidx.compose.foundation.ExperimentalFoundationApi::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    androidx.compose.ui.ExperimentalComposeUiApi::class,
+)
 
 package com.lastwave.app.tv
 
@@ -12,13 +16,26 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -33,6 +50,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,6 +67,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,12 +78,32 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import kotlin.math.abs
 
 internal class TvFocusMemory {
     var lastFocused by mutableStateOf<String?>(null)
 }
 
 internal val LocalTvFocusMemory = staticCompositionLocalOf { TvFocusMemory() }
+
+/**
+ * Keeps D-pad focus anchored inside a screen subtree when its content swaps
+ * (e.g., Loading -> Success or Grid -> Detail) so focus never escapes to the left nav rail.
+ */
+@Composable
+internal fun Modifier.tvFocusContainer(resetKey: Any? = Unit): Modifier {
+    val requester = remember { FocusRequester() }
+    var initialized by remember { mutableStateOf(false) }
+    val railFocused = LocalTvRailFocused.current
+    LaunchedEffect(resetKey) {
+        val isStateSwap = initialized
+        initialized = true
+        withFrameNanos { }
+        withFrameNanos { }
+        if (isStateSwap || !railFocused) runCatching { requester.requestFocus() }
+    }
+    return this.focusRequester(requester).focusRestorer().focusGroup()
+}
 
 /** Each destination owns its saved focus identity, independently of the navigation rail. */
 @Composable
@@ -73,10 +112,11 @@ internal fun TvFocusScope(content: @Composable () -> Unit) {
     val memory = remember { TvFocusMemory().apply { this.lastFocused = lastFocused } }
     val fallback = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
+    val railFocused = LocalTvRailFocused.current
     LaunchedEffect(memory.lastFocused) { lastFocused = memory.lastFocused }
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        if (!hasFocus) runCatching { fallback.requestFocus() }
+        if (!hasFocus && !railFocused) runCatching { fallback.requestFocus() }
     }
     CompositionLocalProvider(LocalTvFocusMemory provides memory) {
         Box(
@@ -128,7 +168,7 @@ private fun TvFocusableSurface(
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (focused) focusedScale else 1f,
-        animationSpec = tween(durationMillis = 140),
+        animationSpec = tween(durationMillis = 50),
         label = "tvFocusScale",
     )
     LaunchedEffect(focusIdentity) {
@@ -172,8 +212,9 @@ fun TvButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
     TvFocusableSurface(
         identity = label,
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 48.dp),
+        modifier = modifier.defaultMinSize(minHeight = 46.dp),
         shape = RoundedCornerShape(14.dp),
+        focusedScale = 1.03f,
         containerColor = TvColors.SurfaceTranslucent,
         focusedContainerColor = TvColors.Cream,
         contentColor = TvColors.Cream,
@@ -181,8 +222,14 @@ fun TvButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
         borderColor = TvColors.Hairline,
         focusedBorderColor = Color.White,
     ) {
-        Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.padding(horizontal = 18.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -213,13 +260,30 @@ fun TvMessage(text: String, onRetry: (() -> Unit)? = null) {
 }
 
 @Composable
-fun TvArtwork(url: String?, modifier: Modifier = Modifier) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current).data(url).size(512).crossfade(false).build(),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(TvColors.Surface2),
-    )
+fun TvArtwork(url: String?, modifier: Modifier = Modifier, decodeSizePx: Int = 256) {
+    val shape = RoundedCornerShape(12.dp)
+    if (url.isNullOrBlank()) {
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(Brush.linearGradient(listOf(TvColors.Surface2, TvColors.Wine.copy(alpha = 0.28f)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = TvColors.Soft.copy(alpha = 0.7f),
+                modifier = Modifier.size(26.dp),
+            )
+        }
+    } else {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current).data(url).size(decodeSizePx).crossfade(false).build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier.clip(shape).background(TvColors.Surface2),
+        )
+    }
 }
 
 @Composable
@@ -299,7 +363,7 @@ internal fun TvTrackRowInternal(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (artworkUrl != null) {
-                    TvArtwork(artworkUrl, Modifier.size(48.dp))
+                    TvArtwork(artworkUrl, Modifier.size(48.dp), decodeSizePx = 128)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -384,17 +448,18 @@ internal fun TvPillButton(
         enabled = enabled,
     ) {
         Row(
-            Modifier.padding(horizontal = 20.dp),
+            Modifier.padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp))
+                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -483,6 +548,7 @@ internal fun TvFilterChip(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -519,7 +585,24 @@ internal fun TvQuickTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TvArtwork(artworkUrl, Modifier.size(48.dp))
+            if (!artworkUrl.isNullOrBlank()) {
+                TvArtwork(artworkUrl, Modifier.size(48.dp), decodeSizePx = 128)
+            } else {
+                val badgeIcon = when {
+                    title.contains("liked", ignoreCase = true) -> Icons.Rounded.Favorite
+                    title.contains("discover", ignoreCase = true) || title.contains("mix", ignoreCase = true) -> Icons.Rounded.AutoAwesome
+                    else -> Icons.Rounded.MusicNote
+                }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Brush.linearGradient(listOf(TvColors.Wine, TvColors.DeepPlum))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(badgeIcon, contentDescription = null, tint = TvColors.Cream, modifier = Modifier.size(22.dp))
+                }
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
@@ -572,7 +655,7 @@ internal fun TvArtworkCard(
     ) { focused ->
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
-                TvArtwork(artworkUrl, Modifier.fillMaxSize())
+                TvArtwork(artworkUrl, Modifier.fillMaxSize(), decodeSizePx = 256)
                 if (!badge.isNullOrBlank()) {
                     Surface(
                         shape = RoundedCornerShape(6.dp),
@@ -594,7 +677,6 @@ internal fun TvArtworkCard(
                         shape = CircleShape,
                         color = TvColors.Cream,
                         contentColor = TvColors.Obsidian,
-                        shadowElevation = 6.dp,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(34.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -653,7 +735,7 @@ internal fun TvArtistCircleCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(artworkUrl).size(400).crossfade(false).build(),
+                model = ImageRequest.Builder(LocalContext.current).data(artworkUrl).size(256).crossfade(false).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -704,14 +786,14 @@ internal fun TvSlideOverDrawer(
             contentAlignment = Alignment.CenterEnd,
         ) {
             Surface(
-                modifier = modifier.width(380.dp).fillMaxHeight(),
+                modifier = modifier.width(404.dp).fillMaxHeight(),
                 color = TvColors.DrawerBg,
                 contentColor = TvColors.Cream,
                 border = BorderStroke(1.dp, TvColors.Hairline),
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
             ) {
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 24.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = TvOverscanVertical + 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Row(
@@ -738,7 +820,7 @@ internal fun TvSlideOverDrawer(
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                         content = content,
                     )
                 }
@@ -824,6 +906,512 @@ internal fun TvSettingRow(
                     )
                 }
             }
+        }
+    }
+}
+
+internal val TvMoodAccentPalette = listOf(
+    Color(0xFF9E334D), // Sonovo wine
+    Color(0xFF5B3B8C), // Deep plum
+    Color(0xFF285F8A), // Ocean indigo
+    Color(0xFF27725E), // Emerald teal
+    Color(0xFF9B5B2A), // Warm amber
+    Color(0xFF7B3B6B), // Velvet magenta
+)
+
+internal fun tvMoodAccentFor(label: String): Color =
+    TvMoodAccentPalette[abs(label.lowercase().hashCode()) % TvMoodAccentPalette.size]
+
+/**
+ * Rich horizontal gradient card for text-only Genres, Moods, and Queues.
+ * Replaces empty square artwork placeholders with a readable, living-room tile.
+ */
+@Composable
+internal fun TvMoodTile(
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onFocused: (() -> Unit)? = null,
+) {
+    val accent = remember(title) { tvMoodAccentFor(title) }
+    TvFocusableSurface(
+        identity = "mood:$title:$subtitle",
+        onClick = onClick,
+        modifier = modifier.height(76.dp),
+        shape = RoundedCornerShape(16.dp),
+        focusedScale = 1.04f,
+        containerColor = TvColors.Surface1.copy(alpha = 0.92f),
+        focusedContainerColor = TvColors.Cream,
+        contentColor = TvColors.Cream,
+        focusedContentColor = TvColors.Obsidian,
+        borderColor = accent.copy(alpha = 0.5f),
+        focusedBorderColor = Color.White,
+        onFocused = onFocused,
+    ) { focused ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (focused) Modifier
+                    else Modifier.background(
+                        Brush.horizontalGradient(
+                            0.0f to accent.copy(alpha = 0.42f),
+                            0.65f to accent.copy(alpha = 0.14f),
+                            1.0f to Color.Transparent,
+                        ),
+                    ),
+                ),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .height(34.dp)
+                        .clip(CircleShape)
+                        .background(if (focused) TvColors.Wine else accent),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (focused) TvColors.Obsidian else TvColors.Cream,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            fontSize = 12.sp,
+                            color = if (focused) TvColors.Obsidian.copy(alpha = 0.72f) else TvColors.Soft,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Rich icon + title + subtitle tile for 3-column hub grids such as Explore Sonovo. */
+@Composable
+internal fun TvFeatureTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = TvColors.Wine,
+) {
+    TvFocusableSurface(
+        identity = "feature:$title",
+        onClick = onClick,
+        modifier = modifier.height(92.dp),
+        shape = RoundedCornerShape(18.dp),
+        focusedScale = 1.035f,
+        containerColor = TvColors.Surface1.copy(alpha = 0.88f),
+        focusedContainerColor = TvColors.Cream,
+        contentColor = TvColors.Cream,
+        focusedContentColor = TvColors.Obsidian,
+        borderColor = TvColors.Hairline,
+        focusedBorderColor = Color.White,
+    ) { focused ->
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(if (focused) TvColors.Wine else accent.copy(alpha = 0.28f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (focused) Color.White else TvColors.Cream,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (focused) TvColors.Obsidian else TvColors.Cream,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = if (focused) TvColors.Obsidian.copy(alpha = 0.72f) else TvColors.Soft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** 10-foot metric card for Stats and Storage dashboards. */
+@Composable
+internal fun TvStatCard(
+    label: String,
+    value: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val body: @Composable (Boolean) -> Unit = { focused ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = label.uppercase(),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                letterSpacing = 1.sp,
+                color = if (focused) TvColors.Obsidian.copy(alpha = 0.7f) else TvColors.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = value,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (focused) TvColors.Obsidian else TvColors.Cream,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = if (focused) TvColors.Obsidian.copy(alpha = 0.74f) else TvColors.Soft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+    if (onClick != null) {
+        TvFocusableSurface(
+            identity = "stat:$label:$value",
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 96.dp),
+            shape = RoundedCornerShape(18.dp),
+            focusedScale = 1.03f,
+            containerColor = TvColors.Surface1.copy(alpha = 0.88f),
+            focusedContainerColor = TvColors.Cream,
+            contentColor = TvColors.Cream,
+            focusedContentColor = TvColors.Obsidian,
+            borderColor = TvColors.Hairline,
+            focusedBorderColor = Color.White,
+            content = body,
+        )
+    } else {
+        Surface(
+            modifier = modifier.heightIn(min = 96.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = TvColors.Surface1.copy(alpha = 0.88f),
+            border = BorderStroke(1.dp, TvColors.Hairline),
+        ) { body(false) }
+    }
+}
+
+/** Single-line left-to-right numeric stepper replacing multi-line Decrease/Increase button stacks. */
+@Composable
+internal fun TvStepperRow(
+    label: String,
+    valueText: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth().heightIn(min = 58.dp),
+        shape = RoundedCornerShape(15.dp),
+        color = TvColors.SurfaceCard,
+        border = BorderStroke(1.dp, TvColors.Hairline),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = label,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TvColors.Cream,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        fontSize = 12.sp,
+                        color = TvColors.Soft,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            TvIconCircleButton(
+                icon = Icons.Rounded.Remove,
+                contentDescription = "Decrease $label",
+                onClick = { if (canDecrease) onDecrease() },
+                size = 38.dp,
+            )
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = TvColors.Obsidian.copy(alpha = 0.7f),
+                border = BorderStroke(1.dp, TvColors.Hairline),
+                modifier = Modifier.widthIn(min = 84.dp),
+            ) {
+                Text(
+                    text = valueText,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TvColors.Cream,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+            TvIconCircleButton(
+                icon = Icons.Rounded.Add,
+                contentDescription = "Increase $label",
+                onClick = { if (canIncrease) onIncrease() },
+                size = 38.dp,
+            )
+        }
+    }
+}
+
+/** Consistent dark rounded TV text input styled to match TvTheme. */
+@Composable
+internal fun TvTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    searchIcon: Boolean = false,
+    singleLine: Boolean = true,
+    isError: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = if (searchIcon) ({ Text(label, color = TvColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }) else null,
+        label = if (!searchIcon) ({ Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }) else null,
+        leadingIcon = if (searchIcon) ({ Icon(Icons.Rounded.Search, contentDescription = null, tint = TvColors.Soft) }) else null,
+        singleLine = singleLine,
+        isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        shape = if (searchIcon) CircleShape else RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = TvColors.SurfaceTranslucent,
+            unfocusedContainerColor = TvColors.SurfaceCard,
+            focusedBorderColor = TvColors.Cream,
+            unfocusedBorderColor = TvColors.Hairline,
+            focusedTextColor = TvColors.Cream,
+            unfocusedTextColor = TvColors.Cream,
+            focusedLabelColor = TvColors.Cream,
+            unfocusedLabelColor = TvColors.Muted,
+            cursorColor = TvColors.Cream,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/** Shared horizontal header row for top-level and sub-screens so titles and actions stay aligned left-to-right. */
+@Composable
+internal fun TvScreenHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().focusRestorer(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (onBack != null) {
+            TvIconCircleButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                onClick = onBack,
+                size = 42.dp,
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = TvColors.Cream,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TvColors.Soft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (actions != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
+    }
+}
+
+/** Shared Cinema detail banner for Artists, Albums, Playlists, and Podcast Shows. */
+@Composable
+internal fun TvDetailHeroHeader(
+    kicker: String,
+    title: String,
+    artworkUrl: String?,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    description: String? = null,
+    circularArtwork: Boolean = false,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = TvColors.Surface1.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, TvColors.Hairline),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            if (circularArtwork) {
+                Box(
+                    modifier = Modifier
+                        .size(118.dp)
+                        .clip(CircleShape)
+                        .background(TvColors.Surface2),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (!artworkUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current).data(artworkUrl).size(256).crossfade(false).build(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                        )
+                    } else {
+                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = TvColors.Soft, modifier = Modifier.size(40.dp))
+                    }
+                }
+            } else {
+                TvArtwork(artworkUrl, Modifier.size(118.dp), decodeSizePx = 256)
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = kicker.uppercase(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.4.sp,
+                    color = TvColors.WineText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TvColors.Cream,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TvColors.Soft,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!description.isNullOrBlank()) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TvColors.Muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    modifier = Modifier.padding(top = 6.dp).focusRestorer(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            }
+        }
+    }
+}
+
+/** Wrapping chip selector bar so chips never clip off the right edge of the TV viewport. */
+@Composable
+internal fun <T> TvChipBar(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp).focusRestorer(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            TvFilterChip(
+                label = label(option),
+                selected = option == selected,
+                onClick = { if (option != selected) onSelect(option) },
+            )
         }
     }
 }

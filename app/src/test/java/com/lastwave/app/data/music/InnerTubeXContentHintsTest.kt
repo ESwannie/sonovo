@@ -21,7 +21,7 @@ class InnerTubeXContentHintsTest {
         assertEquals(true, flag(hints, "AllowHls"))
         assertEquals(false, flag(hints, "AllowSabr"))
         assertEquals(true, flag(hints, "AllowBoundedRange"))
-        assertEquals(false, flag(hints, "AllowProgressive"))
+        assertEquals(true, flag(hints, "AllowProgressive"))
         assertEquals(false, flag(hints, "Premium"))
     }
 

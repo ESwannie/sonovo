@@ -40,6 +40,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
 ) {
     private val failedProfilesUntil = ConcurrentHashMap<String, Long>()
+    private val consecutiveProfileFailures = ConcurrentHashMap<String, Int>()
     private val runtime: RuntimeStack? by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         runCatching { createRuntime() }
             .onFailure { Log.w(TAG, "InnerTubeX unavailable; legacy resolver remains fallback", it) }
@@ -74,7 +75,9 @@ class InnerTubeXStreamExtractor @Inject constructor(
             val now = System.currentTimeMillis()
             failedProfilesUntil.entries.removeIf { it.value <= now }
             val excludedProfiles = failedProfilesUntil
-                .filter { (key, expiry) -> key.startsWith("$videoId|$authScope|") && expiry > now }
+                .filter { (key, expiry) ->
+                    expiry > now && (key.startsWith("$videoId|$authScope|") || key.startsWith("*|$authScope|"))
+                }
                 .mapTo(mutableSetOf()) { it.key.substringAfterLast('|') }
                 .apply { addAll(APPLE_CLIENTS) }
             val extractMethod = stack.extractor.javaClass.methods.firstOrNull {
@@ -215,9 +218,26 @@ class InnerTubeXStreamExtractor @Inject constructor(
             ?.removePrefix("INNERTUBEX:")
             ?.takeIf(String::isNotBlank)
             ?: return
-        failedProfilesUntil["$videoId|$authScope|$profile"] =
-            System.currentTimeMillis() + CLIENT_FAILURE_COOLDOWN_MS
+        val now = System.currentTimeMillis()
+        failedProfilesUntil["$videoId|$authScope|$profile"] = now + CLIENT_FAILURE_COOLDOWN_MS
+        // Demote a profile session-wide briefly after back-to-back probe/playback rejections
+        // (e.g. WEB_REMIX__po returning 403 on every anonymous song), keeping IOS_PRODUCER available.
+        if (!profile.contains("IOS_PRODUCER", ignoreCase = true)) {
+            val streakKey = "$authScope|$profile"
+            val streak = consecutiveProfileFailures.merge(streakKey, 1, Int::plus) ?: 1
+            if (streak >= SESSION_PROFILE_FAILURE_THRESHOLD) {
+                failedProfilesUntil["*|$authScope|$profile"] = now + SESSION_PROFILE_COOLDOWN_MS
+            }
+        }
         refreshCipherAfterRejection()
+    }
+
+    fun reportPlaybackSuccess(authScope: String, clientProfile: String?) {
+        val profile = clientProfile
+            ?.removePrefix("INNERTUBEX:")
+            ?.takeIf(String::isNotBlank)
+            ?: return
+        consecutiveProfileFailures.remove("$authScope|$profile")
     }
 
     /**
@@ -236,6 +256,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
                 } ?: return@launch
                 if (invokeSuspend(stack.cipher, refresh, emptyArray()) == true) {
                     failedProfilesUntil.clear()
+                    consecutiveProfileFailures.clear()
                     Log.i(TAG, "player config changed after a stream rejection; client exclusions lifted")
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {
@@ -252,11 +273,21 @@ class InnerTubeXStreamExtractor @Inject constructor(
     private fun Any.toAudioStream(videoId: String, authScope: String): YouTubeAudioStream? {
         val url = readString(this, "getAudioUrl").orEmpty()
         if (url.isBlank() || url.startsWith("sabr:", ignoreCase = true)) return null
+        val clientName = readString(this, "getClientName").orEmpty()
+        val profileId = readString(this, "getProfileId").orEmpty()
+        val isIosProducer = clientName.equals("IOS_PRODUCER", ignoreCase = true)
+        // iOS/iPadOS adaptive URLs need an Apple-attested GVS token we cannot
+        // supply (they stop with 403 about a minute in). VISIONOS plays the
+        // full file over bounded ranges, and IOS_PRODUCER returns unciphered
+        // tokenless progressive MP4 (itag 18) as the last fallback when other
+        // clients hit YouTube's bot gate.
+        if (!isIosProducer && APPLE_CLIENT_PREFIXES.any { clientName.startsWith(it, ignoreCase = true) }) return null
         val mime = readString(this, "getMimeType")?.substringBefore(';')?.trim().orEmpty()
         val isHls = mime.equals("application/x-mpegurl", true) || url.substringBefore('?').endsWith(".m3u8", true)
-        if (!isHls && !mime.startsWith("audio/", true)) return null
         val lowerMime = mime.lowercase()
-        if (!isHls && lowerMime !in setOf("audio/webm", "audio/mp4", "audio/m4a", "audio/mpeg")) return null
+        val isProgressiveAudio = isIosProducer && lowerMime == "video/mp4"
+        if (!isHls && !isProgressiveAudio && !mime.startsWith("audio/", true)) return null
+        if (!isHls && !isProgressiveAudio && lowerMime !in setOf("audio/webm", "audio/mp4", "audio/m4a", "audio/mpeg")) return null
         val rawCodec = if (isHls) "hls" else readString(this, "getCodecs")
         if (!isHls && rawCodec?.contains("vorbis", ignoreCase = true) == true) return null
         if (!url.startsWith("https://", true)) return null
@@ -269,12 +300,6 @@ class InnerTubeXStreamExtractor @Inject constructor(
             }
             ?.toMap()
             .orEmpty()
-        val clientName = readString(this, "getClientName").orEmpty()
-        val profileId = readString(this, "getProfileId").orEmpty()
-        // iOS/iPadOS direct URLs need an Apple-attested GVS token we cannot
-        // supply (they stop with 403 about a minute in). VISIONOS plays the
-        // full file over bounded ranges, so only IOS/IPADOS/SABR stay excluded.
-        if (APPLE_CLIENT_PREFIXES.any { clientName.startsWith(it, ignoreCase = true) }) return null
         val headers = rawHeaders.toMutableMap().apply {
             if (keys.none { it.equals("User-Agent", ignoreCase = true) }) {
                 diagnosticUserAgent(readValue(this@toAudioStream, "getStreamDiagnostics"), clientName, profileId)
@@ -701,7 +726,9 @@ class InnerTubeXStreamExtractor @Inject constructor(
             val withCapabilities = hints.javaClass.methods.firstOrNull {
                 it.name == "withStreamCapabilities" && it.parameterCount == 5
             } ?: return null
-            val capabilityHints = withCapabilities.invoke(hints, true, false, true, false, true)
+            // Progressive (4th arg) stays ON as InnerTubeX's lowest-priority last resort
+            // (IOS_PRODUCER itag 18) for tracks where every adaptive client hits YouTube's bot gate.
+            val capabilityHints = withCapabilities.invoke(hints, true, false, true, true, true)
             if (!premium) return capabilityHints
             return capabilityHints.javaClass.methods.firstOrNull {
                 it.name == "withPremium" && it.parameterCount == 1
@@ -713,6 +740,8 @@ class InnerTubeXStreamExtractor @Inject constructor(
         /** Long enough to outlast the song it failed on: at 60 s a client that
          *  died a minute in was allowed straight back for the retry. */
         const val CLIENT_FAILURE_COOLDOWN_MS = 5 * 60_000L
+        const val SESSION_PROFILE_COOLDOWN_MS = 2 * 60_000L
+        const val SESSION_PROFILE_FAILURE_THRESHOLD = 2
         /** InnerTubeX catalogue ids/client names of iOS/iPadOS/SABR clients to exclude. */
         val APPLE_CLIENTS = setOf(
             "VISIONOS_SABR",
