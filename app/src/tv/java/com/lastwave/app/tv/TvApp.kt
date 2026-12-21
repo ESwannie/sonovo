@@ -103,8 +103,15 @@ fun TvApp() {
     val navigate: (String) -> Unit = { target -> nav.navigate(target) { launchSingleTop = true } }
 
     LaunchedEffect(pendingRoute, route) {
-        if (pendingRoute != null && route != null && route != Screen.Splash.route && route != Screen.Login.route) {
-            navigate(pendingRoute!!)
+        val target = pendingRoute
+        if (target != null && route != null && route != Screen.Splash.route && route != Screen.Login.route) {
+            if (route == Screen.Search.route && target.startsWith("search?q=")) {
+                nav.navigate(target) {
+                    popUpTo(Screen.Search.route) { inclusive = true }
+                }
+            } else {
+                navigate(target)
+            }
             bridge.routeNavigator.consumeRoute()
         }
     }

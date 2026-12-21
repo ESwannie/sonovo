@@ -141,6 +141,14 @@
                 <data android:host="jam.sonovo.co.za" />
             </intent-filter>
 
+            <!-- Sonovo search deep links (sonovo://search?q=...) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sonovo" android:host="search" />
+            </intent-filter>
+
             <!-- YouTube & YouTube Music deep links / Open With -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

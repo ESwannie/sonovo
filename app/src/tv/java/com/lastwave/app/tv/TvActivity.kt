@@ -133,7 +133,12 @@ class TvActivity : FragmentActivity() {
             Intent.ACTION_SEARCH -> navigator.navigateTo(Screen.Search.createRoute(intent.getStringExtra(SearchManager.QUERY).orEmpty()))
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> {
                 val uri = intent.data
-                if ((uri?.scheme == "lastwave" && uri.host in listOf("jam", "sync")) ||
+                val searchQuery = com.lastwave.app.util.GuessetteBridge.parseSearchDeepLinkQuery(uri)
+                if (searchQuery != null) {
+                    navigator.navigateTo(Screen.Search.createRoute(searchQuery))
+                } else if (uri?.scheme.equals("sonovo", ignoreCase = true) && uri?.host.equals("search", ignoreCase = true)) {
+                    // Ignore blank sonovo://search deep link rather than invoking link playback.
+                } else if ((uri?.scheme == "lastwave" && uri.host in listOf("jam", "sync")) ||
                     (uri?.scheme in listOf("https", "http") && uri?.host in listOf("jam.sonovo.co.za"))) {
                     navigator.navigateTo(Screen.Jam.createRoute(uri?.getQueryParameter("code")))
                 } else if (uri?.host != "auth-callback") {

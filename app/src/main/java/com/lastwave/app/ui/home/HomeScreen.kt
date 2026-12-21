@@ -91,6 +91,7 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
@@ -238,6 +239,15 @@ fun HomeScreen(
                 },
                 viewModel = viewModel,
             )
+            val context = LocalContext.current
+            val guessetteArtists = remember(uiState.topArtists, uiState.allTracks) {
+                com.lastwave.app.util.GuessetteBridge.extractTopArtists(
+                    uiState.topArtists.map { it.name } + uiState.allTracks.map { it.artist },
+                )
+            }
+            val openGuessette = {
+                com.lastwave.app.util.GuessetteBridge.openInBrowser(context, guessetteArtists)
+            }
             val stats = uiState.stats
             if (stats != null) {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
@@ -248,7 +258,7 @@ fun HomeScreen(
                     state = statsCollapse,
                     listState = listState,
                     expanded = {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             StatsCard(
                                 scrobbles = stats.scrobbles,
                                 trackCount = stats.trackCount,
@@ -257,6 +267,11 @@ fun HomeScreen(
                                 headlineLabel = headlineLabel,
                                 onOpenGenres = onOpenGenres,
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
+                            )
+                            GuessetteLauncherCard(
+                                hasPersonalizedArtists = guessetteArtists.isNotEmpty(),
+                                onClick = openGuessette,
+                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
                     },
@@ -272,6 +287,13 @@ fun HomeScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     },
+                )
+                Spacer(Modifier.height(12.dp))
+            } else {
+                GuessetteLauncherCard(
+                    hasPersonalizedArtists = guessetteArtists.isNotEmpty(),
+                    onClick = openGuessette,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -486,6 +508,66 @@ fun HomeScreen(
             viewModel = jamViewModel,
             onDismiss = { showJamSheet = false },
         )
+    }
+}
+
+@Composable
+private fun GuessetteLauncherCard(
+    hasPersonalizedArtists: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = NowPlayingCardShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 2.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.SportsEsports,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Guessette by Sonovo",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (hasPersonalizedArtists) "Guess songs from your top artists" else "Play the music guessing game",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 

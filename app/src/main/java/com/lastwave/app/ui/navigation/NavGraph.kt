@@ -145,7 +145,11 @@ fun LastWaveNavHost(
         if (route != null && currentRoute != null &&
             currentRoute != Screen.Splash.route && currentRoute != Screen.Login.route
         ) {
-            if (currentRoute != route) {
+            if (currentRoute == Screen.Search.route && route.startsWith("search?q=")) {
+                navController.navigate(route) {
+                    popUpTo(Screen.Search.route) { inclusive = true }
+                }
+            } else if (currentRoute != route) {
                 navController.navigate(route) {
                     launchSingleTop = true
                 }

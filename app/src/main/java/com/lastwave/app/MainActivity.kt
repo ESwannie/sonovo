@@ -400,6 +400,11 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         val uri = intent.data
+        val searchQuery = com.lastwave.app.util.GuessetteBridge.parseSearchDeepLinkQuery(uri)
+        if (searchQuery != null) {
+            runCatching { appRouteNavigator.get().navigateTo(Screen.Search.createRoute(searchQuery)) }
+            return
+        }
         val isJamDeepLink = (uri?.scheme == "lastwave" && (uri.host == "jam" || uri.host == "sync")) ||
             ((uri?.scheme == "https" || uri?.scheme == "http") && uri?.host == "jam.sonovo.co.za")
         if (isJamDeepLink) {
