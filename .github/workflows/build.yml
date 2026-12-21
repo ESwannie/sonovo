@@ -103,6 +103,7 @@ jobs:
           --tests 'com.lastwave.app.data.lyrics.LyricsTranslationTest'
           --tests 'com.lastwave.app.data.repository.ScrobbleRepositoryTest'
           --tests 'com.lastwave.app.data.backup.BackupScrobblerCredentialsTest'
+          --tests 'com.lastwave.app.data.backup.BackupListeningHistoryTest'
           --tests 'com.lastwave.app.ui.settings.SettingsClearAllDataTest'
           --tests 'com.lastwave.app.ui.wrapped.components.WrappedPaletteHueTest'
           --tests 'com.lastwave.app.util.*'

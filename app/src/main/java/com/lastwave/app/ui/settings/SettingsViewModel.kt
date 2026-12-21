@@ -1341,12 +1341,16 @@ class SettingsViewModel @Inject constructor(
                     generateRepository.invalidateRecommendationExclusionCache()
                     discoverRepository.reset()
                     refreshRecommendationExclusionCount()
-                    val exclusionNote = if (result.exclusionCount > 0) " and recommendation exclusions" else ""
+                    val extras = buildList {
+                        if (result.historyCount > 0) add("${result.historyCount} play(s)")
+                        if (result.exclusionCount > 0) add("recommendation exclusions")
+                    }
+                    val extraNote = if (extras.isEmpty()) "" else " and " + extras.joinToString(", ")
                     _uiState.update {
                         it.copy(
                             showRestoreConfirm = false,
                             pendingRestoreContent = null,
-                            toastMessage = appContext.getString(com.lastwave.app.R.string.toast_restored, result.playlistCount, exclusionNote),
+                            toastMessage = appContext.getString(com.lastwave.app.R.string.toast_restored, result.playlistCount, extraNote),
                         )
                     }
                     kotlinx.coroutines.delay(900)

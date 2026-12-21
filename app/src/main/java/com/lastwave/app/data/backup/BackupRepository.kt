@@ -13,6 +13,11 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lastwave.app.data.autoeq.autoEqDataStore
 import com.lastwave.app.playback.automix.api.autoMixDataStore
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.insertNewListens
+import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.local.db.SavedPlaylistDao
 import com.lastwave.app.data.local.db.SavedPlaylistEntity
 import com.lastwave.app.data.local.db.RecommendationExclusionDao
@@ -31,7 +36,7 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val SCHEMA_VERSION = 9
+private const val SCHEMA_VERSION = 10
 private const val BACKUP_TYPE = "lastwave-backup"
 private val ACCEPTED_BACKUP_TYPES = setOf(BACKUP_TYPE, "sonovo-backup")
 
@@ -81,6 +86,20 @@ data class BackupRecommendationExclusionSnapshot(
     val artistName: String = "",
 )
 
+/** Local and imported listening history was added to backup schema v10. */
+@Serializable
+data class BackupListeningHistorySnapshot(
+    val eventId: String = "",
+    val trackKey: String = "",
+    val title: String,
+    val artist: String,
+    val album: String = "",
+    val listenedAtMillis: Long,
+    val durationMs: Long = 0L,
+    val source: String = "local",
+    val sourceAccount: String = "",
+)
+
 @Serializable
 data class BackupFile(
     val type: String = BACKUP_TYPE,
@@ -92,10 +111,16 @@ data class BackupFile(
     val recommendationExclusions: List<BackupRecommendationExclusionSnapshot> = emptyList(),
     /** Separate DataStore files (EQ, loudness, automix, USB), added in schema v9. */
     val extraStores: Map<String, BackupPrefsSnapshot> = emptyMap(),
+    /** Listening history rows, added in schema v10. */
+    val listeningHistory: List<BackupListeningHistorySnapshot> = emptyList(),
 )
 
 sealed interface RestoreResult {
-    data class Success(val playlistCount: Int, val exclusionCount: Int) : RestoreResult
+    data class Success(
+        val playlistCount: Int,
+        val exclusionCount: Int,
+        val historyCount: Int = 0,
+    ) : RestoreResult
     data object UnsupportedSchema : RestoreResult
     data object InvalidFile : RestoreResult
     data class Failed(val message: String) : RestoreResult
@@ -123,6 +148,7 @@ class BackupRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val playlistDao: SavedPlaylistDao,
     private val recommendationExclusionDao: RecommendationExclusionDao,
+    private val listeningHistoryDao: ListeningHistoryDao,
     private val playlistPublicMirror: PlaylistPublicMirror,
 ) {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
@@ -159,6 +185,19 @@ class BackupRepository @Inject constructor(
                 artistName = it.artistName,
             )
         }
+        val history = listeningHistoryDao.getAll().map {
+            BackupListeningHistorySnapshot(
+                eventId = it.eventId,
+                trackKey = it.trackKey,
+                title = it.title,
+                artist = it.artist,
+                album = it.album,
+                listenedAtMillis = it.listenedAtMillis,
+                durationMs = it.durationMs,
+                source = it.source,
+                sourceAccount = it.sourceAccount,
+            )
+        }
         val backup = BackupFile(
             createdAt = System.currentTimeMillis(),
             appVersion = appVersionName,
@@ -166,6 +205,7 @@ class BackupRepository @Inject constructor(
             playlists = playlists,
             recommendationExclusions = exclusions,
             extraStores = extraStores,
+            listeningHistory = history,
         )
         json.encodeToString(backup)
     }
@@ -201,6 +241,7 @@ class BackupRepository @Inject constructor(
         val previousPrefsSnapshot = try { buildBackup("rollback") } catch (e: Exception) { null }
         val previousPlaylists = try { playlistDao.getAll() } catch (e: Exception) { emptyList() }
         val previousExclusions = try { recommendationExclusionDao.getAll() } catch (e: Exception) { emptyList() }
+        val previousHistory = try { listeningHistoryDao.getAll() } catch (e: Exception) { emptyList() }
 
         return try {
             dataStore.edit { mutablePrefs ->
@@ -241,14 +282,39 @@ class BackupRepository @Inject constructor(
                     },
                 )
             }
+            val restoredHistoryCount = if (backup.schemaVersion >= 10 && backup.listeningHistory.isNotEmpty()) {
+                // Merge restored plays via insertNewListens so plays already on this device are kept.
+                listeningHistoryDao.insertNewListens(
+                    backup.listeningHistory.map { h ->
+                        val source = h.source.ifBlank { "local" }
+                        val key = h.trackKey.ifBlank { listeningTrackKey(h.title, h.artist) }
+                        val id = h.eventId.ifBlank { listeningEventId(source, h.sourceAccount, h.listenedAtMillis, key) }
+                        ListeningHistoryEntity(
+                            eventId = id,
+                            trackKey = key,
+                            title = h.title,
+                            artist = h.artist,
+                            album = h.album,
+                            listenedAtMillis = h.listenedAtMillis,
+                            durationMs = h.durationMs.coerceAtLeast(0L),
+                            source = source,
+                            sourceAccount = h.sourceAccount,
+                        )
+                    },
+                )
+            } else {
+                0
+            }
             playlistPublicMirror.writeFromDatabase()
-            RestoreResult.Success(backup.playlists.size, backup.recommendationExclusions.size)
+            RestoreResult.Success(backup.playlists.size, backup.recommendationExclusions.size, restoredHistoryCount)
         } catch (e: Exception) {
             try {
                 previousPrefsSnapshot?.let { rollback(it, preservedSessionValues) }
                 playlistDao.replaceAll(previousPlaylists)
                 recommendationExclusionDao.clear()
                 recommendationExclusionDao.upsertAll(previousExclusions)
+                listeningHistoryDao.clearAll()
+                if (previousHistory.isNotEmpty()) listeningHistoryDao.insert(previousHistory)
             } catch (rollbackError: Exception) {
                 // Nothing more we can safely do — surface the original failure.
             }

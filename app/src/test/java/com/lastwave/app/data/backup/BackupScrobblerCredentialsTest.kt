@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.RecommendationExclusionDao
 import com.lastwave.app.data.local.db.SavedPlaylistDao
 import com.lastwave.app.data.playlist.PlaylistPublicMirror
@@ -135,6 +136,9 @@ class BackupScrobblerCredentialsTest {
             recommendationExclusionDao = mockk<RecommendationExclusionDao>(relaxUnitFun = true) {
                 coEvery { getAll() } returns emptyList()
             },
+            listeningHistoryDao = mockk<ListeningHistoryDao>(relaxUnitFun = true) {
+                coEvery { getAll() } returns emptyList()
+            },
             playlistPublicMirror = mockk<PlaylistPublicMirror> { coEvery { writeFromDatabase() } returns Result.success(Unit) },
         )
         assertThat(failing.restore(content)).isInstanceOf(RestoreResult.Failed::class.java)
@@ -148,6 +152,9 @@ class BackupScrobblerCredentialsTest {
         dataStore = store,
         playlistDao = mockk<SavedPlaylistDao>(relaxUnitFun = true) { coEvery { getAll() } returns emptyList() },
         recommendationExclusionDao = mockk<RecommendationExclusionDao>(relaxUnitFun = true) {
+            coEvery { getAll() } returns emptyList()
+        },
+        listeningHistoryDao = mockk<ListeningHistoryDao>(relaxUnitFun = true) {
             coEvery { getAll() } returns emptyList()
         },
         playlistPublicMirror = mockk<PlaylistPublicMirror> { coEvery { writeFromDatabase() } returns Result.success(Unit) },
