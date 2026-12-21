@@ -52,6 +52,7 @@ body.menu-open .ov-nav li:nth-child(1) a{transition-delay:.09s}
 body.menu-open .ov-nav li:nth-child(2) a{transition-delay:.14s}
 body.menu-open .ov-nav li:nth-child(3) a{transition-delay:.19s}
 body.menu-open .ov-nav li:nth-child(4) a{transition-delay:.24s}
+body.menu-open .ov-nav li:nth-child(5) a{transition-delay:.29s}
 .ov-foot{position:relative;z-index:2;display:flex;flex-direction:column;gap:16px;transform:translateY(18px);opacity:0;transition:transform .45s cubic-bezier(.16,1,.3,1) .24s,opacity .35s ease .24s}
 body.menu-open .ov-foot{transform:translateY(0);opacity:1}
 .ov-cta{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:999px;background:var(--cream);color:var(--ink);font:700 15px/1 var(--sans);text-decoration:none}
@@ -141,6 +142,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
     <li><a href="/#features">Features</a></li>
     <li><a href="/releases" class="on">Releases</a></li>
     <li><a href="/#faq">FAQ</a></li>
+    <li><a href="https://guess.sonovo.co.za">Play Guessette</a></li>
    </ul>
    <a class="btn s" href="https://github.com/ESwannie/sonovo">GitHub</a>
    <button class="burger" id="burger" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="m-overlay"><span class="burger-lines"><span></span><span></span></span></button>
@@ -154,9 +156,10 @@ footer a{text-decoration:underline;text-underline-offset:3px}
   <li><a href="/#features">Features <span class="num">02</span></a></li>
   <li><a href="/releases" class="on">Releases <span class="num">03</span></a></li>
   <li><a href="/#faq">FAQ <span class="num">04</span></a></li>
+  <li><a href="https://guess.sonovo.co.za">Play Guessette <span class="num">05</span></a></li>
  </ul>
  <div class="ov-foot">
-  <a class="ov-cta" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-v1.0.5-universal.apk">Download Sonovo v1.0.5</a>
+  <a class="ov-cta" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-v1.0.7-universal.apk">Download Sonovo v1.0.7</a>
   <div class="ov-meta">
    <div class="ov-links"><a href="https://github.com/ESwannie/sonovo">GitHub</a><a href="/privacy">Privacy</a></div>
    <span>GPL-3.0</span>
@@ -174,7 +177,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
  <section class="latest" aria-label="Latest release">
   <div class="l-top">
    <div class="ver-row">
-    <span class="ver">Sonovo v1.0.5</span>
+    <span class="ver">Sonovo v1.0.7</span>
     <span class="pill">Latest</span>
    </div>
    <div class="meta">
@@ -187,25 +190,25 @@ footer a{text-decoration:underline;text-underline-offset:3px}
   </div>
 
   <div class="primary-dl">
-   <a class="btn p" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-v1.0.5-universal.apk">
+   <a class="btn p" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-v1.0.7-universal.apk">
     <svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 16.5l-4.5-4.8 1.1-1 2.65 2.85V3h1.5v10.55l2.65-2.85 1.1 1L12 16.5zM4 19v-4h1.5v4c0 .83.67 1.5 1.5 1.5h10c.83 0 1.5-.67 1.5-1.5v-4H20v4a3 3 0 01-3 3H7a3 3 0 01-3-3z"/></svg>
-    Download Sonovo v1.0.5
+    Download Sonovo v1.0.7
    </a>
    <span class="primary-note">Recommended for most phones · 50 MB APK</span>
   </div>
 
   <div class="notes">
-   <h2>What's in v1.0.5</h2>
+   <h2>What's in v1.0.7</h2>
    <ul>
-    <li><strong>Refined Google TV experience</strong>: full-height docked sidebar that smoothly glides open and resizes content instead of covering it, SoundCloud browsing &amp; login, custom font switcher (9 fonts + Bold toggle), faster navigation, centered Now Playing Lyrics stage, and zero cut-off rows across Home, Explore and Moods &amp; Genres.</li>
-    <li><strong>Reliable full-length playback</strong>: blocked 30-second teaser/Short clips from replacing full songs, added multi-attempt stream profile fallback plus progressive last-resort audio, and automatic full-length YouTube fallback for SoundCloud Go+ previews.</li>
-    <li><strong>Upgraded Phone-to-TV pairing</strong>: fixed local Wi-Fi pairing connection errors, redesigned the QR scanner with a clean square viewfinder, and switched manual codes to a 6-digit numeric code with a number keypad.</li>
+    <li><strong>Guessette by Sonovo</strong>: launch <a href="https://guess.sonovo.co.za">guess.sonovo.co.za</a> right from the Phone You tab or Google TV Explore screen seeded with your top artists ("Your Sonovo Mix"), and jump straight back into Sonovo from any song reveal via <code>sonovo://search</code> deep links.</li>
+    <li><strong>Listening history in backups</strong>: full listening history is now preserved when exporting and restoring backups (added in v1.0.6).</li>
+    <li><strong>Google TV &amp; playback polish</strong>: includes the v1.0.5 docked push-layout TV sidebar, SoundCloud on Google TV, full-length playback protection against 30-second teaser clips, and the square QR + numeric-code TV pairing flow.</li>
    </ul>
   </div>
  </section>
 
  <div class="sec-h">
-  <h2>All packages for v1.0.5</h2>
+  <h2>All packages for v1.0.7</h2>
   <span class="tag">Pick another build only if you need it</span>
  </div>
 
@@ -214,45 +217,45 @@ footer a{text-decoration:underline;text-underline-offset:3px}
    <div>
     <h3>Standard <span class="rec">Recommended</span></h3>
     <p>Android 10 and newer · R8-optimised</p>
-    <div class="file">Sonovo-v1.0.5-universal.apk · 50 MB</div>
+    <div class="file">Sonovo-v1.0.7-universal.apk · 50 MB</div>
    </div>
-   <a class="btn p" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-v1.0.5-universal.apk">Download</a>
+   <a class="btn p" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-v1.0.7-universal.apk">Download</a>
   </div>
 
   <div class="v-card">
    <div>
     <h3>Google TV / Android TV</h3>
     <p>10-foot cinema UI for Android TV 10+ boxes</p>
-    <div class="file">Sonovo-tv-v1.0.5.apk · 51 MB</div>
+    <div class="file">Sonovo-tv-v1.0.7.apk · 51 MB</div>
    </div>
-   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-tv-v1.0.5.apk">Download</a>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-tv-v1.0.7.apk">Download</a>
   </div>
 
   <div class="v-card">
    <div>
     <h3>Android 7 to 9 (Legacy)</h3>
     <p>Older phones running Android 7.0 to 9.0</p>
-    <div class="file">Sonovo-v1.0.5-android7.apk · 39 MB</div>
+    <div class="file">Sonovo-v1.0.7-android7.apk · 40 MB</div>
    </div>
-   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-v1.0.5-android7.apk">Download</a>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-v1.0.7-android7.apk">Download</a>
   </div>
 
   <div class="v-card">
    <div>
     <h3>Wear OS 3+ Watch</h3>
     <p>Watch companion to control phone playback</p>
-    <div class="file">Sonovo-wear-v1.0.5.apk · 9 MB</div>
+    <div class="file">Sonovo-wear-v1.0.7.apk · 9 MB</div>
    </div>
-   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-wear-v1.0.5.apk">Download</a>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-wear-v1.0.7.apk">Download</a>
   </div>
 
   <div class="v-card">
    <div>
     <h3>Uncompressed (Raw)</h3>
     <p>Unminified debuggable build for Android 10+</p>
-    <div class="file">Sonovo-v1.0.5-universal-uncompressed.apk · 127 MB</div>
+    <div class="file">Sonovo-v1.0.7-universal-uncompressed.apk · 127 MB</div>
    </div>
-   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.5/Sonovo-v1.0.5-universal-uncompressed.apk">Download</a>
+   <a class="btn s" href="https://github.com/ESwannie/sonovo/releases/download/1.0.7/Sonovo-v1.0.7-universal-uncompressed.apk">Download</a>
   </div>
  </div>
 
@@ -280,7 +283,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
    <pre>Signing cert SHA-256:
 87a4aa64b56b8e846431756318d695d774d625a1fca01386bbbc05cca3a0af40
 
-Checksums: https://github.com/ESwannie/sonovo/releases/download/1.0.5/SHA256SUMS.txt</pre>
+Checksums: https://github.com/ESwannie/sonovo/releases/download/1.0.7/SHA256SUMS.txt</pre>
   </details>
   <details>
    <summary>Looking for older versions or source code?</summary>
@@ -290,7 +293,7 @@ Checksums: https://github.com/ESwannie/sonovo/releases/download/1.0.5/SHA256SUMS
 </main>
 
 <footer class="wrap">
- <p>Sonovo · Free &amp; open source (GPL-3.0) · <a href="/privacy">Privacy</a> · <a href="https://github.com/ESwannie/sonovo">Source on GitHub</a></p>
+ <p>Sonovo · Free &amp; open source (GPL-3.0) · <a href="https://guess.sonovo.co.za">Play Guessette</a> · <a href="/privacy">Privacy</a> · <a href="https://github.com/ESwannie/sonovo">Source on GitHub</a></p>
 </footer>
 <script>
 (function(){
