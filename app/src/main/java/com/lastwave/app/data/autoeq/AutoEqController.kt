@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lastwave.app.playback.eq.ParametricEqNative
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -63,6 +64,9 @@ data class AutoEqState(
 /** Current audio output, as the per-device association sees it. */
 data class OutputDevice(val key: String, val label: String)
 
+/** Non-intrusive AutoEQ profile prompt for a newly connected headphone/DAC. */
+data class AutoEqSuggestion(val device: OutputDevice, val entry: AutoEqEntry)
+
 internal val Context.autoEqDataStore: DataStore<Preferences> by preferencesDataStore(name = "autoeq_prefs")
 
 @Singleton
@@ -99,6 +103,9 @@ class AutoEqController @Inject constructor(
 
     private val _currentDevice = MutableStateFlow<OutputDevice?>(null)
     val currentDevice: StateFlow<OutputDevice?> = _currentDevice.asStateFlow()
+
+    private val _pendingSuggestion = MutableStateFlow<AutoEqSuggestion?>(null)
+    val pendingSuggestion: StateFlow<AutoEqSuggestion?> = _pendingSuggestion.asStateFlow()
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -234,6 +241,31 @@ class AutoEqController @Inject constructor(
         store.edit { it[KEY_DEVICES] = json.encodeToString(deviceMapSerializer, map) }
     }
 
+    /** Applies the suggested AutoEQ profile and remembers it for the connected device. */
+    suspend fun applySuggestion(suggestion: AutoEqSuggestion): Result<Unit> {
+        val result = selectProfile(suggestion.entry)
+        if (result.isSuccess) {
+            saveForCurrentDevice()
+            if (_pendingSuggestion.value?.device?.key == suggestion.device.key) {
+                _pendingSuggestion.value = null
+            }
+        }
+        return result
+    }
+
+    /** Hides the prompt for [deviceKey] permanently so we never nag about the same headphones. */
+    fun dismissSuggestion(deviceKey: String) {
+        if (_pendingSuggestion.value?.device?.key == deviceKey) {
+            _pendingSuggestion.value = null
+        }
+        scope.launch {
+            store.edit { prefs ->
+                val current = prefs[KEY_DISMISSED_PROMPTS].orEmpty()
+                prefs[KEY_DISMISSED_PROMPTS] = current + deviceKey
+            }
+        }
+    }
+
     /** Target curve on the bundled grid, for the chart. */
     fun targetDelta(state: AutoEqState): List<Double>? {
         val entry = state.entry ?: return null
@@ -300,12 +332,18 @@ class AutoEqController @Inject constructor(
                 _currentDevice.value = device
                 if (device == null) {
                     appliedProfileDeviceKey = null
+                    _pendingSuggestion.value = null
                     return@withLock
                 }
                 if (device.key == previous?.key && device.key == appliedProfileDeviceKey) return@withLock
+                var hasSavedProfile = false
+                var isDismissed = false
+                var autoSwitchEnabled = true
                 store.edit { prefs ->
                     if (generation != deviceRefreshGen.get()) return@edit
-                    if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) {
+                    autoSwitchEnabled = prefs[KEY_AUTO_DEVICE] != false
+                    isDismissed = device.key in prefs[KEY_DISMISSED_PROMPTS].orEmpty()
+                    if (!autoSwitchEnabled || currentDevice.value?.key != device.key) {
                         appliedProfileDeviceKey = device.key
                         return@edit
                     }
@@ -314,10 +352,24 @@ class AutoEqController @Inject constructor(
                     }.orEmpty()
                     val saved = profiles[device.key]
                     if (saved != null) {
+                        hasSavedProfile = true
                         Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
                         prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
                     }
                     appliedProfileDeviceKey = device.key
+                }
+                val canSuggest = autoSwitchEnabled &&
+                    !hasSavedProfile &&
+                    !isDismissed &&
+                    (device.key.startsWith("bt:") || device.key.startsWith("usb:"))
+                if (!canSuggest) {
+                    _pendingSuggestion.value = null
+                } else {
+                    val entries = runCatching { catalog.entries() }.getOrNull().orEmpty()
+                    val match = AutoEqIndexParser.bestMatchForDevice(entries, device.label)
+                    if (generation == deviceRefreshGen.get() && _currentDevice.value?.key == device.key) {
+                        _pendingSuggestion.value = match?.let { AutoEqSuggestion(device, it) }
+                    }
                 }
             }
         }
@@ -362,5 +414,6 @@ class AutoEqController @Inject constructor(
         private val KEY_AUTO_DEVICE = booleanPreferencesKey("auto_per_device")
         private val KEY_DEVICES = stringPreferencesKey("device_profiles")
         private val KEY_DEVICE_LABELS = stringPreferencesKey("device_labels")
+        private val KEY_DISMISSED_PROMPTS = stringSetPreferencesKey("dismissed_prompt_devices")
     }
 }

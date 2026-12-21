@@ -383,6 +383,10 @@ data class MiscSettings(
     val useLegacyTrackMenu: Boolean = false,
     /** When true, enables blur effect behind and around song options menus. */
     val useMenuBlur: Boolean = true,
+    /** Last versionCode for which the "What's New" card was acknowledged (0 = fresh install). */
+    val lastSeenVersionCode: Int = 0,
+    /** Manual offline mode toggle: routes Home and Search to downloads and local audio. */
+    val offlineModeEnabled: Boolean = false,
 )
 
 val MiscSettings.musicHapticsConfig: MusicHapticsConfig
@@ -500,8 +504,8 @@ enum class DownloadFolderStructure(val id: String, val titleRes: Int, val exampl
     }
 }
 
-/** Default subfolder under Music/ for offline tracks (Music/LastWave). */
-const val DEFAULT_DOWNLOAD_FOLDER = "LastWave"
+/** Default subfolder under Music/ for offline tracks (Music/Sonovo). */
+const val DEFAULT_DOWNLOAD_FOLDER = "Sonovo"
 
 /** Sanitize a user-entered download folder to a safe single path segment:
  *  no separators, no traversal, max 40 chars, fallback to default. */
@@ -628,6 +632,8 @@ class SettingsPreferences @Inject constructor(
         val MUSIC_HAPTICS_BATTERY_SAVER = booleanPreferencesKey("lw_music_haptics_battery_saver")
         val USE_LEGACY_TRACK_MENU = booleanPreferencesKey("lw_use_legacy_track_menu")
         val USE_MENU_BLUR = booleanPreferencesKey("lw_use_menu_blur")
+        val LAST_SEEN_VERSION_CODE = intPreferencesKey("sonovo_last_seen_version_code")
+        val OFFLINE_MODE_ENABLED = booleanPreferencesKey("sonovo_offline_mode_enabled")
     }
 
     val settings: Flow<MiscSettings> = dataStore.data
@@ -736,6 +742,8 @@ class SettingsPreferences @Inject constructor(
                 musicHapticsPauseOnBatterySaver = p.readSafely(Keys.MUSIC_HAPTICS_BATTERY_SAVER) ?: true,
                 useLegacyTrackMenu = p.readSafely(Keys.USE_LEGACY_TRACK_MENU) ?: false,
                 useMenuBlur = p.readSafely(Keys.USE_MENU_BLUR) ?: true,
+                lastSeenVersionCode = p.readSafely(Keys.LAST_SEEN_VERSION_CODE) ?: 0,
+                offlineModeEnabled = p.readSafely(Keys.OFFLINE_MODE_ENABLED) ?: false,
             )
         }
         // Cold, every one of ~60 collectors (mostly on Main) re-ran this mapping and
@@ -1300,6 +1308,14 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setMenuBlur(enabled: Boolean) {
         dataStore.edit { it[Keys.USE_MENU_BLUR] = enabled }
+    }
+
+    suspend fun setLastSeenVersionCode(versionCode: Int) {
+        dataStore.edit { it[Keys.LAST_SEEN_VERSION_CODE] = versionCode.coerceAtLeast(0) }
+    }
+
+    suspend fun setOfflineModeEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.OFFLINE_MODE_ENABLED] = enabled }
     }
     private companion object {
         val STREAMING_QUALITIES = setOf(-1, 4, 5, 6, 27, 28)

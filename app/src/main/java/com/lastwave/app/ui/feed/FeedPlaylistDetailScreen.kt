@@ -401,12 +401,25 @@ private fun PlaylistContent(
             items = displayedTracks,
             key = { index, track -> "${track.videoId}:$index" },
         ) { index, track ->
+            val playNext = com.lastwave.app.ui.common.rememberPlayNextAction()
             ExpressiveGroupTrackRow(
                 title = track.title,
                 subtitle = track.artistAndAlbum(),
                 position = groupPositionFor(index, displayedTracks.size),
                 onClick = { onPlay(displayedTracks, index) },
                 onLongClick = { miniTrayIndex = index },
+                onSwipePlayNext = {
+                    playNext(
+                        PlayableTrack(
+                            title = track.title,
+                            artist = track.artist,
+                            album = track.album,
+                            artworkUrl = track.artworkUrl,
+                            videoId = track.videoId,
+                            durationMs = track.durationSeconds?.times(1_000L),
+                        ),
+                    )
+                },
                 modifier = Modifier.padding(horizontal = 16.dp),
                 leading = {
                     ArtworkImage(

@@ -1,62 +1,73 @@
 package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.border
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
-import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.common.ArtworkImage
+import com.lastwave.app.ui.navigation.Screen
+import com.lastwave.app.ui.player.PlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalLayoutApi::class)
+private enum class TvPlayerStageMode(val label: String) {
+    LYRICS("Lyrics"),
+    QUEUE("Up Next"),
+    CINEMA("Cinema"),
+}
+
 @Composable
 fun TvNowPlayingScreen(
     onNavigate: (String) -> Unit,
@@ -69,111 +80,508 @@ fun TvNowPlayingScreen(
     val extras: TvPlayerViewModel = hiltViewModel()
     val preferences by viewModel.settings.collectAsStateWithLifecycle()
     val keys by extras.likedKeys.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf("Now playing") }
+    val autoEqEnabled by viewModel.player.isAutoEqEnabled.collectAsStateWithLifecycle()
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val ambient = LocalTvAmbientState.current
+
+    var modeName by rememberSaveable { mutableStateOf(TvPlayerStageMode.LYRICS.name) }
+    val mode = remember(modeName) { TvPlayerStageMode.entries.firstOrNull { it.name == modeName } ?: TvPlayerStageMode.LYRICS }
+    var drawerOpen by remember { mutableStateOf(false) }
     var playlist by remember { mutableStateOf<PlayableTrack?>(null) }
     var options by remember { mutableStateOf<PlayableTrack?>(null) }
     var output by remember { mutableStateOf<String?>(null) }
     var video by remember { mutableStateOf<PlayableTrack?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-    val nowPlayingTab = remember { FocusRequester() }
-    var restoreTabFocus by remember { mutableStateOf(false) }
+    val playPauseFocus = remember { FocusRequester() }
     val message by extras.message.collectAsStateWithLifecycle()
+
     LaunchedEffect(viewModel) { viewModel.toastMessage.collect { notice = it } }
-    BackHandler(tab != "Now playing") { tab = "Now playing"; restoreTabFocus = true }
-    LaunchedEffect(restoreTabFocus) {
-        if (restoreTabFocus) { nowPlayingTab.requestFocus(); restoreTabFocus = false }
+    LaunchedEffect(state.current?.artworkUrl) {
+        ambient.overrideArtworkUrl = state.current?.artworkUrl
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Now playing", "Queue", "Lyrics").forEach { label ->
-                TvButton(label, { tab = label }, if (label == "Now playing") Modifier.focusRequester(nowPlayingTab) else Modifier)
-            }
-            TvButton("Automix", { onNavigate("tv_automix") })
+    DisposableEffect(ambient) {
+        onDispose { ambient.overrideArtworkUrl = null }
+    }
+    LaunchedEffect(state.current != null) {
+        if (state.current != null) {
+            withFrameNanos { }
+            runCatching { playPauseFocus.requestFocus() }
         }
-        when (tab) {
-            "Queue" -> TvPlayerQueue(state, viewModel.player, Modifier.weight(1f))
-            "Lyrics" -> TvPlayerLyrics(viewModel, Modifier.weight(1f))
-            else -> LazyColumn(
-                Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp),
+    }
+    BackHandler(drawerOpen) { drawerOpen = false }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 44.dp, vertical = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        // Top Cinema Bar
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            TvPillButton(
+                label = "Back",
+                onClick = { backDispatcher?.onBackPressed() ?: onNavigate(Screen.MainShell.route) },
+                style = TvPillStyle.Ghost,
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+            )
+
+            Surface(
+                shape = CircleShape,
+                color = TvColors.Obsidian.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, TvColors.Hairline),
             ) {
-                item {
-                    val track = state.current
-                    if (track == null) {
-                        TvMessage("Choose music from Home, Library or Search to start listening.")
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                            ArtworkImage(
-                                name = track.title, artist = track.artist, embeddedUrl = track.artworkUrl,
-                                fallbackIcon = Icons.Rounded.MusicNote, decodeSizePx = 640,
-                                modifier = Modifier.size(216.dp).clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                Row(
+                    modifier = Modifier.padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TvPlayerStageMode.entries.forEach { candidate ->
+                        TvFilterChip(
+                            label = candidate.label,
+                            selected = mode == candidate,
+                            onClick = { modeName = candidate.name },
+                        )
+                    }
+                }
+            }
+
+            TvPillButton(
+                label = "Audio & More",
+                onClick = { drawerOpen = true },
+                style = TvPillStyle.Ghost,
+                icon = Icons.Rounded.Tune,
+            )
+        }
+
+        val track = state.current
+        if (track == null) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Text("Nothing Playing", style = MaterialTheme.typography.headlineMedium, color = TvColors.Cream)
+                    Text(
+                        "Choose music from Home, Library, or Search to start listening.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TvColors.Soft,
+                    )
+                    TvPillButton("Browse Home", { onNavigate(Screen.MainShell.route) }, style = TvPillStyle.Primary)
+                }
+            }
+        } else {
+            val liked = extras.isLiked(track, keys)
+            val codecLine = remember(state.audioCodec, state.bitrateKbps, state.samplingRateKHz) {
+                listOfNotNull(
+                    state.audioCodec?.uppercase(),
+                    state.bitrateKbps?.let { "$it kbps" },
+                    state.samplingRateKHz?.let { "$it kHz" },
+                ).joinToString(" · ")
+            }
+            if (mode == TvPlayerStageMode.CINEMA) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(
+                        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        TvPlayerArtFrame(track, size = 296.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = track.title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = TvColors.Cream,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
                             )
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(track.title, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                Text(track.artist, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                track.album?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                            Text(
+                                text = track.artist,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TvColors.Soft,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        TvPlayerBadgesRow(
+                            isBuffering = state.isBuffering,
+                            sourceLabel = state.sourceLabel,
+                            codecLine = codecLine,
+                            autoEqEnabled = autoEqEnabled,
+                            centered = true,
+                        )
+                        TvPlayerProgress(viewModel.player)
+                        TvPlayerTransportRow(
+                            isPlaying = state.isPlaying,
+                            liked = liked,
+                            shuffleEnabled = state.shuffleEnabled,
+                            repeatMode = state.repeatMode,
+                            playPauseFocus = playPauseFocus,
+                            onLike = { viewModel.toggleLiked(track) },
+                            onShuffle = viewModel.player::toggleShuffle,
+                            onPrevious = viewModel.player::previous,
+                            onPlayPause = viewModel.player::togglePlayPause,
+                            onNext = viewModel.player::next,
+                            onRepeat = viewModel.player::cycleRepeatMode,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Left Stage: Album Art + Meta + Seekbar + 6 Transport Controls
+                    Column(
+                        modifier = Modifier.width(396.dp).fillMaxHeight(),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            TvPlayerArtFrame(track, size = 256.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    if (state.isBuffering) "Buffering…" else state.sourceLabel,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    text = track.title,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = TvColors.Cream,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                state.audioCodec?.let { codec ->
-                                    Text(
-                                        listOfNotNull(codec, state.bitrateKbps?.let { "$it kbps" }, state.samplingRateKHz?.let { "$it kHz" }).joinToString(" · "),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                }
+                                Text(
+                                    text = listOfNotNull(track.artist, track.album?.takeIf(String::isNotBlank)).joinToString(" · "),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TvColors.Soft,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
+                            TvPlayerBadgesRow(
+                                isBuffering = state.isBuffering,
+                                sourceLabel = state.sourceLabel,
+                                codecLine = codecLine,
+                                autoEqEnabled = autoEqEnabled,
+                                centered = false,
+                            )
+                            TvPlayerProgress(viewModel.player)
+                            TvPlayerTransportRow(
+                                isPlaying = state.isPlaying,
+                                liked = liked,
+                                shuffleEnabled = state.shuffleEnabled,
+                                repeatMode = state.repeatMode,
+                                playPauseFocus = playPauseFocus,
+                                onLike = { viewModel.toggleLiked(track) },
+                                onShuffle = viewModel.player::toggleShuffle,
+                                onPrevious = viewModel.player::previous,
+                                onPlayPause = viewModel.player::togglePlayPause,
+                                onNext = viewModel.player::next,
+                                onRepeat = viewModel.player::cycleRepeatMode,
+                            )
+                        }
+                    }
+
+                    // Right Stage: Giant Synced Lyrics or Up Next Queue
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        when (mode) {
+                            TvPlayerStageMode.LYRICS -> TvPlayerLyrics(viewModel, Modifier.fillMaxSize())
+                            TvPlayerStageMode.QUEUE -> TvPlayerQueue(state, viewModel.player, Modifier.fillMaxSize())
+                            TvPlayerStageMode.CINEMA -> Unit
                         }
                     }
                 }
-                if (state.current != null) {
-                    item { TvPlayerProgress(viewModel.player) }
-                    item {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TvButton("Previous", viewModel.player::previous)
-                            TvButton(if (state.isPlaying) "Pause" else "Play", viewModel.player::togglePlayPause)
-                            TvButton("Next", viewModel.player::next)
-                            TvButton("Rewind 10s", { seekRelative(viewModel.player, -10_000L) })
-                            TvButton("Forward 10s", { seekRelative(viewModel.player, 10_000L) })
-                            TvButton("Stop", viewModel.player::pause)
-                        }
-                    }
-                    item {
-                        val track = state.current ?: return@item
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TvButton(if (extras.isLiked(track, keys)) "Unlike" else "Like", { viewModel.toggleLiked(track) })
-                            TvButton("Shuffle: ${if (state.shuffleEnabled) "On" else "Off"}", viewModel.player::toggleShuffle)
-                            TvButton("Repeat: ${repeatLabel(state.repeatMode)}", viewModel.player::cycleRepeatMode)
-                            TvButton("Add to playlist", { playlist = track })
-                            TvButton("More actions", { options = track })
-                            TvButton("Speed: ${state.speed}×", {
-                                val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
-                                viewModel.player.setSpeed(speeds.firstOrNull { it > state.speed } ?: speeds.first())
-                            })
-                            TvButton("Pitch: ${state.pitch}×", {
-                                viewModel.player.setPitch(if (state.pitch >= 1.5f) 0.5f else (state.pitch + 0.1f).coerceAtMost(1.5f))
-                            })
-                            TvButton("Reset speed and pitch", viewModel.player::resetPlaybackParameters)
-                            TvButton(state.sleepTimerRemainingMs?.let { "Sleep: ${tvTime(it)}" } ?: "Sleep timer: Off", viewModel.player::cycleSleepTimer)
-                            if (state.sleepTimerRemainingMs != null) TvButton("Cancel sleep timer", { viewModel.player.setSleepTimerMinutes(0) })
-                            TvButton("Volume −", { viewModel.player.setAppVolume(state.appVolume - 0.1f) })
-                            TvButton("Volume +", { viewModel.player.setAppVolume(state.appVolume + 0.1f) })
-                            TvButton("Audio settings", { onNavigate("tv_audio_settings") })
-                            TvButton("Cast", { output = "cast" })
-                            if (preferences.musicVideoEnabled) TvButton("Music video", { video = track })
-                        }
+            }
+        }
+
+        val banner = state.error ?: notice ?: message
+        if (!banner.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = TvColors.Surface1.copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, TvColors.Hairline),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(banner, style = MaterialTheme.typography.bodyMedium, color = TvColors.Soft, modifier = Modifier.weight(1f))
+                    if (state.error != null) {
+                        TvPillButton("Retry", viewModel.player::resume, style = TvPillStyle.Primary)
                     }
                 }
-                state.error?.let { error -> item { TvMessage(error, viewModel.player::resume) } }
-                (notice ?: message)?.let { text -> item { Text(text, style = MaterialTheme.typography.bodyLarge) } }
-                item { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
+
+    if (drawerOpen) {
+        val track = state.current
+        TvSlideOverDrawer(title = "Audio & More", onDismiss = { drawerOpen = false }) {
+            item(key = "speed") {
+                TvSettingRow(
+                    title = "Playback speed",
+                    subtitle = "Cycle speed preset",
+                    value = "${state.speed}×",
+                    onClick = {
+                        val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+                        viewModel.player.setSpeed(speeds.firstOrNull { it > state.speed } ?: speeds.first())
+                    },
+                )
+            }
+            item(key = "pitch") {
+                TvSettingRow(
+                    title = "Playback pitch",
+                    subtitle = "Adjust tonal pitch",
+                    value = "${String.format(java.util.Locale.US, "%.1f", state.pitch)}×",
+                    onClick = {
+                        viewModel.player.setPitch(if (state.pitch >= 1.5f) 0.5f else (state.pitch + 0.1f).coerceAtMost(1.5f))
+                    },
+                )
+            }
+            item(key = "reset_params") {
+                TvSettingRow(
+                    title = "Reset speed & pitch",
+                    subtitle = "Restore 1.0× playback",
+                    onClick = viewModel.player::resetPlaybackParameters,
+                )
+            }
+            item(key = "seek_step") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvPillButton("−10s", { seekRelative(viewModel.player, -10_000L) }, Modifier.weight(1f))
+                    TvPillButton("+10s", { seekRelative(viewModel.player, 10_000L) }, Modifier.weight(1f))
+                }
+            }
+            item(key = "sleep") {
+                TvSettingRow(
+                    title = "Sleep timer",
+                    subtitle = "Cycle timer preset",
+                    value = state.sleepTimerRemainingMs?.let { tvTime(it) } ?: "Off",
+                    onClick = viewModel.player::cycleSleepTimer,
+                )
+            }
+            if (state.sleepTimerRemainingMs != null) {
+                item(key = "sleep_cancel") {
+                    TvSettingRow(
+                        title = "Cancel sleep timer",
+                        onClick = { viewModel.player.setSleepTimerMinutes(0) },
+                    )
+                }
+            }
+            item(key = "volume") {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TvPillButton("Vol −", { viewModel.player.setAppVolume(state.appVolume - 0.1f) }, Modifier.weight(1f))
+                    Text(
+                        text = "${(state.appVolume * 100).toInt()}%",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        color = TvColors.Cream,
+                    )
+                    TvPillButton("Vol +", { viewModel.player.setAppVolume(state.appVolume + 0.1f) }, Modifier.weight(1f))
+                }
+            }
+            item(key = "audio_settings") {
+                TvSettingRow(
+                    title = "AutoEQ & Audio Settings",
+                    subtitle = "Parametric EQ, clarity, and headphone profiles",
+                    value = if (autoEqEnabled) "AutoEQ On" else "Open",
+                    onClick = { drawerOpen = false; onNavigate("tv_audio_settings") },
+                )
+            }
+            item(key = "automix") {
+                TvSettingRow(
+                    title = "Automix",
+                    subtitle = "Seamless DJ-style transitions",
+                    value = "Open",
+                    onClick = { drawerOpen = false; onNavigate("tv_automix") },
+                )
+            }
+            item(key = "jam") {
+                TvSettingRow(
+                    title = "Listen Together (Jam)",
+                    subtitle = "Sync playback with friends",
+                    value = "Open",
+                    onClick = { drawerOpen = false; onNavigate(Screen.Jam.createRoute()) },
+                )
+            }
+            if (track != null) {
+                item(key = "add_playlist") {
+                    TvSettingRow(
+                        title = "Add to playlist",
+                        onClick = { drawerOpen = false; playlist = track },
+                    )
+                }
+                item(key = "more_track_actions") {
+                    TvSettingRow(
+                        title = "More track actions",
+                        subtitle = "Artist, album, download, metadata, share",
+                        onClick = { drawerOpen = false; options = track },
+                    )
+                }
+                if (preferences.musicVideoEnabled) {
+                    item(key = "music_video") {
+                        TvSettingRow(
+                            title = "Music video",
+                            onClick = { drawerOpen = false; video = track },
+                        )
+                    }
+                }
+            }
+            item(key = "cast") {
+                TvSettingRow(
+                    title = "Cast & Output",
+                    onClick = { drawerOpen = false; output = "cast" },
+                )
+            }
+        }
+    }
+
     playlist?.let { track -> TvAddToPlaylistDialog(track, { playlist = null }, viewModel) }
     options?.let { track -> TvTrackActions(track, { options = null }, viewModel) }
     if (output == "cast") TvPlayerCastDialog(viewModel.player, { output = null })
     video?.let { track -> TvPlayerVideoDialog(track, viewModel.player, { video = null }) }
+}
+
+@Composable
+private fun TvPlayerArtFrame(track: PlayableTrack, size: androidx.compose.ui.unit.Dp) {
+    Surface(
+        modifier = Modifier.size(size),
+        shape = RoundedCornerShape(20.dp),
+        color = TvColors.Surface2,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+        shadowElevation = 24.dp,
+    ) {
+        ArtworkImage(
+            name = track.title,
+            artist = track.artist,
+            embeddedUrl = track.artworkUrl,
+            fallbackIcon = Icons.Rounded.MusicNote,
+            decodeSizePx = 640,
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)),
+        )
+    }
+}
+
+@Composable
+private fun TvPlayerBadgesRow(
+    isBuffering: Boolean,
+    sourceLabel: String,
+    codecLine: String,
+    autoEqEnabled: Boolean,
+    centered: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val primaryBadge = when {
+            isBuffering -> "BUFFERING…"
+            codecLine.isNotBlank() -> codecLine
+            sourceLabel.isNotBlank() -> sourceLabel.uppercase()
+            else -> null
+        }
+        if (!primaryBadge.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(7.dp),
+                color = TvColors.SurfaceTranslucent,
+                border = BorderStroke(1.dp, TvColors.Hairline),
+            ) {
+                Text(
+                    text = primaryBadge,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    color = TvColors.Cream,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                )
+            }
+        }
+        if (autoEqEnabled) {
+            Surface(
+                shape = RoundedCornerShape(7.dp),
+                color = TvColors.WineSoft,
+                border = BorderStroke(1.dp, TvColors.WineBorder),
+            ) {
+                Text(
+                    text = "AUTOEQ",
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    color = TvColors.WineText,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvPlayerTransportRow(
+    isPlaying: Boolean,
+    liked: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    playPauseFocus: FocusRequester,
+    onLike: () -> Unit,
+    onShuffle: () -> Unit,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onRepeat: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        TvIconCircleButton(
+            icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            contentDescription = if (liked) "Unlike" else "Like",
+            onClick = onLike,
+            size = 46.dp,
+            active = liked,
+        )
+        TvIconCircleButton(
+            icon = Icons.Rounded.Shuffle,
+            contentDescription = "Shuffle",
+            onClick = onShuffle,
+            size = 46.dp,
+            active = shuffleEnabled,
+        )
+        TvIconCircleButton(
+            icon = Icons.Rounded.SkipPrevious,
+            contentDescription = "Previous",
+            onClick = onPrevious,
+            size = 48.dp,
+        )
+        TvIconCircleButton(
+            icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            contentDescription = if (isPlaying) "Pause" else "Play",
+            onClick = onPlayPause,
+            size = 60.dp,
+            primary = true,
+            modifier = Modifier.focusRequester(playPauseFocus),
+        )
+        TvIconCircleButton(
+            icon = Icons.Rounded.SkipNext,
+            contentDescription = "Next",
+            onClick = onNext,
+            size = 48.dp,
+        )
+        TvIconCircleButton(
+            icon = if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            contentDescription = "Repeat: ${repeatLabel(repeatMode)}",
+            onClick = onRepeat,
+            size = 46.dp,
+            active = repeatMode != Player.REPEAT_MODE_OFF,
+        )
+    }
 }
 
 @Composable
@@ -182,8 +590,7 @@ private fun TvPlayerProgress(player: MusicPlayer) {
     var pending by remember { mutableStateOf<Float?>(null) }
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("${tvTime(progress.positionMs)} / ${tvTime(progress.durationMs)}", style = MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
         if (progress.durationMs > 0L) {
             Slider(
                 value = pending ?: (progress.positionMs.toFloat() / progress.durationMs).coerceIn(0f, 1f),
@@ -192,7 +599,14 @@ private fun TvPlayerProgress(player: MusicPlayer) {
                     pending?.let { player.seekTo((it * progress.durationMs).toLong()) }
                     pending = null
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = TvColors.Cream,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.18f),
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
                     .onPreviewKeyEvent { event ->
                         // Sliders otherwise consume every arrow, trapping remote focus on the seekbar.
                         val direction = when (event.key) {
@@ -206,9 +620,26 @@ private fun TvPlayerProgress(player: MusicPlayer) {
                         }
                     }
                     .onFocusChanged { focused = it.hasFocus }
-                    .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp)
+                    .border(2.dp, if (focused) TvColors.Cream else Color.Transparent, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 6.dp)
                     .semantics { contentDescription = "Seek playback" },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = tvTime(progress.positionMs),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                color = TvColors.Soft,
+            )
+            Text(
+                text = tvTime(progress.durationMs),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                color = TvColors.Soft,
             )
         }
     }

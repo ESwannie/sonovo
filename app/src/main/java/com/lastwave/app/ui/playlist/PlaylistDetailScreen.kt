@@ -1522,6 +1522,7 @@ private fun NativeTrackRow(
     selected: Boolean? = null,
     modifier: Modifier = Modifier,
 ) {
+    val playNext = com.lastwave.app.ui.common.rememberPlayNextAction()
     ExpressiveGroupTrackRow(
         title = track.name,
         subtitle = listOfNotNull(track.artist.takeIf(String::isNotBlank), track.album?.takeIf(String::isNotBlank))
@@ -1531,6 +1532,9 @@ private fun NativeTrackRow(
         isPlaying = isPlaying,
         onClick = onClick,
         onLongClick = onLongClick,
+        onSwipePlayNext = if (selected == null) {
+            { playNext(track.toPlayableTrack()) }
+        } else null,
         modifier = modifier,
         leading = {
             Box(modifier = Modifier.size(52.dp)) {

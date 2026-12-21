@@ -70,6 +70,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Leaderboard
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -204,6 +205,20 @@ class MainShellViewModel @Inject constructor(
             settingsPreferences.setSuppressYouTubeLoginPrompt(suppress)
         }
     }
+
+    fun markWhatsNewSeen(versionCode: Int) {
+        viewModelScope.launch {
+            settingsPreferences.setLastSeenVersionCode(versionCode)
+        }
+    }
+}
+
+internal object WhatsNewPolicy {
+    fun shouldRecordSilently(lastSeenVersionCode: Int, currentVersionCode: Int): Boolean =
+        lastSeenVersionCode <= 0 && currentVersionCode > 0
+
+    fun shouldShow(lastSeenVersionCode: Int, currentVersionCode: Int): Boolean =
+        lastSeenVersionCode > 0 && currentVersionCode > lastSeenVersionCode
 }
 
 private enum class MainTab(val labelRes: Int) {
@@ -300,6 +315,7 @@ fun MainShell(
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     var showAccountMenu by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
+    var showConnectTvSheet by remember { mutableStateOf(false) }
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
@@ -318,10 +334,69 @@ fun MainShell(
     }
 
     val currentSettings = settings
+    val currentVersionCode = com.lastwave.app.BuildConfig.VERSION_CODE
+    LaunchedEffect(currentSettings?.lastSeenVersionCode, currentVersionCode) {
+        val lastSeen = currentSettings?.lastSeenVersionCode ?: return@LaunchedEffect
+        if (WhatsNewPolicy.shouldRecordSilently(lastSeen, currentVersionCode)) {
+            mainShellViewModel.markWhatsNewSeen(currentVersionCode)
+        }
+    }
+    var whatsNewDismissedThisSession by rememberSaveable { mutableStateOf(false) }
+    val shouldShowWhatsNew = currentSettings != null &&
+        !whatsNewDismissedThisSession &&
+        WhatsNewPolicy.shouldShow(currentSettings.lastSeenVersionCode, currentVersionCode)
+
     val shouldShowLoginPrompt = currentSettings != null &&
+        !shouldShowWhatsNew &&
         !ytConnection.isConnected &&
         !currentSettings.suppressYouTubeLoginPrompt &&
         !promptDismissedThisSession
+
+    if (shouldShowWhatsNew) {
+        AlertDialog(
+            onDismissRequest = {
+                whatsNewDismissedThisSession = true
+                mainShellViewModel.markWhatsNewSeen(currentVersionCode)
+            },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    text = "What's new in Sonovo ${com.lastwave.app.BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(
+                        "1-tap AutoEQ prompt when supported headphones connect",
+                        "Swipe right on any song row to play it next",
+                        "Smart Offline Mode with automatic local & download fallback",
+                        "Instant Phone-to-TV sign-in via QR or 6-character code",
+                        "Redesigned Google TV living-room interface",
+                    ).forEach { bullet ->
+                        Text(
+                            text = "\u2022  $bullet",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        whatsNewDismissedThisSession = true
+                        mainShellViewModel.markWhatsNewSeen(currentVersionCode)
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text("Got it")
+                }
+            },
+        )
+    }
 
     if (shouldShowLoginPrompt) {
         var dontShowAgain by remember { mutableStateOf(false) }
@@ -657,9 +732,12 @@ fun MainShell(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = textContext.getString(R.string.common_quick_actions),
+                        text = if (ytConnection.isConnected) ytConnection.accountName.ifBlank { "Account" } else "Account & Services",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { showAccountMenu = false }) {
                         Icon(Icons.Rounded.Close, contentDescription = textContext.getString(R.string.common_close))
@@ -791,11 +869,11 @@ fun MainShell(
                     }
                 }
 
-                // 1. Settings
+                // 1. YouTube Music account status
                 Surface(
                     onClick = {
                         showAccountMenu = false
-                        onOpenSettings()
+                        onOpenYouTubeLogin()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.TOP),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -809,20 +887,37 @@ fun MainShell(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                .background(
+                                    if (ytConnection.isConnected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Rounded.Settings,
+                                Icons.Rounded.Person,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (ytConnection.isConnected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(textContext.getString(R.string.settings), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(textContext.getString(R.string.profile_settings_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = if (ytConnection.isConnected) "YouTube Music connected" else "Connect YouTube Music",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                text = if (ytConnection.isConnected) {
+                                    ytConnection.channelHandle?.takeIf(String::isNotBlank) ?: "Synced playlists, likes & history"
+                                } else {
+                                    "Sign in for personalized mixes and synced likes"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -863,7 +958,7 @@ fun MainShell(
                     }
                 }
 
-                // 2. Jam
+                // 3. Jam
                 Surface(
                     onClick = {
                         showAccountMenu = false
@@ -899,13 +994,49 @@ fun MainShell(
                     }
                 }
 
-                // 3. Listening stats
+                // 4. Connect a Google TV (instant LAN QR/code sign-in)
+                Surface(
+                    onClick = {
+                        showAccountMenu = false
+                        showConnectTvSheet = true
+                    },
+                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Tv,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Sign in a Google TV", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Text("Scan QR or enter code on your TV", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+
+                // 5. Listening stats (Settings & Cast removed — 1-tap gear in headers, Cast in player)
                 Surface(
                     onClick = {
                         showAccountMenu = false
                         onOpenListeningStats()
                     },
-                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
+                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -935,49 +1066,6 @@ fun MainShell(
                     }
                 }
 
-                // 4. Cast
-                var castAvailable by remember(musicPlayer) { mutableStateOf(musicPlayer.isCastInitialized) }
-                LaunchedEffect(musicPlayer) {
-                    if (!castAvailable) castAvailable = musicPlayer.initializeCastAsync()
-                }
-                var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        if (castAvailable) routeButton?.performClick()
-                        else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (castAvailable) HiddenCastButton { routeButton = it }
-                            Icon(
-                                Icons.Rounded.Cast,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(textContext.getString(R.string.menu_cast_short), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(textContext.getString(R.string.profile_stream_to_tv_or_speaker), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-
             }
         }
     }
@@ -985,6 +1073,12 @@ fun MainShell(
     if (showJamSheet) {
         com.lastwave.app.ui.jam.LastWaveJamSheet(
             onDismiss = { showJamSheet = false },
+        )
+    }
+
+    if (showConnectTvSheet) {
+        com.lastwave.app.ui.settings.ConnectTvSheet(
+            onDismiss = { showConnectTvSheet = false },
         )
     }
 }

@@ -148,4 +148,31 @@ class AutoEqTest {
         // The over-ear reference has no delta against itself.
         assertThat(parsed.targets.first { it.id == "harman_oe_2018" }.deltaOverEar.maxOf { abs(it) }).isLessThan(0.01)
     }
+
+    @Test
+    fun matchesConnectedHeadphoneDeviceNamesToAutoEqEntries() {
+        val entries = listOf(
+            AutoEqEntry("Sony WH-1000XM5", "oratory1990", null, "oratory1990/over-ear/Sony%20WH-1000XM5"),
+            AutoEqEntry("Sony WH-1000XM5 (ANC Off)", "rtings", null, "rtings/over-ear/Sony%20WH-1000XM5%20(ANC%20Off)"),
+            AutoEqEntry("Apple AirPods Pro 2", "crinacle", "GRAS 43AG-7", "crinacle/in-ear/Apple%20AirPods%20Pro%202"),
+            AutoEqEntry("Sennheiser HD 600", "oratory1990", null, "oratory1990/over-ear/Sennheiser%20HD%20600"),
+            AutoEqEntry("Sennheiser Momentum 4 Wireless", "rtings", null, "rtings/over-ear/Sennheiser%20Momentum%204%20Wireless"),
+        )
+
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "WH-1000XM5")?.name)
+            .isEqualTo("Sony WH-1000XM5")
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "Ethan's AirPods Pro 2")?.name)
+            .isEqualTo("Apple AirPods Pro 2")
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "LE_HD 600")?.name)
+            .isEqualTo("Sennheiser HD 600")
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "MOMENTUM 4")?.name)
+            .isEqualTo("Sennheiser Momentum 4 Wireless")
+
+        // Reject generic / non-specific device labels so we never spam false AutoEQ banners.
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "Phone speaker")).isNull()
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "Wired headphones")).isNull()
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "Sony")).isNull()
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "Bluetooth")).isNull()
+        assertThat(AutoEqIndexParser.bestMatchForDevice(entries, "")).isNull()
+    }
 }

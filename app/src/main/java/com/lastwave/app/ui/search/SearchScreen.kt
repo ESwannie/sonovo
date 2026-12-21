@@ -163,6 +163,25 @@ fun SearchScreen(
     val textContext = LocalContext.current
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val offlineBannerVm: com.lastwave.app.ui.common.OfflineBannerViewModel = hiltViewModel()
+    val offlineStatus by offlineBannerVm.status.collectAsStateWithLifecycle()
+    var previousOnlineTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<SearchTab?>(null) }
+    LaunchedEffect(offlineStatus.isEffectivelyOffline) {
+        if (offlineStatus.isEffectivelyOffline) {
+            if (state.tab != SearchTab.LOCAL) {
+                previousOnlineTab = state.tab
+                viewModel.setTab(SearchTab.LOCAL)
+            }
+        } else {
+            val restore = com.lastwave.app.data.network.OfflineModeResolver.resolveSearchTab(
+                currentTab = state.tab,
+                offline = offlineStatus,
+                previousOnlineTab = previousOnlineTab,
+            )
+            previousOnlineTab = null
+            if (restore != state.tab) viewModel.setTab(restore)
+        }
+    }
     val navClearance = if (inTab) com.lastwave.app.ui.shell.FloatingNavDefaults.ContentBottomPadding else 0.dp
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
@@ -373,6 +392,10 @@ fun SearchScreen(
                 SearchFilterPills(
                     selectedTab = state.tab,
                     onTabSelected = viewModel::setTab,
+                )
+
+                com.lastwave.app.ui.common.OfflineStatusBanner(
+                    modifier = Modifier.padding(top = 10.dp),
                 )
             }
         }
@@ -700,11 +723,19 @@ fun SearchScreen(
                                             playbackState.current?.title.equals(item.name, ignoreCase = true) &&
                                             (item.artist.isNullOrBlank() || playbackState.current?.artist.equals(item.artist, ignoreCase = true))
 
+                                        val playNext = com.lastwave.app.ui.common.rememberPlayNextAction()
+                                        val isPlayableSearchRow = (state.tab == SearchTab.TRACKS ||
+                                            state.tab == SearchTab.SOUNDCLOUD ||
+                                            state.tab == SearchTab.PODCASTS ||
+                                            (state.tab == SearchTab.LOCAL && item.entityId?.startsWith("offline_playlist:") != true))
                                         SearchResultRow(
                                             item = item,
                                             position = groupPositionFor(index, displayResults.size),
                                             tab = state.tab,
                                             isPlaying = isItemPlaying,
+                                            onSwipePlayNext = if (isPlayableSearchRow) {
+                                                { playNext(item.toPlayableTrack(podcast = state.tab == SearchTab.PODCASTS)) }
+                                            } else null,
                                             onClick = {
                                                 when (state.tab) {
                                                     SearchTab.ARTISTS -> onOpenArtist(item.name, item.entityId)
@@ -1090,17 +1121,18 @@ private fun SearchResultRow(
     position: GroupPosition,
     tab: SearchTab,
     isPlaying: Boolean = false,
+    onSwipePlayNext: (() -> Unit)? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val rowShape = groupShape(position)
+    val rowContent: @Composable (Modifier) -> Unit = { contentModifier ->
     Row(
-        modifier = modifier
+        modifier = contentModifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) GroupGap else 0.dp)
-            .clip(groupShape(position))
+            .clip(rowShape)
             .background(
                 if (isPlaying) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainer,
@@ -1163,6 +1195,21 @@ private fun SearchResultRow(
         if (tab != SearchTab.PLAYLISTS && item.entityId?.startsWith("offline_playlist:") != true) {
             com.lastwave.app.ui.common.OverflowMenuButton(onClick = onMenu)
         }
+    }
+    }
+    val outerModifier = modifier
+        .padding(horizontal = 16.dp)
+        .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) GroupGap else 0.dp)
+    if (onSwipePlayNext != null) {
+        com.lastwave.app.ui.common.SwipeToPlayNextContainer(
+            shape = rowShape,
+            onPlayNext = onSwipePlayNext,
+            modifier = outerModifier,
+        ) {
+            rowContent(Modifier)
+        }
+    } else {
+        rowContent(outerModifier)
     }
 }
 

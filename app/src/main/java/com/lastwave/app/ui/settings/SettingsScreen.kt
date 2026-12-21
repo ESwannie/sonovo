@@ -17,6 +17,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Vibration
 import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
@@ -2682,16 +2683,28 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_storage))
-                                SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
-                                        icon = Icons.Rounded.FolderOpen,
-                                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        title = stringResource(R.string.settings_storage_title),
-                                        subtitle = stringResource(R.string.settings_storage_sub),
-                                        onClick = onOpenStorage,
-                                        position = position,
-                                    )
+                                SettingsGroup(rowCount = 2) { idx, position ->
+                                    when (idx) {
+                                        0 -> SettingsActionCard(
+                                            icon = Icons.Rounded.FolderOpen,
+                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            title = stringResource(R.string.settings_storage_title),
+                                            subtitle = stringResource(R.string.settings_storage_sub),
+                                            onClick = onOpenStorage,
+                                            position = position,
+                                        )
+                                        1 -> SettingsToggleCard(
+                                            icon = Icons.Rounded.CloudOff,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            title = "Offline mode",
+                                            subtitle = "Only use downloaded and local music",
+                                            checked = misc.offlineModeEnabled,
+                                            onCheckedChange = viewModel::setOfflineModeEnabled,
+                                            position = position,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -2708,7 +2721,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_backup),
                                 subtitle = stringResource(R.string.settings_backup_sub),
                                 onClick = {
-                                    runCatching { backupLauncher.launch("lastwave-backup-${System.currentTimeMillis()}.json") }
+                                    runCatching { backupLauncher.launch("sonovo-backup-${System.currentTimeMillis()}.json") }
                                         .onFailure { viewModel.showToast(context.getString(R.string.toast_no_picker)) }
                                 },
                                 position = position,

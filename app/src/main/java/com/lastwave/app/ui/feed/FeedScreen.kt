@@ -808,6 +808,12 @@ fun FeedScreen(
                     ),
                     verticalArrangement = Arrangement.Top,
                 ) {
+                    item(key = "offline_status_banner", contentType = "banner") {
+                        com.lastwave.app.ui.common.OfflineStatusBanner(
+                            onOpenDownloads = onOpenDownloads,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    }
                     if (state.isChipActive) {
                         if (state.isChipLoading) {
                             item(key = "chip_loading_skeleton", contentType = "shelf") {
@@ -855,12 +861,14 @@ fun FeedScreen(
                                 key = { _, track -> "music_${track.videoId}" },
                                 contentType = { _, _ -> "music_track" },
                             ) { index, track ->
+                                val playNext = com.lastwave.app.ui.common.rememberPlayNextAction()
                                 ExpressiveGroupTrackRow(
                                     title = track.title,
                                     subtitle = track.artist,
                                     position = groupPositionFor(index, musicRecommendations.size),
                                     onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
                                     onLongClick = { miniTrayTrack = trackTray(track, "Music", viewModel::playTrack) },
+                                    onSwipePlayNext = { playNext(track.toPlayableTrack()) },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 1.5.dp),
                                     leading = {

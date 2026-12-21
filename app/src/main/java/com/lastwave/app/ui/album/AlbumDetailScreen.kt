@@ -448,6 +448,7 @@ fun AlbumDetailScreen(
                             playbackState.current?.title.equals(track.title, ignoreCase = true) &&
                             (playbackState.current?.artist.isNullOrBlank() || playbackState.current?.artist.equals(track.artist, ignoreCase = true))
 
+                        val playNext = com.lastwave.app.ui.common.rememberPlayNextAction()
                         val position = groupPositionFor(index, data.tracks.size)
                         ExpressiveGroupTrackRow(
                             title = track.title,
@@ -461,6 +462,10 @@ fun AlbumDetailScreen(
                             },
                             position = position,
                             isPlaying = isPlayingThis,
+                            onSwipePlayNext = {
+                                val safeArtist = track.artist.takeIf { !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(it) && it.isNotBlank() } ?: data.artist
+                                playNext(if (track.artist != safeArtist && safeArtist.isNotBlank()) track.copy(artist = safeArtist) else track)
+                            },
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 viewModel.playAll(startIndex = index)

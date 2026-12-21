@@ -138,7 +138,7 @@ class TrackDownloadManager internal constructor(
         const val EXTRA_DOWNLOAD_TITLE = "download_title"
         const val EXTRA_DOWNLOAD_ARTIST = "download_artist"
         const val EXTRA_NAVIGATE_TO = "navigate_to"
-        internal const val PUBLIC_DIR_NAME = "LastWave"
+        internal const val PUBLIC_DIR_NAME = "Sonovo"
         /** Legacy default kept for reading files downloaded before a custom folder was chosen. */
         internal const val LEGACY_PUBLIC_DIR_NAME = "LastWave"
         // 128 KB keeps per-connection buffers out of the large-object heap:

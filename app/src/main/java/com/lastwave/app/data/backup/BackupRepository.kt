@@ -33,6 +33,9 @@ import javax.inject.Singleton
 
 private const val SCHEMA_VERSION = 9
 private const val BACKUP_TYPE = "lastwave-backup"
+private val ACCEPTED_BACKUP_TYPES = setOf(BACKUP_TYPE, "sonovo-backup")
+
+internal fun isSupportedBackupType(type: String): Boolean = type in ACCEPTED_BACKUP_TYPES
 
 /**
  * Preference keys whose on-disk type is Long. Backup schema <= 7 incorrectly
@@ -127,7 +130,7 @@ class BackupRepository @Inject constructor(
     fun checkBackup(content: String): BackupCheck {
         val backup = runCatching { json.decodeFromString<BackupFile>(content) }.getOrNull()
             ?: return BackupCheck.Invalid
-        if (backup.type != BACKUP_TYPE) return BackupCheck.Invalid
+        if (!isSupportedBackupType(backup.type)) return BackupCheck.Invalid
         if (backup.schemaVersion > SCHEMA_VERSION) return BackupCheck.UnsupportedSchema
         return BackupCheck.Valid(backup.playlists.size)
     }
@@ -176,7 +179,7 @@ class BackupRepository @Inject constructor(
         } catch (e: Exception) {
             return RestoreResult.InvalidFile
         }
-        if (backup.type != BACKUP_TYPE) return RestoreResult.InvalidFile
+        if (!isSupportedBackupType(backup.type)) return RestoreResult.InvalidFile
         if (backup.schemaVersion > SCHEMA_VERSION) return RestoreResult.UnsupportedSchema
 
         val currentPrefs = try {

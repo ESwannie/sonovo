@@ -800,6 +800,15 @@ fun PlayerHost(
                     .align(Alignment.BottomCenter)
                     .zIndex(100f),
             )
+
+            if (!expanded && !webContentScreen) {
+                AutoEqSuggestionHost(
+                    bottomPadding = if (miniPlayerVisible) miniBottomPadding + 84.dp else miniBottomPadding + 8.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .zIndex(95f),
+                )
+            }
         }
     }
     }
@@ -880,4 +889,108 @@ internal fun ExpandedPlayer(
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,
     )
+}
+
+@HiltViewModel
+class AutoEqPromptViewModel @Inject constructor(
+    private val controller: com.lastwave.app.data.autoeq.AutoEqController,
+) : ViewModel() {
+    val suggestion = controller.pendingSuggestion
+    val busy = controller.busy
+
+    fun apply(suggestion: com.lastwave.app.data.autoeq.AutoEqSuggestion, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val result = controller.applySuggestion(suggestion)
+            onResult(result.isSuccess)
+        }
+    }
+
+    fun dismiss(deviceKey: String) = controller.dismissSuggestion(deviceKey)
+}
+
+@Composable
+private fun AutoEqSuggestionHost(
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    viewModel: AutoEqPromptViewModel = hiltViewModel(),
+) {
+    val suggestion by viewModel.suggestion.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    AnimatedVisibility(
+        visible = suggestion != null,
+        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .padding(horizontal = 16.dp)
+            .padding(bottom = bottomPadding),
+    ) {
+        val item = suggestion ?: return@AnimatedVisibility
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 6.dp,
+            shadowElevation = 8.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Headphones,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = item.device.label,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "AutoEQ profile ready (${item.entry.source})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = {
+                        viewModel.apply(item) { ok ->
+                            val msg = if (ok) "AutoEQ applied for ${item.entry.name}" else "Couldn't load AutoEQ profile"
+                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    enabled = !busy,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                ) {
+                    Text(if (busy) "Applying…" else "Apply")
+                }
+                IconButton(onClick = { viewModel.dismiss(item.device.key) }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Dismiss AutoEQ suggestion",
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
 }

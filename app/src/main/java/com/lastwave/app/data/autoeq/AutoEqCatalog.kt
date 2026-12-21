@@ -109,6 +109,78 @@ object AutoEqIndexParser {
 
     fun encodeSegment(segment: String): String =
         URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
+
+    private val GENERIC_DEVICE_WORDS = setOf(
+        "phone", "speaker", "wired", "headphones", "headphone", "headset", "bluetooth",
+        "bt", "usb", "audio", "device", "earbuds", "earphones", "wireless", "hands",
+        "free", "handsfree", "stereo", "sound", "music", "car", "tv", "my", "the", "a2dp",
+    )
+
+    private val PREFERRED_SOURCES = listOf("oratory1990", "crinacle", "rtings", "autoeq")
+
+    /**
+     * Matches a connected Bluetooth/USB output label (e.g. "Ethan's AirPods Pro 2",
+     * "LE_WH-1000XM5") to its best AutoEQ profile, returning null for generic or
+     * ambiguous device names.
+     */
+    fun bestMatchForDevice(entries: List<AutoEqEntry>, deviceLabel: String): AutoEqEntry? {
+        val cleaned = cleanDeviceLabel(deviceLabel)
+        if (cleaned.length < 3) return null
+        val tokens = tokenize(cleaned)
+        if (tokens.isEmpty()) return null
+        val meaningful = tokens.filterNot { it in GENERIC_DEVICE_WORDS }
+        if (meaningful.isEmpty()) return null
+        // Single generic brand word (e.g. "Sony") without a model identifier is too ambiguous.
+        val hasModelSignal = meaningful.size >= 2 || meaningful.any { tok -> tok.any(Char::isDigit) }
+        if (!hasModelSignal) return null
+
+        val compactQuery = meaningful.joinToString("")
+        val candidates = entries.filter { entry ->
+            val entryTokens = tokenize(entry.name)
+            val entryCompact = entryTokens.joinToString("")
+            val allTokensMatch = meaningful.all { q ->
+                entryTokens.any { it == q } || (q.length >= 4 && entryCompact.contains(q))
+            }
+            if (!allTokensMatch) return@filter false
+            val entryCoreCount = entryTokens.count { it !in GENERIC_DEVICE_WORDS }.coerceAtLeast(1)
+            val coverage = meaningful.size.toDouble() / entryCoreCount.toDouble()
+            coverage >= 0.5 || entryCompact.endsWith(compactQuery)
+        }
+        if (candidates.isEmpty()) return null
+
+        return candidates.minWithOrNull(
+            compareBy<AutoEqEntry>(
+                { it.name.contains("(") }, // prefer default measurement over "(ANC Off)" etc.
+                { sourceRank(it.source) },
+                { it.name.length },
+                { it.name.lowercase() },
+            ),
+        )
+    }
+
+    private fun cleanDeviceLabel(raw: String): String {
+        var s = raw.trim()
+        // Strip possessive owner prefix ("Ethan's AirPods Pro 2" -> "AirPods Pro 2")
+        s = s.replace(Regex("""^[A-Za-z0-9._-]+['’]s\s+""", RegexOption.IGNORE_CASE), "")
+        // Strip BLE / BT prefixes ("LE_WH-1000XM5" -> "WH-1000XM5")
+        s = s.replace(Regex("""^(LE|BT)[-_:\s]+""", RegexOption.IGNORE_CASE), "")
+        // Strip trailing parenthetical qualifiers like "(Hands-Free)"
+        s = s.replace(Regex("""\s*\([^)]*\)\s*$"""), "")
+        return s.trim()
+    }
+
+    private fun tokenize(text: String): List<String> =
+        text.lowercase()
+            .replace('-', ' ')
+            .replace('_', ' ')
+            .split(Regex("""[^a-z0-9]+"""))
+            .filter { it.isNotEmpty() }
+
+    private fun sourceRank(source: String): Int {
+        val lower = source.lowercase()
+        val idx = PREFERRED_SOURCES.indexOfFirst { lower.contains(it) }
+        return if (idx >= 0) idx else PREFERRED_SOURCES.size
+    }
 }
 
 /**
