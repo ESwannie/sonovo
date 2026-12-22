@@ -281,7 +281,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
     // 60 dp keeps the heading above a focused cover in view; two whole rows fit when the lower one sits at the bottom.
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberTvScroll(60.dp, 8.dp)) { LazyColumn(
         modifier = Modifier.fillMaxSize().focusRestorer(),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
         contentPadding = PaddingValues(vertical = TvOverscanVertical),
     ) {
         item(key = "feature") {

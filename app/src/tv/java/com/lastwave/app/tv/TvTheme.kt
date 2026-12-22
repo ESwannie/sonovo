@@ -53,8 +53,10 @@ internal val TvShape = RoundedCornerShape(10.dp)
 // Compact TV safe-zone inset so interactive elements stay clear of bezel crop without wide gutters.
 internal val TvOverscanHorizontal = 28.dp
 internal val TvOverscanVertical = 20.dp
-internal val TvRailCollapsedWidth = 64.dp
-internal val TvRailExpandedWidth = 208.dp
+/** TVs crop the picture edge, so nothing in the menu is drawn inside this strip. */
+internal val TvRailInset = 24.dp
+internal val TvRailCollapsedWidth = TvRailInset + 64.dp
+internal val TvRailExpandedWidth = TvRailInset + 208.dp
 internal val TvRailContentGap = 8.dp
 
 /** Rows bleed this far past the text column, so their focus fill sits around the text instead of indenting it. */

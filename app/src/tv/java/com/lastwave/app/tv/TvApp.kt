@@ -259,7 +259,7 @@ private fun TvRail(
                 onEnter = { if (pageChanging.value) cancelFocusChange() else currentItem.requestFocus() }
             }
             .focusGroup()
-            .padding(horizontal = 8.dp, vertical = TvOverscanVertical + 6.dp),
+            .padding(start = TvRailInset + 8.dp, end = 8.dp, top = TvOverscanVertical + 6.dp, bottom = TvOverscanVertical + 6.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
@@ -323,10 +323,10 @@ private fun TvRailItem(
     content: @Composable RowScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val rowWidth = TvRailExpandedWidth - 16.dp
+    val rowWidth = TvRailExpandedWidth - TvRailInset - 16.dp
     Box(
         modifier
-            .size(TvRailCollapsedWidth - 16.dp, height)
+            .size(TvRailCollapsedWidth - TvRailInset - 16.dp, height)
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .drawBehind {
