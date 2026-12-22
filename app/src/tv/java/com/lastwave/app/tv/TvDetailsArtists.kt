@@ -3,7 +3,6 @@
 package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -21,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,7 +48,7 @@ fun TvArtistDetailScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize().tvFocusContainer("artist:${artist.name}"),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = TvListPadding,
             ) {
                 item(key = "hero") {
                     val subtitle = listOfNotNull(
@@ -66,7 +64,7 @@ fun TvArtistDetailScreen(
                         circularArtwork = true,
                     ) {
                         TvPillButton("Play", { viewModel.playAll(); onNavigate("tv_player") }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                        TvPillButton("Shuffle", { viewModel.playShuffle(); onNavigate("tv_player") }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
+                        TvPillButton("Shuffle", { viewModel.playShuffle(); onNavigate("tv_player") }, icon = Icons.Rounded.Shuffle)
                         TvPillButton("Artist Radio", { viewModel.startArtistMix(); onNavigate("tv_player") }, style = TvPillStyle.Wine, icon = Icons.Rounded.Radio)
                     }
                 }
@@ -82,7 +80,6 @@ fun TvArtistDetailScreen(
                             onNavigate("tv_player")
                         },
                         onLongClickOrMenu = { menuTrack = song },
-                        trailing = { TvTrackActionsButton(song) },
                     )
                 }
                 tvBrowseRow("Albums", artist.albums.map { album ->
@@ -133,8 +130,7 @@ fun TvAlbumDetailScreen(
             val album = current.data
             LazyColumn(
                 modifier = Modifier.fillMaxSize().tvFocusContainer("album:${album.title}"),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = TvListPadding,
             ) {
                 item(key = "hero") {
                     val subtitle = listOfNotNull(
@@ -151,7 +147,7 @@ fun TvAlbumDetailScreen(
                         description = album.description,
                     ) {
                         TvPillButton("Play", { viewModel.playAll(); onNavigate("tv_player") }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                        TvPillButton("Shuffle", { viewModel.playShuffle(); onNavigate("tv_player") }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
+                        TvPillButton("Shuffle", { viewModel.playShuffle(); onNavigate("tv_player") }, icon = Icons.Rounded.Shuffle)
                         if (album.artist.isNotBlank()) {
                             TvPillButton(
                                 label = "Artist",
@@ -185,7 +181,6 @@ fun TvAlbumDetailScreen(
                             onNavigate("tv_player")
                         },
                         onLongClickOrMenu = { menuTrack = track },
-                        trailing = { TvTrackActionsButton(track) },
                     )
                 }
                 tvBrowseRow("More albums", album.otherAlbums.map { other ->

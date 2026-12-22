@@ -1,13 +1,11 @@
 package com.lastwave.app.tv
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,11 +28,9 @@ internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(0.75f),
-            shape = RoundedCornerShape(24.dp),
+            shape = TvShape,
             color = TvColors.DrawerBg,
             contentColor = TvColors.Cream,
-            border = BorderStroke(1.dp, TvColors.Hairline),
-            shadowElevation = 20.dp,
         ) {
             Column(Modifier.fillMaxWidth().padding(28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(message, style = MaterialTheme.typography.titleMedium, color = TvColors.Cream)

@@ -1,11 +1,10 @@
 package com.lastwave.app.tv
 
 import android.graphics.drawable.BitmapDrawable
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
+import android.util.LruCache
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -14,12 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,48 +23,46 @@ import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal object TvColors {
-    val Obsidian = Color(0xFF09090B)
-    val Surface1 = Color(0xFF121216)
-    val Surface2 = Color(0xFF1B1B22)
-    val SurfaceTranslucent = Color(0x14FFFFFF)
-    val SurfaceCard = Color(0x0DFFFFFF)
-    val SurfaceCardFocused = Color(0x21F4EFE8)
-    val DrawerBg = Color(0xF5101016)
-    val RailCollapsedBg = Color(0xE609090B)
-    val RailExpandedBg = Color(0xF50D0D11)
+    val Obsidian = Color(0xFF0C0C0E)
+    val Surface1 = Color(0xFF16161A)
+    val Surface2 = Color(0xFF2B2B32)
+    val DrawerBg = Surface1
     val Cream = Color(0xFFF4EFE8)
-    val Soft = Color(0xB8F4EFE8)
-    val Muted = Color(0xFFA8A29C)
-    val Subtle = Color(0x75F4EFE8)
-    val Hairline = Color(0x1CF4EFE8)
+    val Soft = Color(0xFFC9C4BE)
+    val Muted = Color(0xFFA09A94)
+    /** Secondary text on the cream fill of the focused item. */
+    val MutedOnCream = Color(0xFF4A4550)
+    val Hairline = Color(0xFF2A2A30)
     val Wine = Color(0xFF8E2F45)
     val WineHi = Color(0xFFC94766)
-    val WineSoft = Color(0x3DC94766)
-    val WineBorder = Color(0x8CC94766)
     val WineText = Color(0xFFF6C2CE)
-    val DeepPlum = Color(0xFF2D1642)
 }
 
+/** One corner radius for every control; artwork uses its own smaller one. */
+internal val TvShape = RoundedCornerShape(10.dp)
+
 // Compact TV safe-zone inset so interactive elements stay clear of bezel crop without wide gutters.
-internal val TvOverscanHorizontal = 24.dp
-internal val TvOverscanVertical = 16.dp
-internal val TvRailCollapsedWidth = 76.dp
-internal val TvRailExpandedWidth = 224.dp
-internal val TvRailContentGap = 20.dp
+internal val TvOverscanHorizontal = 28.dp
+internal val TvOverscanVertical = 20.dp
+internal val TvRailCollapsedWidth = 64.dp
+internal val TvRailExpandedWidth = 208.dp
+internal val TvRailContentGap = 8.dp
+
+/** Rows bleed this far past the text column, so their focus fill sits around the text instead of indenting it. */
+internal val TvGutter = 14.dp
+internal val TvListPadding = PaddingValues(bottom = TvOverscanVertical)
+internal val TvCardPadding = PaddingValues(start = TvGutter, end = TvGutter, top = 6.dp, bottom = TvOverscanVertical)
 
 internal const val TV_DEFAULT_AMBIENT_ARGB: Int = 0xFF8E2F45.toInt()
-internal const val TV_DEFAULT_SECONDARY_ARGB: Int = 0xFF2D1642.toInt()
 
 /**
  * Clamps any extracted artwork ARGB color into a dark-safe, living-room ambient tint.
@@ -119,131 +112,33 @@ private fun hslToArgb(h: Float, s: Float, l: Float): Int {
     return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 }
 
-internal class TvAmbientState {
-    var primaryColor by mutableStateOf(TvColors.Wine)
-    var secondaryColor by mutableStateOf(TvColors.DeepPlum)
-    var overrideArtworkUrl by mutableStateOf<String?>(null)
+private val tvTintCache = LruCache<String, Color>(48)
 
-    fun resetColors() {
-        primaryColor = TvColors.Wine
-        secondaryColor = TvColors.DeepPlum
-    }
-}
-
-internal val LocalTvAmbientState = staticCompositionLocalOf { TvAmbientState() }
-
-private val tvAmbientPaletteCache: MutableMap<String, Pair<Color, Color>> =
-    Collections.synchronizedMap(
-        object : LinkedHashMap<String, Pair<Color, Color>>(48, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Color, Color>>?): Boolean = size > 48
-        },
-    )
-
-/**
- * Extracts a clamped dominant palette from [artworkUrl] off the main thread.
- * Debounced and cached so rapid D-pad scrolling never triggers bitmap GC storms on TV boxes.
- */
+/** One flat, near-black tint taken from [artworkUrl]; a single fill is all a TV box has to draw. */
 @Composable
-internal fun TvAmbientArtworkEffect(artworkUrl: String?) {
-    val ambient = LocalTvAmbientState.current
+internal fun rememberTvArtworkTint(artworkUrl: String?): Color {
     val context = LocalContext.current
+    var tint by remember { mutableStateOf(artworkUrl?.let(tvTintCache::get) ?: TvColors.Obsidian) }
     LaunchedEffect(artworkUrl) {
         if (artworkUrl.isNullOrBlank()) {
-            ambient.resetColors()
+            tint = TvColors.Obsidian
             return@LaunchedEffect
         }
-        tvAmbientPaletteCache[artworkUrl]?.let { (cachedPrimary, cachedSecondary) ->
-            ambient.primaryColor = cachedPrimary
-            ambient.secondaryColor = cachedSecondary
-            return@LaunchedEffect
-        }
-        delay(380L)
-        try {
-            val request = ImageRequest.Builder(context)
-                .data(artworkUrl)
-                .size(64)
-                .allowHardware(false)
-                .build()
-            val result = context.imageLoader.execute(request) as? SuccessResult
-            val bitmap = (result?.drawable as? BitmapDrawable)?.bitmap
-            if (bitmap == null) {
-                ambient.resetColors()
-                return@LaunchedEffect
-            }
-            val colors = withContext(Dispatchers.Default) {
+        tint = tvTintCache[artworkUrl] ?: try {
+            val request = ImageRequest.Builder(context).data(artworkUrl).size(64).allowHardware(false).build()
+            val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+            if (bitmap == null) TvColors.Obsidian else withContext(Dispatchers.Default) {
                 val palette = Palette.from(bitmap).maximumColorCount(8).generate()
-                val pRgb = palette.darkVibrantSwatch?.rgb
-                    ?: palette.vibrantSwatch?.rgb
-                    ?: palette.dominantSwatch?.rgb
-                    ?: TV_DEFAULT_AMBIENT_ARGB
-                val sRgb = palette.darkMutedSwatch?.rgb
-                    ?: palette.mutedSwatch?.rgb
-                    ?: TV_DEFAULT_SECONDARY_ARGB
-                Color(clampTvAmbientColor(pRgb)) to Color(clampTvAmbientColor(sRgb))
-            }
-            tvAmbientPaletteCache[artworkUrl] = colors
-            ambient.primaryColor = colors.first
-            ambient.secondaryColor = colors.second
+                val rgb = palette.darkVibrantSwatch?.rgb ?: palette.vibrantSwatch?.rgb ?: palette.dominantSwatch?.rgb ?: TV_DEFAULT_AMBIENT_ARGB
+                lerp(TvColors.Obsidian, Color(clampTvAmbientColor(rgb)), 0.18f)
+            }.also { tvTintCache.put(artworkUrl, it) }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
-            ambient.resetColors()
+            TvColors.Obsidian
         }
     }
-}
-
-/**
- * Smooth radial ambient wash over Sonovo obsidian.
- * Uses pure canvas radial gradients (no RenderEffect blur) for 32-bit armeabi-v7a TV boxes.
- */
-@Composable
-internal fun TvAmbientBackdrop(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val ambient = LocalTvAmbientState.current
-    val primary by animateColorAsState(
-        targetValue = ambient.primaryColor,
-        animationSpec = tween(durationMillis = 240),
-        label = "tvAmbientPrimary",
-    )
-    val secondary by animateColorAsState(
-        targetValue = ambient.secondaryColor,
-        animationSpec = tween(durationMillis = 240),
-        label = "tvAmbientSecondary",
-    )
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .drawBehind {
-                drawRect(TvColors.Obsidian)
-                val maxDim = max(size.width, size.height).coerceAtLeast(1f)
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(primary.copy(alpha = 0.42f), Color.Transparent),
-                        center = Offset(size.width * 0.78f, size.height * 0.14f),
-                        radius = maxDim * 0.78f,
-                    ),
-                )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(secondary.copy(alpha = 0.34f), Color.Transparent),
-                        center = Offset(size.width * 0.16f, size.height * 0.90f),
-                        radius = maxDim * 0.65f,
-                    ),
-                )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            TvColors.Obsidian.copy(alpha = 0.12f),
-                            TvColors.Obsidian.copy(alpha = 0.50f),
-                            TvColors.Obsidian.copy(alpha = 0.90f),
-                        ),
-                    ),
-                )
-            },
-        content = content,
-    )
+    return tint
 }
 
 private val TvDarkColorScheme = darkColorScheme(
@@ -267,7 +162,7 @@ private val TvDarkColorScheme = darkColorScheme(
     surfaceContainerLow = TvColors.Surface1,
     surfaceContainer = TvColors.Surface1,
     surfaceContainerHigh = TvColors.Surface2,
-    surfaceContainerHighest = Color(0xFF24242D),
+    surfaceContainerHighest = TvColors.Surface2,
     outline = TvColors.Hairline,
     outlineVariant = TvColors.Hairline,
     inverseSurface = TvColors.Cream,
@@ -280,12 +175,12 @@ internal fun TvTheme(content: @Composable () -> Unit) {
     val tvTypography = remember(base) {
         base.copy(
             displaySmall = base.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp),
-            headlineMedium = base.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp),
+            headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
             headlineSmall = base.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp),
             titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
-            titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold),
+            titleMedium = base.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
             bodyLarge = base.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp),
-            bodyMedium = base.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+            bodyMedium = base.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
             labelLarge = base.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
             labelMedium = base.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
         )

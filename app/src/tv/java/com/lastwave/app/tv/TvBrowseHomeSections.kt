@@ -4,7 +4,6 @@ package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,17 +31,15 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TvScreenHeader(
-            title = "Home Sections",
-            subtitle = "Toggle visibility, pin favorites to the top, or reorder shelves",
+            title = "Home rows",
             actions = if (state.isLoaded) ({
                 TvPillButton("Show all", viewModel::showAll, style = TvPillStyle.Primary, icon = Icons.Rounded.Visibility)
-                TvPillButton("Reset", viewModel::resetAll, style = TvPillStyle.Ghost, icon = Icons.Rounded.RestartAlt)
+                TvPillButton("Reset", viewModel::resetAll, icon = Icons.Rounded.RestartAlt)
             }) else null,
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (!state.isLoaded) item(key = "loading") { TvMessage("Loading home preferences…") }
             if (state.isLoaded) {
@@ -67,14 +64,12 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
                             contentDescription = if (pinned) "Unpin $title" else "Pin $title",
                             onClick = { viewModel.togglePin(section.id) },
                             active = pinned,
-                            size = 42.dp,
                         )
                         if (index > 0) {
                             TvIconCircleButton(
                                 icon = Icons.Rounded.ArrowUpward,
                                 contentDescription = "Move $title up",
                                 onClick = { viewModel.moveSection(index, index - 1) },
-                                size = 42.dp,
                             )
                         }
                         if (index < state.sections.lastIndex) {
@@ -82,7 +77,6 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
                                 icon = Icons.Rounded.ArrowDownward,
                                 contentDescription = "Move $title down",
                                 onClick = { viewModel.moveSection(index, index + 1) },
-                                size = 42.dp,
                             )
                         }
                     }

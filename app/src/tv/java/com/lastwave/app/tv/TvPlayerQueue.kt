@@ -4,15 +4,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 
@@ -22,7 +23,7 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer, modifie
     var actionKey by rememberSaveable { mutableStateOf<String?>(null) }
     var restoreFocus by remember { mutableStateOf(false) }
     val controls = remember { FocusRequester() }
-    val list = rememberLazyListState()
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = state.currentIndex.coerceAtLeast(0))
     val keys = remember(state.queue) {
         val occurrences = mutableMapOf<String, Int>()
         state.queue.map { track ->
@@ -39,39 +40,12 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer, modifie
         }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TvFilterChip(
-                    label = if (locked) "Unlock queue" else "Lock queue",
-                    selected = locked,
-                    onClick = { locked = !locked },
-                    modifier = Modifier.focusRequester(controls),
-                )
-                if (!locked && state.queue.size > 1) {
-                    TvFilterChip("Clear upcoming", selected = false, onClick = player::clearUpcoming)
-                    TvFilterChip("Keep current", selected = false, onClick = player::clearQueueKeepCurrent)
-                }
-            }
-            if (!locked && state.queue.isNotEmpty()) {
-                Text(
-                    text = "Hold Select or Menu to reorder",
-                    fontSize = 12.sp,
-                    color = TvColors.Muted,
-                )
-            }
-        }
         if (state.queue.isEmpty()) {
             TvMessage("Your queue is empty.")
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 state = list,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
             ) {
                 itemsIndexed(state.queue, key = { index, _ -> keys[index] }) { index, track ->
                     val current = index == state.currentIndex
@@ -82,11 +56,20 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer, modifie
                         artworkUrl = track.artworkUrl,
                         onClick = { player.seekToQueueItem(index) },
                         highlighted = current,
-                        badge = if (current) "PLAYING" else dur,
+                        badge = if (current) "Playing" else dur,
                         onLongClickOrMenu = if (locked) null else ({ actionKey = keys[index] }),
                     )
                 }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!locked && state.queue.size > 1) TvPillButton("Clear up next", player::clearUpcoming, icon = Icons.Rounded.Close)
+            TvPillButton(
+                label = if (locked) "Unlock order" else "Lock order",
+                onClick = { locked = !locked },
+                modifier = Modifier.focusRequester(controls),
+                icon = if (locked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+            )
         }
     }
     val index = keys.indexOf(actionKey)

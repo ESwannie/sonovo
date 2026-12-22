@@ -13,29 +13,24 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +73,7 @@ fun TvLocalMusicScreen(
     var groupId by rememberSaveable { mutableStateOf<String?>(null) }
     var selection by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var optionsOpen by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     var drawerTrack by remember { mutableStateOf<GeneratedTrack?>(null) }
     var fullTrackActions by remember { mutableStateOf<PlayableTrack?>(null) }
     var playlistDialog by remember { mutableStateOf(false) }
@@ -136,8 +132,12 @@ fun TvLocalMusicScreen(
         if (ascending) sorted else sorted.reversed()
     }
     val selectedTracks = tracks.filter { it.url in selection }
-    BackHandler(groupId != null || selection.isNotEmpty()) {
-        if (selection.isNotEmpty()) selection = emptyList() else groupId = null
+    BackHandler(groupId != null || selection.isNotEmpty() || searching) {
+        when {
+            selection.isNotEmpty() -> selection = emptyList()
+            searching -> { searching = false; query = "" }
+            else -> groupId = null
+        }
     }
     fun play(index: Int, shuffle: Boolean = false) {
         viewModel.playTracks(displayed, index, group?.title ?: "Device music", shuffle)
@@ -145,65 +145,37 @@ fun TvLocalMusicScreen(
     }
 
     Column(Modifier.fillMaxSize().tvFocusContainer(groupId), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvScreenHeader(
-            title = group?.title ?: "Device Music",
-            subtitle = "${displayed.size} tracks",
-            onBack = if (groupId != null) ({ groupId = null }) else null,
-            actions = {
-                TvTextField(query, { query = it }, label = "Filter tracks…", searchIcon = true, modifier = Modifier.width(240.dp))
-                if (displayed.isNotEmpty()) {
-                    TvPillButton("Play", { play(0) }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                    TvPillButton("Shuffle", { play(0, true) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
-                }
-                TvIconCircleButton(Icons.Rounded.Tune, "Device music options", { optionsOpen = true }, size = 42.dp)
-            },
-        )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp).focusRestorer(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf("Songs", "Albums", "Artists", "Folders", "Playlists", "Liked").forEach { value ->
-                TvFilterChip(
-                    label = value,
-                    selected = tab == value,
-                    onClick = { tab = value; groupId = null; selection = emptyList() },
-                )
+        val actions: @Composable RowScope.() -> Unit = {
+            if (displayed.isNotEmpty()) {
+                TvPillButton("Play", { play(0) }, icon = Icons.Rounded.PlayArrow)
+                TvPillButton("Shuffle", { play(0, true) }, icon = Icons.Rounded.Shuffle)
             }
-            val label = sort.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
-            TvFilterChip(
-                label = "Sort: $label ${if (ascending) "↑" else "↓"}",
-                selected = false,
-                icon = Icons.AutoMirrored.Rounded.Sort,
-                onClick = {
-                    sort = nextEnum(sort, LocalSortMode.entries)
-                    LocalSortMemory.save(context, sort, ascending)
-                },
-            )
+            TvIconCircleButton(Icons.Rounded.MoreHoriz, "Sort, search and options", { optionsOpen = true })
         }
+        if (group != null) {
+            TvScreenHeader(group.title, subtitle = "${displayed.size} tracks", actions = actions)
+        } else {
+            TvLibraryHeader("tv_local_music", onNavigate, actions)
+            TvChipBar(listOf("Songs", "Albums", "Artists", "Folders", "Playlists", "Liked"), tab, { tab = it; selection = emptyList() }, { it })
+        }
+        if (searching) TvTextField(query, { query = it }, label = "Search music on this TV", searchIcon = true)
 
         if (permissionDenied) TvMessage("Audio permission was denied. You can still add folders with the file picker.")
 
         if (selection.isNotEmpty()) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TvFilterChip("Clear (${selection.size})", selected = true, onClick = { selection = emptyList() })
-                TvFilterChip("Play next", selected = false, onClick = { viewModel.playNext(selectedTracks); selection = emptyList() })
-                TvFilterChip("Add to queue", selected = false, onClick = { viewModel.addToQueue(selectedTracks); selection = emptyList() })
-                TvFilterChip("Like", selected = false, onClick = { viewModel.setAllOfflineLiked(selectedTracks, true); selection = emptyList() })
-                TvFilterChip("Add to playlist", selected = false, onClick = { addSelection = true })
-                TvFilterChip("Remove", selected = false, onClick = { removeConfirm = true })
+            FlowRow {
+                TvPillButton("Clear (${selection.size})", { selection = emptyList() })
+                TvPillButton("Play next", { viewModel.playNext(selectedTracks); selection = emptyList() })
+                TvPillButton("Add to queue", { viewModel.addToQueue(selectedTracks); selection = emptyList() })
+                TvPillButton("Like", { viewModel.setAllOfflineLiked(selectedTracks, true); selection = emptyList() })
+                TvPillButton("Add to playlist", { addSelection = true })
+                TvPillButton("Remove", { removeConfirm = true })
             }
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = TvListPadding,
         ) {
             if (tab == "Folders" && groupId == null) item(key = "folders") { TvLocalFoldersPanel() }
             if (state.isLoading) item(key = "loading") { TvMessage("Loading device music…") }
@@ -228,7 +200,7 @@ fun TvLocalMusicScreen(
             } else if (groups.isEmpty() && tab !in listOf("Songs", "Liked") && groupId == null) {
                 item(key = "empty_groups") { TvMessage("No ${tab.lowercase()} yet.") }
             } else {
-                if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a music folder or enable auto scan in Options.") }
+                if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a folder in the Folders tab, or turn on Scan automatically in the options.") }
                 itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
                     val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
                     val isSelected = track.url in selection
@@ -244,14 +216,6 @@ fun TvLocalMusicScreen(
                         badge = track.durationMs?.takeIf { it > 0L }?.let(::tvTime),
                         onClick = { play(index) },
                         onLongClickOrMenu = { drawerTrack = track },
-                        trailing = {
-                            TvIconCircleButton(
-                                icon = Icons.Rounded.MoreVert,
-                                contentDescription = "Track options",
-                                onClick = { drawerTrack = track },
-                                size = 40.dp,
-                            )
-                        },
                     )
                 }
             }
@@ -259,10 +223,10 @@ fun TvLocalMusicScreen(
     }
 
     if (optionsOpen) {
-        TvSlideOverDrawer(title = "Device Music Options", onDismiss = { optionsOpen = false }) {
+        TvSlideOverDrawer(title = "On this TV", onDismiss = { optionsOpen = false }) {
             item {
                 TvSettingRow(
-                    title = "Auto scan device audio",
+                    title = "Scan automatically",
                     checked = autoScan,
                     onClick = {
                         if (autoScan || viewModel.hasAudioPermission()) viewModel.setAutoScanEnabled(!autoScan)
@@ -272,12 +236,23 @@ fun TvLocalMusicScreen(
             }
             item {
                 TvSettingRow(
-                    title = "Hide non-music audio",
-                    subtitle = "Skip short voice notes and ringtones",
+                    title = "Skip short sounds",
+                    subtitle = "Voice notes and ringtones",
                     checked = filterNonMusic,
                     onClick = { viewModel.setFilterNonMusicAudio(!filterNonMusic) },
                 )
             }
+            item {
+                TvSettingRow(
+                    title = "Sort",
+                    value = sort.tvLabel(),
+                    onClick = {
+                        sort = nextEnum(sort, LocalSortMode.entries)
+                        LocalSortMemory.save(context, sort, ascending)
+                    },
+                )
+            }
+            item { TvSettingRow("Search", { optionsOpen = false; searching = true }, icon = Icons.Rounded.Search) }
             item {
                 TvSettingRow(
                     title = "Sort direction",
@@ -338,7 +313,7 @@ fun TvLocalMusicScreen(
     }
     fullTrackActions?.let { playable -> TvTrackActions(playable, { fullTrackActions = null }) }
 
-    if (playlistDialog) TvPlayerDialog(if (rename) "Rename offline playlist" else "New offline playlist", { playlistDialog = false }) {
+    if (playlistDialog) TvSlideOverDrawer(if (rename) "Rename offline playlist" else "New offline playlist", { playlistDialog = false }) {
         item { TvTextField(playlistName, { playlistName = it }, label = "Playlist name") }
         if (playlistName.isNotBlank()) item {
             TvPillButton("Save", {
@@ -348,7 +323,7 @@ fun TvLocalMusicScreen(
             }, style = TvPillStyle.Primary, icon = Icons.Rounded.Add)
         }
     }
-    if (addSelection) TvPlayerDialog("Add selected songs", { addSelection = false }) {
+    if (addSelection) TvSlideOverDrawer("Add selected songs", { addSelection = false }) {
         if (offlinePlaylists.isEmpty()) item { TvMessage("Create an offline playlist first.") }
         items(offlinePlaylists, key = { it.id }) { playlist ->
             TvSettingRow(playlist.name, onClick = {
@@ -358,23 +333,27 @@ fun TvLocalMusicScreen(
             })
         }
     }
-    if (playlistDelete && currentOffline != null) TvPlayerDialog("Delete ${currentOffline.name}?", { playlistDelete = false }) {
-        item {
-            TvPillButton("Delete playlist", {
-                viewModel.deleteOfflinePlaylist(currentOffline.id)
-                playlistDelete = false
-                groupId = null
-            }, style = TvPillStyle.Wine)
-        }
-    }
-    if (removeConfirm) TvPlayerDialog("Remove ${selection.size} songs?", { removeConfirm = false }) {
-        item {
-            TvPillButton("Remove", {
-                if (currentOffline != null) selectedTracks.forEach { viewModel.removeTrackFromOfflinePlaylist(currentOffline.id, it.url) }
-                else viewModel.removeTracksFromLibrary(selectedTracks)
-                removeConfirm = false
-                selection = emptyList()
-            }, style = TvPillStyle.Wine)
-        }
-    }
+    if (playlistDelete && currentOffline != null) TvConfirmDrawer(
+        title = "Delete ${currentOffline.name}?",
+        message = "The songs stay on this TV.",
+        confirmLabel = "Delete playlist",
+        onConfirm = {
+            viewModel.deleteOfflinePlaylist(currentOffline.id)
+            playlistDelete = false
+            groupId = null
+        },
+        onDismiss = { playlistDelete = false },
+    )
+    if (removeConfirm) TvConfirmDrawer(
+        title = "Remove ${selection.size} songs?",
+        message = if (currentOffline != null) "They leave this playlist." else "They leave your library.",
+        confirmLabel = "Remove",
+        onConfirm = {
+            if (currentOffline != null) selectedTracks.forEach { viewModel.removeTrackFromOfflinePlaylist(currentOffline.id, it.url) }
+            else viewModel.removeTracksFromLibrary(selectedTracks)
+            removeConfirm = false
+            selection = emptyList()
+        },
+        onDismiss = { removeConfirm = false },
+    )
 }

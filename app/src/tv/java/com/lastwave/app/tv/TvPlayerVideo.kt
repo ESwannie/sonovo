@@ -89,7 +89,7 @@ internal fun TvPlayerVideoDialog(
         }
         LaunchedEffect(Unit) { close.requestFocus() }
     }
-    if (quality) TvPlayerDialog("Video quality", { quality = false }) {
+    if (quality) TvSlideOverDrawer("Video quality", { quality = false }) {
         item { TvButton("Auto", { viewModel.selectQuality(null); quality = false }, Modifier.fillMaxWidth()) }
         val ready = video as? SyncedVideoUiState.Ready
         items(ready?.bundle?.availableStreams.orEmpty().distinctBy { it.height }.sortedByDescending { it.height ?: 0 }) { stream ->
@@ -104,13 +104,13 @@ private fun TvPlayerVideoPicker(viewModel: SyncedVideoViewModel, track: Playable
     val picker by viewModel.videoPickerState.collectAsStateWithLifecycle()
     var link by remember(track) { mutableStateOf("") }
     var invalidLink by remember { mutableStateOf(false) }
-    if (picker != VideoPickerUiState.Hidden) TvPlayerDialog("Choose a music video", viewModel::dismissVideoPicker) {
+    if (picker != VideoPickerUiState.Hidden) TvSlideOverDrawer("Choose a music video", viewModel::dismissVideoPicker) {
         item { TvTextField(link, { link = it; invalidLink = false }, label = "YouTube link or video ID", isError = invalidLink) }
         if (link.isNotBlank()) item { TvButton("Use video link", { invalidLink = !viewModel.selectVideoUrl(link) }, Modifier.fillMaxWidth()) }
         item { TvButton("Use automatic match", viewModel::clearVideoOverride, Modifier.fillMaxWidth()) }
         when (val state = picker) {
             VideoPickerUiState.Hidden -> Unit
-            VideoPickerUiState.Loading -> item { Text("Searching for music videos…", style = MaterialTheme.typography.bodyLarge) }
+            VideoPickerUiState.Loading -> item { TvMessage("Searching for music videos…") }
             is VideoPickerUiState.Error -> item { TvMessage(state.message) { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) } }
             is VideoPickerUiState.Results -> items(state.candidates, key = { it.videoId }) { candidate ->
                 TvButton("${candidate.title} · ${candidate.channel}", { viewModel.selectVideo(candidate) }, Modifier.fillMaxWidth())

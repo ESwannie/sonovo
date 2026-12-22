@@ -281,7 +281,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             }
             .respectCacheHeaders(false)
             .allowHardware(true)
-            .crossfade(150)
+            .crossfade(if (BuildConfig.ANDROID_TV) 0 else 150)
             .build()
         cacheTrackingImageLoader = imageLoader
         applicationScope.launch(Dispatchers.IO) { refreshArtworkCacheUsage() }
@@ -306,6 +306,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
 
     private companion object {
         const val ORPHAN_TEMP_MAX_AGE_MS = 6L * 60 * 60 * 1000
-        const val OPTIONAL_STARTUP_DELAY_MS = 2_500L
+        // A TV box is still drawing its first screens at 2.5 s, and this work would stall them.
+        val OPTIONAL_STARTUP_DELAY_MS = if (BuildConfig.ANDROID_TV) 10_000L else 2_500L
     }
 }

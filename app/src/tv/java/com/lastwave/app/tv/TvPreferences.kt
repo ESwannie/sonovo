@@ -1,53 +1,102 @@
 package com.lastwave.app.tv
 
+import androidx.compose.ui.text.font.FontFamily
 import com.lastwave.app.data.local.*
+import com.lastwave.app.playback.LoudnessMode
+import com.lastwave.app.playback.LoudnessSettings
 import com.lastwave.app.playback.haptics.*
 import com.lastwave.app.ui.player.LyricsStyle
 import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.theme.appFontFamily
 
-internal fun tvPreferences(misc: MiscSettings, vm: SettingsViewModel): List<TvPreference> = listOf(
-    TvPreference("Spotify Playlists Sync Enabled", enabled(misc.spotifyPlaylistsSyncEnabled)) { vm.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) },
-    TvPreference("Recommendation Source", misc.recommendationSource.name) { vm.setRecommendationSource(nextEnum(misc.recommendationSource, RecommendationSource.entries)) },
-    TvPreference("Dynamic Now Playing", enabled(misc.dynamicNowPlayingEnabled)) { vm.setDynamicNowPlaying(!misc.dynamicNowPlayingEnabled) },
-    TvPreference("Collapsing Nav Bar", enabled(misc.collapsingNavBar)) { vm.setCollapsingNavBar(!misc.collapsingNavBar) },
-    TvPreference("Hi Res Start", misc.hiResStart.name) { vm.setHiResStart(nextEnum(misc.hiResStart, HiResStart.entries)) },
-    TvPreference("Wifi Streaming Quality", misc.wifiStreamingQuality.toString()) { vm.setWifiStreamingQuality(nextEnum(misc.wifiStreamingQuality, listOf(28, 27, 6, 5, -1, 4))) },
-    TvPreference("Cellular Streaming Quality", misc.cellularStreamingQuality.toString()) { vm.setCellularStreamingQuality(nextEnum(misc.cellularStreamingQuality, listOf(0, 28, 27, 6, 5, -1, 4))) },
-    TvPreference("Download Quality", misc.downloadQuality.toString()) { vm.setDownloadQuality(nextEnum(misc.downloadQuality, listOf(-2, 28, 27, 7, 6, 5, -1, 4))) },
-    TvPreference("Studio Master Clarity", enabled(misc.isStudioMasterClarityEnabled)) { vm.setStudioMasterClarity(!misc.isStudioMasterClarityEnabled) },
-    TvPreference("System Effects Mode", enabled(misc.systemEffectsMode)) { vm.setSystemEffectsMode(!misc.systemEffectsMode) },
-    TvPreference("Music Video Enabled", enabled(misc.musicVideoEnabled)) { vm.setMusicVideoEnabled(!misc.musicVideoEnabled) },
-    TvPreference("Show Auto Eq In Volume Panel", enabled(misc.showAutoEqInVolumePanel)) { vm.setShowAutoEqInVolumePanel(!misc.showAutoEqInVolumePanel) },
-    TvPreference("Button Now Playing Enabled", enabled(misc.buttonNowPlayingEnabled)) { vm.setButtonNowPlayingEnabled(!misc.buttonNowPlayingEnabled) },
-    TvPreference("Music Haptics Enabled", enabled(misc.musicHapticsEnabled)) { vm.setMusicHapticsEnabled(!misc.musicHapticsEnabled) },
-    TvPreference("Music Haptics Mode", misc.musicHapticsMode.name) { vm.setMusicHapticsMode(nextEnum(misc.musicHapticsMode, MusicHapticsMode.entries)) },
-    TvPreference("Music Haptics Intensity", misc.musicHapticsIntensity.name) { vm.setMusicHapticsIntensity(nextEnum(misc.musicHapticsIntensity, MusicHapticsIntensity.entries)) },
-    TvPreference("Music Haptics Engine Mode", misc.musicHapticsEngineMode.name) { vm.setMusicHapticsEngineMode(nextEnum(misc.musicHapticsEngineMode, MusicHapticsEngineMode.entries)) },
-    TvPreference("Music Haptics Pause On Battery Saver", enabled(misc.musicHapticsPauseOnBatterySaver)) { vm.setMusicHapticsPauseOnBatterySaver(!misc.musicHapticsPauseOnBatterySaver) },
-    TvPreference("Clarity Preset", misc.clarityPreset.toString()) { vm.setClarityPreset(nextEnum(misc.clarityPreset, (0..3).toList())) },
-    TvPreference("Clarity Atmos Bypass", enabled(misc.clarityAtmosBypass)) { vm.setClarityAtmosBypass(!misc.clarityAtmosBypass) },
-    TvPreference("Podcasts Enabled", enabled(misc.podcastsEnabled)) { vm.setPodcastsEnabled(!misc.podcastsEnabled) },
-    TvPreference("Stop Playback On Task Removed", enabled(misc.stopPlaybackOnTaskRemoved)) { vm.setStopPlaybackOnTaskRemoved(!misc.stopPlaybackOnTaskRemoved) },
-    TvPreference("Pause On Zero Volume", enabled(misc.pauseOnZeroVolume)) { vm.setPauseOnZeroVolume(!misc.pauseOnZeroVolume) },
-    TvPreference("Word By Word Lyrics", enabled(misc.wordByWordLyrics)) { vm.setWordByWordLyrics(!misc.wordByWordLyrics) },
-    TvPreference("Lyrics Provider", misc.lyricsProvider.name) { vm.setLyricsProvider(nextEnum(misc.lyricsProvider, LyricsProvider.entries)) },
-    TvPreference("Autoplay Similar Enabled", enabled(misc.autoplaySimilarEnabled)) { vm.setAutoplaySimilarEnabled(!misc.autoplaySimilarEnabled) },
-    TvPreference("Crossfade Enabled", enabled(misc.crossfadeEnabled)) { vm.setCrossfadeEnabled(!misc.crossfadeEnabled) },
-    TvPreference("Crossfade Seconds", misc.crossfadeSeconds.toString()) { vm.setCrossfadeSeconds(nextEnum(misc.crossfadeSeconds, (1..12).toList())) },
-    TvPreference("Seekbar Style", misc.seekbarStyle.name) { vm.setSeekbarStyle(nextEnum(misc.seekbarStyle, SeekbarStyle.entries)) },
-    TvPreference("Wavy Seekbar Enabled", enabled(misc.wavySeekbarEnabled)) { vm.setWavySeekbarEnabled(!misc.wavySeekbarEnabled) },
-    TvPreference("Rotating Background Enabled", enabled(misc.rotatingBackgroundEnabled)) { vm.setRotatingBackgroundEnabled(!misc.rotatingBackgroundEnabled) },
-    TvPreference("Now Playing Background Style", misc.nowPlayingBackgroundStyle.name) { vm.setNowPlayingBackgroundStyle(nextEnum(misc.nowPlayingBackgroundStyle, NowPlayingBackgroundStyle.entries)) },
-    TvPreference("Now Playing Monet Mode", misc.nowPlayingMonetMode.name) { vm.setNowPlayingMonetMode(nextEnum(misc.nowPlayingMonetMode, NowPlayingMonetMode.entries)) },
-    TvPreference("Lyrics Style", misc.lyricsStyle.name) { vm.setLyricsStyle(nextEnum(misc.lyricsStyle, LyricsStyle.entries)) },
-    TvPreference("Lyrics Centered", enabled(misc.lyricsCentered)) { vm.setLyricsCentered(!misc.lyricsCentered) },
-    TvPreference("Lyrics Rotating Background Enabled", enabled(misc.lyricsRotatingBackgroundEnabled)) { vm.setLyricsRotatingBackgroundEnabled(!misc.lyricsRotatingBackgroundEnabled) },
-    TvPreference("Fluid Beat Sync Enabled", enabled(misc.fluidBeatSyncEnabled)) { vm.setFluidBeatSyncEnabled(!misc.fluidBeatSyncEnabled) },
-    TvPreference("Keep Lyrics Screen Awake", enabled(misc.keepLyricsScreenAwake)) { vm.setKeepLyricsScreenAwake(!misc.keepLyricsScreenAwake) },
-    TvPreference("Lyrics Buttons Auto Hide Seconds", misc.lyricsButtonsAutoHideSeconds.toString()) { vm.setLyricsButtonsAutoHideSeconds(nextEnum(misc.lyricsButtonsAutoHideSeconds, listOf(0, 3, 5, 10, 15, 30))) },
-    TvPreference("Canvas Enabled", enabled(misc.canvasEnabled)) { vm.setCanvasEnabled(!misc.canvasEnabled) },
-    TvPreference("Canvas Full Bleed", enabled(misc.canvasFullBleed)) { vm.setCanvasFullBleed(!misc.canvasFullBleed) },
-    TvPreference("Canvas Gradient Blur Enabled", enabled(misc.canvasGradientBlurEnabled)) { vm.setCanvasGradientBlurEnabled(!misc.canvasGradientBlurEnabled) },
-    TvPreference("Canvas Over Cellular", enabled(misc.canvasOverCellular)) { vm.setCanvasOverCellular(!misc.canvasOverCellular) },
-    TvPreference("Download Lyrics", enabled(misc.downloadLyrics)) { vm.setDownloadLyrics(!misc.downloadLyrics) },
+internal class TvOption(val label: String, val selected: Boolean, val font: FontFamily? = null, val select: () -> Unit)
+
+/** One settings row: a switch when [checked] is set, a picker when it has [options], otherwise a link. */
+internal class TvPreference(
+    val title: String,
+    val value: String? = null,
+    val checked: Boolean? = null,
+    val subtitle: String? = null,
+    val options: List<TvOption> = emptyList(),
+    val onClick: () -> Unit = {},
+)
+
+internal fun Enum<*>.tvLabel(): String = name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
+internal fun <T> nextEnum(value: T, values: List<T>): T = values[(values.indexOf(value) + 1).mod(values.size)]
+
+private fun toggle(title: String, checked: Boolean, subtitle: String? = null, set: (Boolean) -> Unit) =
+    TvPreference(title, checked = checked, subtitle = subtitle) { set(!checked) }
+
+private fun <T> choice(
+    title: String,
+    current: T,
+    entries: List<T>,
+    label: (T) -> String,
+    subtitle: String? = null,
+    font: (T) -> FontFamily? = { null },
+    set: (T) -> Unit,
+) = TvPreference(title, label(current), subtitle = subtitle, options = entries.map { TvOption(label(it), it == current, font(it)) { set(it) } })
+
+private fun quality(value: Int) = when (value) {
+    -2 -> "Ask each time"
+    28 -> "Dolby Atmos"
+    27 -> "Hi-res lossless"
+    6 -> "CD lossless"
+    5 -> "Standard, 320 kbps"
+    4 -> "Data saver"
+    else -> "YouTube Music"
+}
+
+internal fun tvSoundPreferences(misc: MiscSettings, loudness: LoudnessSettings, vm: SettingsViewModel) = listOf(
+    choice("Streaming quality", misc.wifiStreamingQuality, listOf(28, 27, 6, 5, -1, 4), ::quality, set = vm::setWifiStreamingQuality),
+    choice("When a song starts", misc.hiResStart, HiResStart.entries, { it.title }, set = vm::setHiResStart),
+    toggle("Clearer sound", misc.isStudioMasterClarityEnabled, "Studio Master clarity", vm::setStudioMasterClarity),
+    choice("Sound tuned for", misc.clarityPreset, (0..3).toList(), { listOf("Reference", "Speaker", "Headphones", "DAC")[it.coerceIn(0, 3)] }, set = vm::setClarityPreset),
+    toggle("Leave spatial audio alone", misc.clarityAtmosBypass, set = vm::setClarityAtmosBypass),
+    choice("Even out loudness", loudness.mode, LoudnessMode.entries, { it.tvLabel() }, set = vm::setLoudnessMode),
+    choice("Loudness boost", loudness.preampDb, (-12..12).map(Int::toFloat), { if (it == 0f) "None" else "%+.0f dB".format(it) }, set = vm::setLoudnessPreamp),
+    toggle("System sound effects", misc.systemEffectsMode, set = vm::setSystemEffectsMode),
+)
+
+internal fun tvHapticPreferences(misc: MiscSettings, vm: SettingsViewModel) = listOf(
+    toggle("Music haptics", misc.musicHapticsEnabled, set = vm::setMusicHapticsEnabled),
+    choice("Haptics style", misc.musicHapticsMode, MusicHapticsMode.entries, { it.tvLabel() }, set = vm::setMusicHapticsMode),
+    choice("Haptics strength", misc.musicHapticsIntensity, MusicHapticsIntensity.entries, { it.tvLabel() }, set = vm::setMusicHapticsIntensity),
+    choice("Haptics engine", misc.musicHapticsEngineMode, MusicHapticsEngineMode.entries, { it.tvLabel() }, set = vm::setMusicHapticsEngineMode),
+)
+
+internal fun tvPlaybackPreferences(misc: MiscSettings, vm: SettingsViewModel) = listOf(
+    toggle("Keep playing similar songs", misc.autoplaySimilarEnabled, set = vm::setAutoplaySimilarEnabled),
+    choice(
+        "Recommendations from",
+        misc.recommendationSource,
+        RecommendationSource.entries,
+        { if (it == RecommendationSource.SPOTIFY) "Spotify" else "YouTube Music" },
+        set = vm::setRecommendationSource,
+    ),
+    toggle("Word by word lyrics", misc.wordByWordLyrics, set = vm::setWordByWordLyrics),
+    choice("Lyrics source", misc.lyricsProvider, LyricsProvider.entries, { it.title }, set = vm::setLyricsProvider),
+    toggle("Music videos", misc.musicVideoEnabled, set = vm::setMusicVideoEnabled),
+    toggle("Podcasts", misc.podcastsEnabled, set = vm::setPodcastsEnabled),
+    toggle("Pause when the volume is zero", misc.pauseOnZeroVolume, set = vm::setPauseOnZeroVolume),
+    toggle("Stop when the app is closed", misc.stopPlaybackOnTaskRemoved, set = vm::setStopPlaybackOnTaskRemoved),
+)
+
+internal fun tvLookPreferences(misc: MiscSettings, vm: SettingsViewModel) = listOf(
+    choice("Font", misc.appFont, AppFont.entries, { it.title }, font = ::appFontFamily, set = vm::setAppFont),
+    toggle("Bold text", misc.useBoldFont, set = vm::setUseBoldFont),
+    choice("Lyrics style", misc.lyricsStyle, LyricsStyle.entries, { it.displayName }, set = vm::setLyricsStyle),
+    toggle("Centre lyrics", misc.lyricsCentered, set = vm::setLyricsCentered),
+    choice(
+        "Language",
+        AppLanguage.fromTag(misc.appLanguageTag),
+        AppLanguage.SELECTABLE,
+        { it.nativeDisplayName() },
+        set = vm::setAppLanguage,
+    ),
+)
+
+internal fun tvDownloadPreferences(misc: MiscSettings, vm: SettingsViewModel) = listOf(
+    choice("Download quality", misc.downloadQuality, listOf(-2, 28, 27, 7, 6, 5, -1, 4), ::quality, set = vm::setDownloadQuality),
+    toggle("Download lyrics too", misc.downloadLyrics, set = vm::setDownloadLyrics),
 )

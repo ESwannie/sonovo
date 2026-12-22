@@ -3,54 +3,49 @@
 package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -67,7 +62,9 @@ import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import kotlinx.coroutines.delay
 
-internal val LocalTvRailFocused = staticCompositionLocalOf { false }
+/** Holds the state itself, so a rail focus change recomposes nothing that merely needs to check it. */
+internal val LocalTvRailFocus = staticCompositionLocalOf { FocusRequester() }
+internal val LocalTvRailFocused = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 
 private data class TvRailDestination(
     val label: String,
@@ -82,17 +79,14 @@ fun TvApp() {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val player: PlayerViewModel = hiltViewModel()
-    val chrome by player.chromeState.collectAsStateWithLifecycle()
     val artwork: ArtworkViewModel = hiltViewModel()
     val cellular by artwork.isCellular.collectAsStateWithLifecycle()
-    val ambientState = remember { TvAmbientState() }
     var addTrack by remember { mutableStateOf<PlayableTrack?>(null) }
     var playbackNotice by remember { mutableStateOf<String?>(null) }
-    var railFocused by remember { mutableStateOf(false) }
-    var focusContentSignal by remember { mutableIntStateOf(0) }
+    val railFocused = remember { mutableStateOf(false) }
+    val railProgress = animateFloatAsState(if (railFocused.value) 1f else 0f, tween(140), label = "tvRail")
     val contentFocus = remember { FocusRequester() }
     val railFocus = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
     val bridge: AppRouteNavBridge = hiltViewModel()
     val pendingRoute by bridge.routeNavigator.pendingRoute.collectAsStateWithLifecycle()
     val artists: ArtistAlbumNavBridge = hiltViewModel()
@@ -102,6 +96,13 @@ fun TvApp() {
     val seed by mixes.mixLauncher.pendingSeed.collectAsStateWithLifecycle()
     val navigate: (String) -> Unit = { target -> nav.navigate(target) { launchSingleTop = true } }
 
+    // Android hands focus to the first thing it finds while a page is swapped out, which is the menu.
+    val pageChanging = remember(entry?.id) { mutableStateOf(true) }
+    LaunchedEffect(entry?.id) {
+        repeat(6) { withFrameNanos { } }
+        pageChanging.value = false
+        if (railFocused.value) runCatching { contentFocus.requestFocus() }
+    }
     LaunchedEffect(pendingRoute, route) {
         val target = pendingRoute
         if (target != null && route != null && route != Screen.Splash.route && route != Screen.Login.route) {
@@ -131,32 +132,13 @@ fun TvApp() {
     LaunchedEffect(seed) { if (seed != null) navigate(Screen.Create.route) }
 
     val fullBleed = route == null || route == Screen.Splash.route || route == Screen.Login.route || route == "tv_player"
-    LaunchedEffect(fullBleed) {
-        if (fullBleed) railFocused = false
-    }
-    LaunchedEffect(focusContentSignal) {
-        if (focusContentSignal > 0 && !fullBleed) {
-            // Wait briefly for the new destination's first focusable item to lay out, then collapse the rail.
-            delay(32L)
-            runCatching { contentFocus.requestFocus() }
-            withFrameNanos { }
-            if (railFocused) {
-                focusManager.moveFocus(FocusDirection.Right)
-            }
-        }
-    }
-    BackHandler(enabled = railFocused && !fullBleed) {
-        runCatching { contentFocus.requestFocus() }
-    }
-
     val railItems = remember {
         listOf(
             TvRailDestination("Search", Screen.Search.createRoute(), Icons.Rounded.Search) { it?.startsWith("search") == true },
             TvRailDestination("Home", Screen.MainShell.route, Icons.Rounded.Home) { it == Screen.MainShell.route },
-            TvRailDestination("Library", Screen.Playlist.route, Icons.Rounded.LibraryMusic) { it == Screen.Playlist.route },
-            TvRailDestination("SoundCloud", Screen.SoundCloud.route, Icons.Rounded.Cloud) { it == Screen.SoundCloud.route || it == Screen.SoundCloudLogin.route },
+            TvRailDestination("Library", Screen.Playlist.route, Icons.Rounded.LibraryMusic) { it in TvLibraryRoutes },
             TvRailDestination("Explore", "tv_explore", Icons.Rounded.Explore) { it == "tv_explore" },
-            TvRailDestination("Settings", Screen.Settings.route, Icons.Rounded.Settings) { it == Screen.Settings.route },
+            TvRailDestination("Settings", Screen.Settings.route, Icons.Rounded.Tune) { it == Screen.Settings.route },
         )
     }
 
@@ -167,432 +149,207 @@ fun TvApp() {
         LocalArtworkViewModel provides artwork,
         LocalArtworkCellular provides cellular,
         LocalLiquidGlass provides false,
-        LocalTvAmbientState provides ambientState,
         LocalTvRailFocused provides railFocused,
+        LocalTvRailFocus provides railFocus,
     ) {
         TvTheme {
-            TvAmbientArtworkEffect(ambientState.overrideArtworkUrl ?: chrome.current?.artworkUrl)
-            TvAmbientBackdrop {
-                val railExpandProgress by animateFloatAsState(
-                    targetValue = if (!fullBleed && railFocused) 1f else 0f,
-                    animationSpec = tween(durationMillis = 260, easing = TvRailEasing),
-                    label = "tvRailExpandProgress",
-                )
-                val railWidth = lerp(TvRailCollapsedWidth, TvRailExpandedWidth, railExpandProgress)
-
-                // Flex Row layout matching tv-redesign-mockup.html (.tv-app { display: flex }):
-                // expanding the sidebar pushes and resizes the content area smoothly instead of covering it.
-                Row(Modifier.fillMaxSize()) {
-                    if (!fullBleed) {
-                        TvCollapsibleRail(
-                            items = railItems,
-                            currentRoute = route,
-                            currentTrack = chrome.current,
-                            isPlaying = chrome.isPlaying,
-                            expandProgress = railExpandProgress,
-                            railWidth = railWidth,
-                            railFocus = railFocus,
-                            contentFocus = contentFocus,
-                            onRailFocusChanged = { railFocused = it },
-                            onSelectRoute = { target ->
-                                // Always open the chosen top-level destination cleanly instead of restoring stale nested sub-screens.
-                                nav.navigate(target) {
+            Box(Modifier.fillMaxSize().background(TvColors.Obsidian)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (fullBleed) Modifier
+                            else Modifier.padding(
+                                start = TvRailCollapsedWidth + TvRailContentGap,
+                                end = TvOverscanHorizontal - TvGutter,
+                                // Home scrolls right up to the screen edge and brings its own top margin.
+                                top = if (route == Screen.MainShell.route) 0.dp else TvOverscanVertical,
+                            ),
+                        )
+                        .graphicsLayer {
+                            // The page shrinks to sit beside the open menu, so nothing is covered and nothing re-measures.
+                            val scale = 1f - railProgress.value * (TvRailExpandedWidth - TvRailCollapsedWidth).toPx() / size.width
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = TransformOrigin(1f, 0.5f)
+                        }
+                        .focusRequester(contentFocus)
+                        .focusRestorer()
+                        .focusGroup(),
+                ) {
+                    TvNavHost(nav)
+                }
+                if (!fullBleed) {
+                    TvRail(
+                        items = railItems,
+                        currentRoute = route,
+                        player = player,
+                        railFocused = railFocused,
+                        progress = railProgress,
+                        pageChanging = pageChanging,
+                        contentFocus = contentFocus,
+                        onSelect = { destination ->
+                            if (destination.matches(route)) {
+                                runCatching { contentFocus.requestFocus() }
+                            } else {
+                                // Lets the new screen claim focus as soon as it is laid out.
+                                railFocused.value = false
+                                nav.navigate(destination.route) {
                                     popUpTo(Screen.MainShell.route) { inclusive = false }
                                     launchSingleTop = true
                                 }
-                                focusContentSignal++
-                            },
-                            onOpenPlayer = {
-                                railFocused = false
-                                navigate("tv_player")
-                            },
-                            modifier = Modifier.zIndex(2f),
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clipToBounds(),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .then(
-                                    if (fullBleed) Modifier
-                                    else Modifier.padding(
-                                        start = TvRailContentGap,
-                                        end = TvOverscanHorizontal,
-                                        top = TvOverscanVertical,
-                                        bottom = TvOverscanVertical,
-                                    ),
-                                )
-                                .focusRequester(contentFocus)
-                                .focusRestorer()
-                                .focusGroup(),
-                        ) {
-                            TvNavHost(nav)
-                        }
-
-                        if (!fullBleed && railExpandProgress > 0.005f) {
-                            // Subtle feathered shadow cast off the expanded rail's right edge onto the resized content.
-                            Box(
-                                Modifier
-                                    .align(Alignment.CenterStart)
-                                    .width(44.dp)
-                                    .fillMaxHeight()
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(
-                                                Color.Black.copy(alpha = 0.45f * railExpandProgress),
-                                                Color.Transparent,
-                                            ),
-                                        ),
-                                    ),
-                            )
-                        }
-                    }
+                            }
+                        },
+                        onOpenPlayer = { navigate("tv_player") },
+                    )
                 }
 
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
                 playbackNotice?.let { message ->
-                    Box(
-                        Modifier
-                            .fillMaxSize()
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TvColors.Cream,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
                             .padding(horizontal = TvOverscanHorizontal, vertical = TvOverscanVertical)
-                            .zIndex(3f),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = TvColors.Cream,
-                            contentColor = TvColors.Obsidian,
-                            shadowElevation = 10.dp,
-                        ) {
-                            Text(
-                                text = message,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
-                            )
-                        }
-                    }
+                            .background(TvColors.Surface2, TvShape)
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
                 }
             }
         }
     }
 }
 
-private val TvRailEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
-
+/**
+ * Layout is fixed: opening only moves a clip edge, scales the page and fades labels, all read in the draw phase, so no frame of the animation recomposes or re-measures anything.
+ */
 @Composable
-private fun TvCollapsibleRail(
+private fun TvRail(
     items: List<TvRailDestination>,
     currentRoute: String?,
-    currentTrack: PlayableTrack?,
-    isPlaying: Boolean,
-    expandProgress: Float,
-    railWidth: androidx.compose.ui.unit.Dp,
-    railFocus: FocusRequester,
+    player: PlayerViewModel,
+    railFocused: MutableState<Boolean>,
+    progress: State<Float>,
+    pageChanging: State<Boolean>,
     contentFocus: FocusRequester,
-    onRailFocusChanged: (Boolean) -> Unit,
-    onSelectRoute: (String) -> Unit,
+    onSelect: (TvRailDestination) -> Unit,
     onOpenPlayer: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    // Track focus directly from each rail child so expanding/collapsing never depends on focusGroup bubbling.
-    val focusedChildren = remember { mutableStateMapOf<String, Boolean>() }
-    val handleChildFocus: (String, Boolean) -> Unit = { key, focused ->
-        if (focused) {
-            focusedChildren[key] = true
-        } else {
-            focusedChildren.remove(key)
-        }
-        onRailFocusChanged(focusedChildren.isNotEmpty())
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            focusedChildren.clear()
-            onRailFocusChanged(false)
-        }
-    }
+    val chrome by player.chromeState.collectAsStateWithLifecycle()
+    val currentItem = remember { FocusRequester() }
+    val current = items.firstOrNull { it.matches(currentRoute) } ?: items.first { it.route == Screen.MainShell.route }
+    DisposableEffect(Unit) { onDispose { railFocused.value = false } }
+    BackHandler(enabled = railFocused.value) { runCatching { contentFocus.requestFocus() } }
 
-    // Labels start fading in once the rail starts gliding open and fade cleanly out as it closes.
-    val labelAlpha = ((expandProgress - 0.12f) / 0.88f).coerceIn(0f, 1f)
-    val railBrush = remember(expandProgress) {
-        val leftAlpha = 0.92f + 0.04f * expandProgress
-        val rightAlpha = 0.64f + 0.31f * expandProgress
-        val base = Color(0xFF0D0D11)
-        Brush.horizontalGradient(
-            colors = listOf(
-                TvColors.Obsidian.copy(alpha = leftAlpha),
-                base.copy(alpha = rightAlpha),
-            ),
-        )
-    }
-    val dividerColor = Color.White.copy(alpha = 0.06f + 0.06f * expandProgress)
-
-    Box(
-        modifier = modifier
-            .width(railWidth)
+    Column(
+        modifier = Modifier
+            .width(TvRailCollapsedWidth)
             .fillMaxHeight()
-            .background(railBrush)
-            .drawBehind {
-                drawLine(
-                    color = dividerColor,
-                    start = Offset(size.width - 0.5f, 0f),
-                    end = Offset(size.width - 0.5f, size.height),
-                    strokeWidth = 1.dp.toPx(),
-                )
+            .drawWithContent {
+                val edge = lerp(TvRailCollapsedWidth, TvRailExpandedWidth, progress.value).toPx()
+                drawRect(TvColors.Surface1, size = Size(edge, size.height), alpha = progress.value)
+                clipRect(right = edge) { this@drawWithContent.drawContent() }
             }
-            .clipToBounds()
-            .focusRequester(railFocus)
-            .focusProperties { right = contentFocus }
-            .focusRestorer()
-            .focusGroup(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 14.dp, end = 12.dp, top = 22.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // Top Sonovo clef mark + gliding wordmark (icon stays rock-steady while wordmark fades/slides in)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(TvColors.Wine),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_logo),
-                        contentDescription = "Sonovo",
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Box(Modifier.weight(1f).clipToBounds()) {
-                    Text(
-                        text = "sonovo",
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.6).sp,
-                        color = TvColors.Cream,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip,
-                        modifier = Modifier
-                            .wrapContentWidth(Alignment.Start, unbounded = true)
-                            .graphicsLayer {
-                                alpha = labelAlpha
-                                translationX = (1f - labelAlpha) * (-6.dp.toPx())
-                            },
-                    )
-                }
+            .onFocusChanged { railFocused.value = it.hasFocus }
+            .focusRequester(LocalTvRailFocus.current)
+            .focusProperties {
+                right = contentFocus
+                onEnter = { if (pageChanging.value) cancelFocusChange() else currentItem.requestFocus() }
             }
-
-            // Center navigation items
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                items.forEach { destination ->
-                    TvRailNavItem(
-                        destination = destination,
-                        active = destination.matches(currentRoute),
-                        labelAlpha = labelAlpha,
-                        onFocusChanged = { handleChildFocus(destination.route, it) },
-                        onClick = { onSelectRoute(destination.route) },
-                    )
-                }
-            }
-
-            // Bottom pinned live Mini-Player Capsule
-            TvRailMiniPlayerCapsule(
-                track = currentTrack,
-                isPlaying = isPlaying,
-                labelAlpha = labelAlpha,
-                onFocusChanged = { handleChildFocus("mini_player", it) },
-                onClick = onOpenPlayer,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TvRailNavItem(
-    destination: TvRailDestination,
-    active: Boolean,
-    labelAlpha: Float,
-    onFocusChanged: (Boolean) -> Unit,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.03f else 1f, tween(140, easing = TvRailEasing), label = "railItemScale")
-    val shape = RoundedCornerShape(14.dp)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(46.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .onFocusChanged { state ->
-                focused = state.isFocused
-                onFocusChanged(state.isFocused)
-            }
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = when {
-            focused -> TvColors.Cream
-            active -> TvColors.SurfaceTranslucent
-            else -> Color.Transparent
-        },
-        contentColor = when {
-            focused -> TvColors.Obsidian
-            active -> TvColors.Cream
-            else -> TvColors.Soft
-        },
-        border = if (focused) BorderStroke(2.dp, Color.White) else null,
-    ) {
-        Box(Modifier.fillMaxSize().clipToBounds()) {
-            if (active && !focused) {
-                Box(
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 2.dp)
-                        .width(3.dp)
-                        .height(22.dp)
-                        .clip(CircleShape)
-                        .background(TvColors.WineHi),
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 13.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Icon(
-                    imageVector = destination.icon,
-                    contentDescription = destination.label,
-                    modifier = Modifier.size(22.dp),
-                )
-                Box(Modifier.weight(1f).clipToBounds()) {
-                    Text(
-                        text = destination.label,
-                        fontSize = 14.5.sp,
-                        fontWeight = if (active || focused) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip,
-                        modifier = Modifier
-                            .wrapContentWidth(Alignment.Start, unbounded = true)
-                            .graphicsLayer {
-                                alpha = labelAlpha
-                                translationX = (1f - labelAlpha) * (-6.dp.toPx())
-                            },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TvRailMiniPlayerCapsule(
-    track: PlayableTrack?,
-    isPlaying: Boolean,
-    labelAlpha: Float,
-    onFocusChanged: (Boolean) -> Unit,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.03f else 1f, tween(140, easing = TvRailEasing), label = "miniScale")
-    val shape = RoundedCornerShape(14.dp)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(50.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .onFocusChanged { state ->
-                focused = state.isFocused
-                onFocusChanged(state.isFocused)
-            }
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = if (focused) TvColors.SurfaceCardFocused else TvColors.SurfaceCard,
-        contentColor = TvColors.Cream,
-        border = BorderStroke(2.dp, if (focused) TvColors.Cream else TvColors.Hairline),
+            .focusGroup()
+            .padding(horizontal = 8.dp, vertical = TvOverscanVertical + 6.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds()
-                .padding(start = 6.dp, end = 6.dp),
+            modifier = Modifier.padding(start = 8.dp).wrapContentWidth(Alignment.Start, unbounded = true),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                if (track != null) {
-                    TvArtwork(track.artworkUrl, Modifier.fillMaxSize(), decodeSizePx = 128)
-                    if (isPlaying) {
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(3.dp)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(TvColors.WineHi),
-                        )
-                    }
-                } else {
-                    Box(
-                        Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(TvColors.Surface2),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.MusicNote, contentDescription = "Now Playing", tint = TvColors.Soft, modifier = Modifier.size(18.dp))
-                    }
-                }
+            Box(Modifier.size(32.dp).background(TvColors.Wine, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_launcher_logo), contentDescription = "Sonovo", modifier = Modifier.size(20.dp))
             }
-            Box(Modifier.weight(1f).clipToBounds()) {
-                Column(
-                    modifier = Modifier
-                        .wrapContentWidth(Alignment.Start, unbounded = true)
-                        .width(TvRailExpandedWidth - 88.dp)
-                        .graphicsLayer {
-                            alpha = labelAlpha
-                            translationX = (1f - labelAlpha) * (-6.dp.toPx())
-                        },
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
+            Text(
+                text = "sonovo",
+                fontSize = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.6).sp,
+                color = TvColors.Cream,
+                maxLines = 1,
+                modifier = Modifier.graphicsLayer { alpha = progress.value },
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items.forEach { destination ->
+                val active = destination.matches(currentRoute)
+                TvRailItem(
+                    active = active,
+                    onClick = { onSelect(destination) },
+                    modifier = if (destination == current) Modifier.focusRequester(currentItem) else Modifier,
                 ) {
+                    Icon(destination.icon, contentDescription = destination.label, modifier = Modifier.padding(start = 13.dp).size(22.dp))
                     Text(
-                        text = track?.title ?: "Now Playing",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TvColors.Cream,
+                        text = destination.label,
+                        fontSize = 15.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = track?.artist ?: "Open full-screen stage",
-                        fontSize = 11.sp,
-                        color = TvColors.Soft,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { alpha = progress.value },
                     )
                 }
             }
+        }
+        TvRailItem(active = false, onClick = onOpenPlayer, height = 50.dp) {
+            val track = chrome.current
+            TvArtwork(track?.artworkUrl, Modifier.padding(start = 5.dp).size(38.dp), decodeSizePx = 96, shape = RoundedCornerShape(6.dp))
+            Column(Modifier.weight(1f).padding(end = 8.dp).graphicsLayer { alpha = progress.value }) {
+                Text(track?.title ?: "Now playing", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track?.artist ?: "Nothing yet", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/**
+ * Focus bounds stay icon-wide while the row draws at full width: overlapping the page with a wide
+ * focus target would make D-pad Left skip the rail from narrow controls near the page's left edge.
+ */
+@Composable
+private fun TvRailItem(
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 46.dp,
+    content: @Composable RowScope.() -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val rowWidth = TvRailExpandedWidth - 16.dp
+    Box(
+        modifier
+            .size(TvRailCollapsedWidth - 16.dp, height)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .drawBehind {
+                if (focused) {
+                    drawRoundRect(TvColors.Cream, size = Size(rowWidth.toPx(), size.height), cornerRadius = CornerRadius(10.dp.toPx()))
+                } else if (active) {
+                    drawRect(TvColors.WineHi, topLeft = Offset(-8.dp.toPx(), 13.dp.toPx()), size = Size(3.dp.toPx(), size.height - 26.dp.toPx()))
+                }
+            },
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides when {
+                focused -> TvColors.Obsidian
+                active -> TvColors.Cream
+                else -> TvColors.Muted
+            },
+        ) {
+            Row(
+                Modifier.fillMaxHeight().wrapContentWidth(Alignment.Start, unbounded = true).width(rowWidth),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                content = content,
+            )
         }
     }
 }

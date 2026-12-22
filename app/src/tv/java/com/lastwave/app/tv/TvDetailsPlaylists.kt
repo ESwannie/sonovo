@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,11 +14,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,8 +69,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize().focusRestorer(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        contentPadding = TvListPadding,
     ) {
         item(key = "hero") {
             val count = playlist.remoteTrackCount ?: playlist.tracks.size
@@ -80,16 +77,15 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
                 kicker = if (playlist.isYouTubeOnly) "YouTube Playlist" else "Playlist",
                 title = playlist.title,
                 artworkUrl = playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
-                subtitle = "$count tracks · Hold OK or select Options on any track",
+                subtitle = "$count tracks",
             ) {
                 TvPillButton("Play", { play(0) }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                TvPillButton("Shuffle", { play(0, true) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
-                TvPillButton("Options", { actions = true }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Tune)
+                TvPillButton("Shuffle", { play(0, true) }, icon = Icons.Rounded.Shuffle)
+                TvIconCircleButton(Icons.Rounded.MoreHoriz, "Playlist options", { actions = true })
                 TvIconCircleButton(
                     icon = Icons.Rounded.Refresh,
                     contentDescription = "Refresh playlist",
                     onClick = { viewModel.loadDetail(playlistId) },
-                    size = 42.dp,
                 )
             }
         }
@@ -106,14 +102,6 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
                 badge = track.durationMs?.takeIf { it > 0L }?.let(::tvTime),
                 onClick = { play(index) },
                 onLongClickOrMenu = { trackDrawer = index to track },
-                trailing = {
-                    TvIconCircleButton(
-                        icon = Icons.Rounded.MoreVert,
-                        contentDescription = "Track options",
-                        onClick = { trackDrawer = index to track },
-                        size = 40.dp,
-                    )
-                },
             )
         }
     }
@@ -171,7 +159,7 @@ internal fun TvLocalFoldersPanel(viewModel: LocalSongsViewModel = hiltViewModel(
                 style = TvPillStyle.Primary,
                 icon = Icons.Rounded.CreateNewFolder,
             )
-            TvPillButton("Rescan folders", viewModel::rescan, style = TvPillStyle.Ghost, icon = Icons.Rounded.Refresh)
+            TvPillButton("Rescan folders", viewModel::rescan, icon = Icons.Rounded.Refresh)
         }
         folders.forEach { folder ->
             TvSettingRow(
@@ -202,8 +190,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
             val playlist = current.playlist
             LazyColumn(
                 modifier = Modifier.fillMaxSize().tvFocusContainer("feed_pl:${playlist.id}"),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = TvListPadding,
             ) {
                 item(key = "hero") {
                     val count = playlist.tracks.size.takeIf { it > 0 } ?: playlist.trackCount
@@ -218,7 +205,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                         subtitle = subtitle,
                     ) {
                         TvPillButton("Play", { viewModel.playFrom(0); onNavigate("tv_player") }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                        TvPillButton("Shuffle", { viewModel.shuffle(); onNavigate("tv_player") }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
+                        TvPillButton("Shuffle", { viewModel.shuffle(); onNavigate("tv_player") }, icon = Icons.Rounded.Shuffle)
                         if (current.savedToLibrary) {
                             TvPillButton("Saved", {}, style = TvPillStyle.Wine, icon = Icons.Rounded.Check, enabled = false)
                         } else {
@@ -233,7 +220,6 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                             icon = Icons.Rounded.Refresh,
                             contentDescription = "Refresh playlist",
                             onClick = { viewModel.load(playlistId, true) },
-                            size = 42.dp,
                         )
                     }
                 }
@@ -253,7 +239,6 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                             onNavigate("tv_player")
                         },
                         onLongClickOrMenu = { menuTrack = playable },
-                        trailing = { TvTrackActionsButton(playable) },
                     )
                 }
             }

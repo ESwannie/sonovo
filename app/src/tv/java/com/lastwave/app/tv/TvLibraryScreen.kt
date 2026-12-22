@@ -1,34 +1,27 @@
-@file:OptIn(
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
-    androidx.compose.ui.ExperimentalComposeUiApi::class,
-)
-
 package com.lastwave.app.tv
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,72 +33,56 @@ import com.lastwave.app.ui.playlist.ExportFormat
 import com.lastwave.app.ui.playlist.PlaylistSortMode
 import com.lastwave.app.ui.playlist.PlaylistViewModel
 
+internal val TvLibraryTabs = listOf(
+    Screen.Playlist.route to "Playlists",
+    Screen.Downloads.route to "Downloads",
+    Screen.SoundCloud.route to "SoundCloud",
+    "tv_local_music" to "On this TV",
+)
+
+/** Everything the side menu marks as Library. */
+internal val TvLibraryRoutes = TvLibraryTabs.map { it.first } + Screen.SoundCloudLogin.route
+
+/** Title, actions and tabs shared by the four Library screens. */
+@Composable
+internal fun TvLibraryHeader(route: String, onNavigate: (String) -> Unit, actions: @Composable RowScope.() -> Unit) {
+    val tabs = remember { FocusRequester() }
+    var landed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!landed) {
+            // After TvFocusScope has placed its default focus, so switching tabs keeps the remote on the tabs.
+            repeat(3) { withFrameNanos { } }
+            runCatching { tabs.requestFocus() }
+            landed = true
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TvScreenHeader("Library", actions = actions)
+        TvChipBar(
+            options = TvLibraryTabs,
+            selected = TvLibraryTabs.first { it.first == route },
+            onSelect = { onNavigate(it.first) },
+            label = { it.second },
+            modifier = Modifier.focusRequester(tabs),
+        )
+    }
+}
+
 @Composable
 fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<SavedPlaylist?>(null) }
+    var sorting by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         viewModel.load()
         onPauseOrDispose { }
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Header row: Title + Primary actions
-        Row(
-            modifier = Modifier.fillMaxWidth().focusRestorer(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "Library",
-                style = MaterialTheme.typography.headlineMedium,
-                color = TvColors.Cream,
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TvPillButton("New Playlist", viewModel::openCreateDialog, style = TvPillStyle.Primary, icon = Icons.Rounded.Add)
-                TvPillButton("Generate Mix", { onNavigate(Screen.Create.route) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.AutoAwesome)
-                TvIconCircleButton(
-                    icon = Icons.Rounded.Refresh,
-                    contentDescription = "Refresh library",
-                    onClick = { viewModel.load() },
-                    size = 44.dp,
-                )
-            }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TvLibraryHeader(Screen.Playlist.route, onNavigate) {
+            TvPillButton("New playlist", viewModel::openCreateDialog, icon = Icons.Rounded.Add)
+            TvPillButton("Import", { onNavigate(Screen.ExternalPlaylistImport.route) }, icon = Icons.Rounded.Download)
+            TvIconCircleButton(Icons.Rounded.MoreHoriz, "Sort and refresh", { sorting = true })
         }
-
-        // Filter chip bar + sort cycle chip
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 4.dp).focusRestorer(),
-            ) {
-                TvFilterChip("Playlists", selected = true, onClick = { viewModel.load() })
-                TvFilterChip("Downloads", selected = false, onClick = { onNavigate(Screen.Downloads.route) })
-                TvFilterChip("Device Music", selected = false, onClick = { onNavigate("tv_local_music") })
-                TvFilterChip("Import", selected = false, onClick = { onNavigate(Screen.ExternalPlaylistImport.route) })
-                val sortLabel = state.sortMode.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
-                TvFilterChip(
-                    label = "Sort: $sortLabel",
-                    selected = false,
-                    icon = Icons.AutoMirrored.Rounded.Sort,
-                    onClick = { viewModel.setSortMode(nextEnum(state.sortMode, PlaylistSortMode.entries)) },
-                )
-            }
-            Text(
-                text = "Hold OK for playlist options",
-                fontSize = 12.sp,
-                color = TvColors.Muted,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-        }
-
         if (state.isLoading) TvMessage("Loading library…")
         state.toastMessage?.let { TvMessage(it) }
         if (!state.isLoading && state.playlists.isEmpty() && state.spotifyPlaylists.isEmpty()) {
@@ -115,20 +92,18 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),
             modifier = Modifier.weight(1f).focusRestorer(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(17.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            contentPadding = TvCardPadding,
         ) {
             items(state.playlists, key = { "playlist:${it.id}" }) { playlist ->
                 val count = playlist.remoteTrackCount ?: playlist.tracks.size
                 TvArtworkCard(
                     title = playlist.title,
-                    subtitle = "$count tracks",
+                    subtitle = if (playlist.isPinned) "$count tracks · Pinned" else "$count tracks",
                     artworkUrl = playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
                     onClick = { onNavigate(Screen.PlaylistDetail.createRoute(playlist.id)) },
-                    badge = if (playlist.isPinned) "PINNED" else null,
                     onLongClickOrMenu = { selected = playlist },
-                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (state.isSpotifySyncEnabled) {
@@ -137,15 +112,28 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
                         title = playlist.name,
                         subtitle = playlist.trackCount?.let { "$it tracks · Spotify" } ?: "Spotify",
                         artworkUrl = playlist.artworkUrl,
-                        badge = "SPOTIFY",
                         onClick = { onNavigate(Screen.FeedPlaylistDetail.createRoute("sp_${playlist.id}")) },
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         }
     }
     selected?.let { playlist -> TvPlaylistActions(playlist, viewModel, { selected = null }, onNavigate) }
+    if (sorting) TvSlideOverDrawer("Sort by", { sorting = false }) {
+        items(PlaylistSortMode.entries) { mode ->
+            TvSettingRow(
+                title = when (mode) {
+                    PlaylistSortMode.DATE_DESC -> "Newest first"
+                    PlaylistSortMode.DATE_ASC -> "Oldest first"
+                    PlaylistSortMode.NAME -> "Name"
+                    PlaylistSortMode.TRACK_COUNT -> "Most tracks"
+                },
+                value = if (mode == state.sortMode) "In use" else null,
+                onClick = { viewModel.setSortMode(mode); sorting = false },
+            )
+        }
+        item { TvSettingRow("Refresh library", { viewModel.load(); sorting = false }, icon = Icons.Rounded.Refresh) }
+    }
     TvPlaylistDialogs(viewModel)
 }
 
@@ -231,37 +219,24 @@ internal fun TvPlaylistDialogs(viewModel: PlaylistViewModel) {
             ?: state.detailPlaylist?.takeIf { it.id == renameId }?.title.orEmpty()
         var title by remember(state.createDialogVisible, renameId) { mutableStateOf(if (renameId == null) "" else initialTitle) }
         val dismiss = { if (renameId == null) viewModel.dismissCreateDialog() else viewModel.dismissRename() }
-        AlertDialog(
-            onDismissRequest = dismiss,
-            containerColor = TvColors.Surface1,
-            titleContentColor = TvColors.Cream,
-            textContentColor = TvColors.Soft,
-            title = { TvHeading(if (renameId == null) "New playlist" else "Rename playlist") },
-            text = { OutlinedTextField(title, { title = it }, label = { Text("Playlist name") }, singleLine = true) },
-            confirmButton = {
-                TvPillButton(
-                    label = "Save",
-                    onClick = {
-                        if (title.isNotBlank()) {
-                            if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title)
-                        }
-                    },
-                    style = TvPillStyle.Primary,
-                )
-            },
-            dismissButton = { TvPillButton("Cancel", dismiss, style = TvPillStyle.Ghost) },
-        )
+        TvSlideOverDrawer(if (renameId == null) "New playlist" else "Rename playlist", dismiss) {
+            item { TvTextField(title, { title = it }, label = "Playlist name") }
+            item {
+                TvSettingRow("Save", {
+                    if (title.isNotBlank()) {
+                        if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title)
+                    }
+                })
+            }
+        }
     }
     if (state.deleteConfirmForPlaylistId != null) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissDeleteConfirm,
-            containerColor = TvColors.Surface1,
-            titleContentColor = TvColors.Cream,
-            textContentColor = TvColors.Soft,
-            title = { TvHeading("Delete playlist?") },
-            text = { Text("This removes the playlist from your library.") },
-            confirmButton = { TvPillButton("Delete", viewModel::confirmDelete, style = TvPillStyle.Wine) },
-            dismissButton = { TvPillButton("Cancel", viewModel::dismissDeleteConfirm, style = TvPillStyle.Ghost) },
+        TvConfirmDrawer(
+            title = "Delete playlist?",
+            message = "This removes the playlist from your library.",
+            confirmLabel = "Delete",
+            onConfirm = viewModel::confirmDelete,
+            onDismiss = viewModel::dismissDeleteConfirm,
         )
     }
 }

@@ -1,72 +1,45 @@
 package com.lastwave.app.tv
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.data.local.StreamingQuality
-import com.lastwave.app.playback.isLocalTrack
 import com.lastwave.app.playback.MediaType
-import com.lastwave.app.ui.common.DownloadMenuViewModel
-import com.lastwave.app.ui.common.TrackDownloadStatus
-import com.lastwave.app.ui.common.StartMixMenuViewModel
-import com.lastwave.app.ui.common.TrackLinkViewModel
-import com.lastwave.app.ui.common.GenreRowViewModel
-import com.lastwave.app.ui.common.RecommendationExclusionMenuViewModel
-import com.lastwave.app.ui.common.LocalArtworkViewModel
+import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.isLocalTrack
 import com.lastwave.app.ui.common.ArtworkViewModel
+import com.lastwave.app.ui.common.DownloadMenuViewModel
+import com.lastwave.app.ui.common.GenreRowViewModel
+import com.lastwave.app.ui.common.LocalArtworkViewModel
+import com.lastwave.app.ui.common.RecommendationExclusionMenuViewModel
+import com.lastwave.app.ui.common.StartMixMenuViewModel
+import com.lastwave.app.ui.common.TrackDownloadStatus
+import com.lastwave.app.ui.common.TrackLinkViewModel
 import com.lastwave.app.ui.common.extractYouTubeVideoId
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.util.FileExportHelper
 import kotlinx.coroutines.CancellationException
-
-@Composable
-fun TvTrackActionsButton(track: PlayableTrack, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    TvIconCircleButton(
-        icon = Icons.Rounded.MoreVert,
-        contentDescription = "Track options",
-        onClick = { open = true },
-        size = 40.dp,
-        modifier = modifier,
-    )
-    if (open) TvTrackActions(track, { open = false })
-}
 
 @Composable
 fun TvTrackActions(
@@ -90,6 +63,7 @@ fun TvTrackActions(
     var quality by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
     var timer by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
     var customMinutes by remember { mutableStateOf("") }
     var genre by remember(track) { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -111,48 +85,54 @@ fun TvTrackActions(
         downloadMenu.download(track.title, track.artist, track.album, track.artworkUrl, videoId = track.videoId, durationMs = track.durationMs, qualityOverride = quality)
         onDismiss()
     }
-    TvPlayerDialog(track.title, onDismiss) {
-        item { Text(track.artist, style = MaterialTheme.typography.titleMedium) }
-        status?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
-        item { TvButton("Play now", { viewModel.player.play(track); onDismiss() }, Modifier.fillMaxWidth()) }
-        if (song) item { TvButton("Start mix with this song", { mixes.startMix(track.title, track.artist, track.videoId); onDismiss() }, Modifier.fillMaxWidth()) }
-        item { TvButton("Play next", { viewModel.player.playNext(track); onDismiss() }, Modifier.fillMaxWidth()) }
-        item { TvButton("Add to queue", { viewModel.player.addToQueue(track); onDismiss() }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (extras.isLiked(track, keys)) "Unlike" else "Like", { viewModel.toggleLiked(track); onDismiss() }, Modifier.fillMaxWidth()) }
-        item { TvButton("Add to playlist", { addToPlaylist = true }, Modifier.fillMaxWidth()) }
-        if (!track.isLocalTrack()) {
-            if (download != null && !download.isFinished && download.error == null) {
-                item { Text("Downloading ${download.progressPercent}%", style = MaterialTheme.typography.bodyLarge) }
-                item { TvButton("Cancel download", { extras.cancelDownload(track); onDismiss() }, Modifier.fillMaxWidth()) }
-            } else if (downloadStatus == TrackDownloadStatus.DOWNLOADED) {
-                item { Text("Downloaded", style = MaterialTheme.typography.bodyLarge) }
-            } else {
-                item { TvButton("Download quality", { quality = true }, Modifier.fillMaxWidth()) }
+    val downloading = download != null && !download.isFinished && download.error == null
+    TvSlideOverDrawer(track.title, onDismiss, subtitle = track.artist) {
+        item { TvSettingRow("Play next", { viewModel.player.playNext(track); onDismiss() }, icon = Icons.Rounded.SkipNext) }
+        item { TvSettingRow("Add to queue", { viewModel.player.addToQueue(track); onDismiss() }, icon = Icons.Rounded.QueueMusic) }
+        item { TvSettingRow("Add to playlist", { addToPlaylist = true }, icon = Icons.Rounded.Add) }
+        item {
+            val liked = extras.isLiked(track, keys)
+            TvSettingRow(
+                title = if (liked) "Unlike" else "Like",
+                onClick = { viewModel.toggleLiked(track); onDismiss() },
+                icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            )
+        }
+        if (song) item { TvSettingRow("Start radio", { mixes.startMix(track.title, track.artist, track.videoId); onDismiss() }, icon = Icons.Rounded.Radio) }
+        if (!track.isLocalTrack()) item {
+            when {
+                downloading -> TvSettingRow("Cancel download", { extras.cancelDownload(track); onDismiss() }, value = "${download?.progressPercent}%", icon = Icons.Rounded.Close)
+                downloadStatus == TrackDownloadStatus.DOWNLOADED -> TvMessage("Downloaded to this TV")
+                else -> TvSettingRow("Download", { quality = true }, icon = Icons.Rounded.Download)
             }
         }
-        if (track.artist.isNotBlank()) item { TvButton("Go to artist", { viewModel.openArtist(track.artist); onDismiss() }, Modifier.fillMaxWidth()) }
-        if (song) item { TvButton("Go to album", { viewModel.openAlbum(track.album?.takeIf(String::isNotBlank) ?: track.title, track.artist); onDismiss() }, Modifier.fillMaxWidth()) }
-        genre?.let { value -> item { TvButton("Explore genre: $value", { viewModel.genreExplorer.explore(value); onDismiss() }, Modifier.fillMaxWidth()) } }
-        if (song && !track.isLocalTrack()) item {
-            TvButton("Don't recommend this song", { exclusions.exclude(track); onDismiss() }, Modifier.fillMaxWidth())
-        }
-        item { TvButton("Refresh artwork", { artwork.refresh(track.title, track.artist); status = "Refreshing cover art…" }, Modifier.fillMaxWidth()) }
-        item { TvButton("Copy song", {
-            clipboard.setText(AnnotatedString("${track.title} — ${track.artist}"))
-            status = "Song copied"
-        }, Modifier.fillMaxWidth()) }
-        item { TvButton("Copy YouTube link", { links.copyYouTubeLink(track.title, track.artist, track.videoId, track.playbackUrl) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Share song", {
+        item { TvSettingRow("More", { more = true }, value = "Artist, album, share", icon = Icons.Rounded.MoreHoriz) }
+    }
+    if (more) TvSlideOverDrawer(track.title, { more = false }, subtitle = track.artist) {
+        status?.let { item { TvMessage(it) } }
+        if (track.artist.isNotBlank()) item { TvSettingRow("Go to artist", { viewModel.openArtist(track.artist); onDismiss() }) }
+        if (song) item { TvSettingRow("Go to album", { viewModel.openAlbum(track.album?.takeIf(String::isNotBlank) ?: track.title, track.artist); onDismiss() }) }
+        genre?.let { value -> item { TvSettingRow("Explore ${value.lowercase()}", { viewModel.genreExplorer.explore(value); onDismiss() }) } }
+        item { TvSettingRow("Song details", { details = true }) }
+        item { TvSettingRow("Share song", {
             try {
                 val id = track.videoId?.takeIf(String::isNotBlank) ?: extractYouTubeVideoId(track.playbackUrl)
                 val text = "${track.title} — ${track.artist}" + (id?.let { "\nhttps://music.youtube.com/watch?v=$it" } ?: "")
                 FileExportHelper(context.applicationContext).shareText(text, track.title)
             } catch (_: Exception) { status = "No compatible sharing app is installed on this TV." }
-        }, Modifier.fillMaxWidth()) }
-        item { TvButton("Audio details and metadata", { details = true }, Modifier.fillMaxWidth()) }
-        item { TvButton("Sleep timer", { timer = true }, Modifier.fillMaxWidth()) }
+        }) }
+        item { TvSettingRow("Copy song name", {
+            clipboard.setText(AnnotatedString("${track.title} — ${track.artist}"))
+            status = "Song copied"
+        }) }
+        item { TvSettingRow("Copy link", { links.copyYouTubeLink(track.title, track.artist, track.videoId, track.playbackUrl) }) }
+        item { TvSettingRow("Refresh artwork", { artwork.refresh(track.title, track.artist); status = "Refreshing cover art…" }) }
+        item { TvSettingRow("Sleep timer", { timer = true }) }
+        if (song && !track.isLocalTrack()) item {
+            TvSettingRow("Hide from recommendations", { exclusions.exclude(track); onDismiss() })
+        }
     }
-    if (quality) TvPlayerDialog("Download quality", { quality = false }) {
+    if (quality) TvSlideOverDrawer("Download quality", { quality = false }) {
         item { TvButton("Use download settings", { download(null) }, Modifier.fillMaxWidth()) }
         listOf(
             StreamingQuality.DOLBY_ATMOS to "Dolby Atmos",
@@ -168,7 +148,7 @@ fun TvTrackActions(
     }
     if (addToPlaylist) TvAddToPlaylistDialog(track, { addToPlaylist = false }, viewModel)
     if (details) TvPlayerTrackDetailsDialog(track, { details = false })
-    if (timer) TvPlayerDialog("Sleep timer", { timer = false }) {
+    if (timer) TvSlideOverDrawer("Sleep timer", { timer = false }) {
         listOf(0, 15, 30, 60).forEach { minutes -> item {
             TvButton(if (minutes == 0) "Cancel timer" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
         } }
@@ -188,17 +168,7 @@ fun TvAddToPlaylistDialog(
     val offline by viewModel.offlinePlaylists.collectAsStateWithLifecycle()
     var title by remember { mutableStateOf("") }
     LaunchedEffect(viewModel) { viewModel.prepareCustomPlaylists() }
-    TvPlayerDialog("Add to playlist", onDismiss) {
-        item {
-            TvTextField(title, { title = it }, label = "New playlist name")
-        }
-        if (title.isNotBlank()) item {
-            TvButton("Create playlist and add", {
-                if (track.isLocalTrack()) viewModel.createOfflinePlaylistAndAdd(title, track)
-                else viewModel.createPlaylistAndAdd(title, track)
-                onDismiss()
-            }, Modifier.fillMaxWidth())
-        }
+    TvSlideOverDrawer("Add to playlist", onDismiss) {
         if (track.isLocalTrack()) {
             items(offline, key = { it.id }) { playlist ->
                 TvButton(playlist.name, {
@@ -216,53 +186,17 @@ fun TvAddToPlaylistDialog(
             }
         }
         if (playlists.isEmpty() && (!track.isLocalTrack() || offline.isEmpty())) {
-            item { Text("Create a playlist above to save this track.", style = MaterialTheme.typography.bodyLarge) }
+            item { TvMessage("Name a playlist to save this song.") }
         }
-    }
-}
-
-@Composable
-internal fun TvPlayerDialog(title: String, onDismiss: () -> Unit, content: LazyListScope.() -> Unit) {
-    val first = remember { FocusRequester() }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(0.8f).fillMaxHeight(0.86f),
-            shape = RoundedCornerShape(24.dp),
-            color = TvColors.DrawerBg,
-            contentColor = TvColors.Cream,
-            border = BorderStroke(1.dp, TvColors.Hairline),
-            shadowElevation = 24.dp,
-        ) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = TvColors.Cream,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp),
-                    )
-                    TvIconCircleButton(
-                        icon = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        onClick = onDismiss,
-                        size = 40.dp,
-                        modifier = Modifier.focusRequester(first),
-                    )
-                }
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                    content = content,
-                )
-            }
+        item {
+            TvTextField(title, { title = it }, label = "New playlist name")
         }
-        LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+        if (title.isNotBlank()) item {
+            TvButton("Create playlist and add", {
+                if (track.isLocalTrack()) viewModel.createOfflinePlaylistAndAdd(title, track)
+                else viewModel.createPlaylistAndAdd(title, track)
+                onDismiss()
+            }, Modifier.fillMaxWidth())
+        }
     }
 }

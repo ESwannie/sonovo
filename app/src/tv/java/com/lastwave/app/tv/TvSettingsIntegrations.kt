@@ -6,32 +6,25 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,8 +34,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.BuildConfig
-import com.lastwave.app.data.local.AppLanguage
-import com.lastwave.app.data.local.nativeDisplayName
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.ExternalPlaylistImportViewModel
@@ -50,277 +41,129 @@ import com.lastwave.app.ui.settings.ImportTab
 import com.lastwave.app.ui.settings.SettingsViewModel
 import com.lastwave.app.ui.settings.YouTubePlaylistImportViewModel
 
-private enum class TvIntegrationsSection(val label: String, val icon: ImageVector) {
-    ACCOUNTS("Accounts", Icons.Rounded.AccountCircle),
-    SCROBBLING("Scrobbling", Icons.Rounded.History),
-    YOUTUBE_SYNC("YouTube Sync", Icons.Rounded.CloudSync),
-    BACKUP("Backup & Import", Icons.Rounded.Backup),
-    LANGUAGE("Language", Icons.Rounded.Language),
+/** The last message from a settings action; OK clears it. */
+@Composable
+private fun TvSettingsToast(viewModel: SettingsViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    state.toastMessage?.let { TvSettingRow(it, viewModel::dismissToast, value = "Dismiss") }
 }
 
 @Composable
-internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+internal fun TvScrobblingScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val misc by viewModel.misc.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
-    val lastFmConnected by viewModel.isLastFmConnected.collectAsStateWithLifecycle()
+    val connected by viewModel.isLastFmConnected.collectAsStateWithLifecycle()
     val hasKey by viewModel.hasApiKey.collectAsStateWithLifecycle()
     val authUrl by viewModel.lastFmAuthUrl.collectAsStateWithLifecycle()
     val connecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val scrobbler by viewModel.scrobbler.collectAsStateWithLifecycle()
-    val discord by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
-    val spotify by viewModel.spotifyConnected.collectAsStateWithLifecycle()
-    val spotifyCanvas by viewModel.spotifyCanvasEnabled.collectAsStateWithLifecycle()
-    val preferSpotifyCanvas by viewModel.spotifyPreferCanvas.collectAsStateWithLifecycle()
-    var sectionName by rememberSaveable { mutableStateOf(TvIntegrationsSection.ACCOUNTS.name) }
-    val section = remember(sectionName) { TvIntegrationsSection.entries.firstOrNull { it.name == sectionName } ?: TvIntegrationsSection.ACCOUNTS }
     var keysDialog by remember { mutableStateOf(false) }
-    var languageDialog by remember { mutableStateOf(false) }
-    var credentialKey by remember { mutableStateOf("") }
-    var credentialSecret by remember { mutableStateOf("") }
+    var disconnect by remember { mutableStateOf(false) }
+    var key by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
-    var confirmation by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-    fun confirm(title: String, action: () -> Unit) { confirmation = title to action }
-    fun open(url: String) {
-        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        catch (_: android.content.ActivityNotFoundException) {
-            notice = "This TV has no browser. Connect through a supported browser or restore an account backup."
+    fun open(intent: Intent, unavailable: String) {
+        try { context.startActivity(intent) } catch (_: android.content.ActivityNotFoundException) { notice = unavailable }
+    }
+    val noBrowser = "This TV has no browser. Restore a backup from your phone instead."
+    LaunchedEffect(authUrl) { authUrl?.let { open(Intent(Intent.ACTION_VIEW, Uri.parse(it)), noBrowser) } }
+    LifecycleResumeEffect(Unit) { viewModel.onReturnedFromBrowser(); onPauseOrDispose { } }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvScreenHeader("Last.fm and scrobbling")
+        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = TvListPadding) {
+            item(key = "toast") { TvSettingsToast(viewModel) }
+            item(key = "lastfm") {
+                TvSettingRow(
+                    title = "Last.fm",
+                    subtitle = if (connected) "Connected as ${session.username}" else null,
+                    value = if (connected) "Disconnect" else "Connect",
+                    onClick = { if (connected) disconnect = true else viewModel.beginLastFmConnect() },
+                )
+            }
+            if (authUrl != null || connecting) item(key = "pending") {
+                TvSettingRow(
+                    title = if (connecting) "Connecting Last.fm…" else "Approve Sonovo in the browser, then come back",
+                    value = "Cancel",
+                    onClick = viewModel::cancelLastFmConnect,
+                )
+            }
+            item(key = "listenbrainz") { TvScrobblerAccount(ExtraService.LISTENBRAINZ, viewModel) }
+            item(key = "librefm") { TvScrobblerAccount(ExtraService.LIBREFM, viewModel) }
+            item(key = "scrobble") {
+                TvSettingRow("Scrobble what I play", { viewModel.setScrobblerEnabled(!scrobbler.enabled) }, checked = scrobbler.enabled)
+            }
+            item(key = "now_playing") {
+                TvSettingRow("Show what I am playing now", { viewModel.setSubmitNowPlaying(!scrobbler.submitNowPlaying) }, checked = scrobbler.submitNowPlaying)
+            }
+            item(key = "threshold") {
+                TvStepperRow(
+                    label = "Scrobble after",
+                    valueText = "${scrobbler.scrobblePercent}%",
+                    canDecrease = scrobbler.scrobblePercent > 10,
+                    canIncrease = scrobbler.scrobblePercent < 95,
+                    onDecrease = { viewModel.setScrobblePercent(scrobbler.scrobblePercent - 5) },
+                    onIncrease = { viewModel.setScrobblePercent(scrobbler.scrobblePercent + 5) },
+                )
+            }
+            item(key = "api_key") { TvSettingRow("Last.fm API key", { keysDialog = true }, value = if (hasKey) "Added" else "Optional") }
+            item(key = "listener") {
+                TvSettingRow("Scrobble other apps", {
+                    open(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), "This TV has no notification access settings.")
+                }, subtitle = "Needs notification access")
+            }
         }
     }
+
+    if (keysDialog) TvSlideOverDrawer("Last.fm API key", { keysDialog = false; key = ""; secret = "" }) {
+        item { TvSecretInput("API key", key, { key = it }) }
+        item { Spacer(Modifier.height(8.dp)) }
+        item { TvSecretInput("API secret", secret, { secret = it }) }
+        item { TvSettingRow("Save", { viewModel.saveApiCredentials(key, secret); key = ""; secret = ""; keysDialog = false }) }
+        item { TvSettingRow("Create a key", { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.last.fm/api/account/create")), noBrowser) }, subtitle = "Opens last.fm") }
+        if (hasKey) item { TvSettingRow("Remove the saved key", { viewModel.clearApiKey(); keysDialog = false }) }
+    }
+    if (state.showSessionKeyDialog) TvSlideOverDrawer("Turn on Last.fm scrobbling", { viewModel.dismissSessionKeyDialog(); password = "" }) {
+        item { TvSecretInput("Last.fm password", password, { password = it }) }
+        if (!state.sessionKeyLoading) item { TvSettingRow("Connect", { viewModel.submitPassword(password); password = "" }) }
+        state.sessionKeyError?.let { error -> item { TvMessage(error) } }
+    }
+    if (disconnect) TvConfirmDrawer("Disconnect Last.fm?", "Your plays stop being sent to Last.fm.", "Disconnect", {
+        viewModel.disconnectLastFm()
+        disconnect = false
+    }) { disconnect = false }
+    notice?.let { TvNoticeDialog(it) { notice = null } }
+}
+
+@Composable
+internal fun TvBackupScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var notice by remember { mutableStateOf<String?>(null) }
     val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.exportBackup(uri, BuildConfig.VERSION_NAME)
     }
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.handleRestorePicked(uri)
     }
-    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.handleCsvPicked(uri)
+    fun pick(launch: () -> Unit) {
+        try { launch() } catch (_: android.content.ActivityNotFoundException) { notice = "This TV has no file manager. Install one, then try again." }
     }
-    LaunchedEffect(authUrl) { authUrl?.let(::open) }
-    LifecycleResumeEffect(Unit) { viewModel.onReturnedFromBrowser(); onPauseOrDispose { } }
-
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TvScreenHeader(
-            title = "Accounts & Integrations",
-            subtitle = "Streaming accounts, scrobblers, backups, and language",
-        )
-        Row(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            LazyColumn(
-                modifier = Modifier.width(226.dp).fillMaxHeight().focusRestorer(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-            ) {
-                items(TvIntegrationsSection.entries, key = { it.name }) { candidate ->
-                    TvSideNavButton(
-                        label = candidate.label,
-                        icon = candidate.icon,
-                        selected = candidate == section,
-                        onClick = { sectionName = candidate.name },
-                    )
-                }
-            }
-            Surface(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                shape = RoundedCornerShape(22.dp),
-                color = TvColors.Surface1.copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, TvColors.Hairline),
-            ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp).focusRestorer(),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    state.toastMessage?.let { message ->
-                        item(key = "native_notice") { TvSettingRow(message, value = "Dismiss", onClick = viewModel::dismissToast) }
-                    }
-                    notice?.let { message ->
-                        item(key = "notice") { TvSettingRow(message, value = "Dismiss", onClick = { notice = null }) }
-                    }
-                    when (section) {
-                        TvIntegrationsSection.ACCOUNTS -> {
-                            item(key = "services") { TvHeading("Streaming services") }
-                            item(key = "youtube_account") {
-                                TvSettingRow("YouTube Music", subtitle = "QR phone pairing or TV browser sign-in", value = "Manage", onClick = { onNavigate("tv_youtube_account") })
-                            }
-                            item(key = "soundcloud_account") {
-                                TvSettingRow("SoundCloud", subtitle = "Stream your SoundCloud feed, likes & playlists", value = "Manage", onClick = { onNavigate(Screen.SoundCloudLogin.route) })
-                            }
-                            item(key = "spotify_account") {
-                                TvSettingRow("Spotify", subtitle = if (spotify) "Connected" else "Import playlists and enable Canvas", value = if (spotify) "Connected" else "Connect", onClick = { onNavigate("tv_spotify_account") })
-                            }
-                            if (spotify) {
-                                item(key = "spotify_sync") {
-                                    TvSettingRow("Spotify playlist sync", checked = misc.spotifyPlaylistsSyncEnabled, onClick = { viewModel.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) })
-                                }
-                                item(key = "spotify_canvas") {
-                                    TvSettingRow("Spotify Canvas", checked = spotifyCanvas, onClick = { viewModel.setSpotifyCanvasEnabled(!spotifyCanvas) })
-                                }
-                                item(key = "prefer_canvas") {
-                                    TvSettingRow("Prefer Spotify Canvas", checked = preferSpotifyCanvas, onClick = { viewModel.setSpotifyPreferCanvas(!preferSpotifyCanvas) })
-                                }
-                                item(key = "disconnect_spotify") {
-                                    TvSettingRow("Disconnect Spotify", value = "Disconnect", onClick = { confirm("Disconnect Spotify?", viewModel::disconnectSpotify) })
-                                }
-                            }
-                            item(key = "lastfm_hdr") { TvHeading("Last.fm & presence") }
-                            item(key = "lastfm_toggle") {
-                                TvSettingRow(
-                                    title = "Last.fm",
-                                    subtitle = if (lastFmConnected) "Connected as ${session.username}" else "Optional account for stats and scrobbling",
-                                    value = if (lastFmConnected) "Disconnect" else "Connect",
-                                    onClick = {
-                                        if (lastFmConnected) confirm("Disconnect Last.fm?", viewModel::disconnectLastFm)
-                                        else viewModel.beginLastFmConnect()
-                                    },
-                                )
-                            }
-                            item(key = "lastfm_keys") {
-                                TvSettingRow(
-                                    title = if (hasKey) "Change Last.fm API credentials" else "Add Last.fm API credentials",
-                                    value = "Configure",
-                                    onClick = { keysDialog = true },
-                                )
-                            }
-                            if (hasKey) {
-                                item(key = "remove_lastfm_key") {
-                                    TvSettingRow("Remove Last.fm API credentials", value = "Remove", onClick = { confirm("Remove Last.fm API credentials?", viewModel::clearApiKey) })
-                                }
-                            }
-                            item(key = "lastfm_create") {
-                                TvSettingRow("Create a Last.fm API key", subtitle = "Opens last.fm/api/account/create", value = "Open", onClick = { open("https://www.last.fm/api/account/create") })
-                            }
-                            if (authUrl != null || connecting) {
-                                item(key = "pending_lastfm") {
-                                    TvSettingRow(
-                                        title = if (connecting) "Connecting Last.fm…" else "Approve Sonovo in the browser, then return here",
-                                        value = "Cancel",
-                                        onClick = viewModel::cancelLastFmConnect,
-                                    )
-                                }
-                            }
-                            item(key = "discord") {
-                                TvSettingRow("Discord Rich Presence", checked = discord, onClick = { viewModel.setDiscordPresenceEnabled(!discord) })
-                            }
-                            item(key = "jam") {
-                                TvSettingRow("Listen Together (Jam)", subtitle = "Host or join a live session", value = "Open", onClick = { onNavigate(Screen.Jam.createRoute()) })
-                            }
-                        }
-                        TvIntegrationsSection.SCROBBLING -> {
-                            item(key = "scrobble_hdr") { TvHeading("Scrobbling") }
-                            item(key = "master") {
-                                TvSettingRow("Scrobbling", checked = scrobbler.enabled, onClick = { viewModel.setScrobblerEnabled(!scrobbler.enabled) })
-                            }
-                            item(key = "now_playing") {
-                                TvSettingRow("Submit Now Playing", checked = scrobbler.submitNowPlaying, onClick = { viewModel.setSubmitNowPlaying(!scrobbler.submitNowPlaying) })
-                            }
-                            item(key = "threshold") {
-                                TvStepperRow(
-                                    label = "Scrobble threshold",
-                                    subtitle = "Percent of track played before scrobbling",
-                                    valueText = "${scrobbler.scrobblePercent}%",
-                                    canDecrease = scrobbler.scrobblePercent > 10,
-                                    canIncrease = scrobbler.scrobblePercent < 95,
-                                    onDecrease = { viewModel.setScrobblePercent(scrobbler.scrobblePercent - 5) },
-                                    onIncrease = { viewModel.setScrobblePercent(scrobbler.scrobblePercent + 5) },
-                                )
-                            }
-                            item(key = "notification_access") {
-                                TvSettingRow("Android notification listener access", value = "Open", onClick = {
-                                    try { context.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                                    catch (_: android.content.ActivityNotFoundException) { notice = "Notification listener settings are unavailable on this TV." }
-                                })
-                            }
-                            item(key = "listenbrainz") { TvScrobblerAccount(ExtraService.LISTENBRAINZ, viewModel) }
-                            item(key = "librefm") { TvScrobblerAccount(ExtraService.LIBREFM, viewModel) }
-                        }
-                        TvIntegrationsSection.YOUTUBE_SYNC -> item(key = "youtube_sync") { TvYouTubeSyncSettings(viewModel) }
-                        TvIntegrationsSection.BACKUP -> {
-                            item(key = "backup_hdr") { TvHeading("Backup & playlists") }
-                            item(key = "backup_help") {
-                                TvMessage("Backups contain account credentials and app preferences. Store them in a private location.")
-                            }
-                            item(key = "export") {
-                                TvSettingRow("Export backup", subtitle = "Save accounts, playlists, and settings as JSON", value = "Export", onClick = {
-                                    try { backup.launch("sonovo-backup.json") }
-                                    catch (_: android.content.ActivityNotFoundException) { notice = "No document provider is installed. Install a compatible file manager to export a backup." }
-                                })
-                            }
-                            item(key = "restore") {
-                                TvSettingRow("Restore backup or playlist mirror", value = "Restore", onClick = {
-                                    try { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
-                                    catch (_: android.content.ActivityNotFoundException) { notice = "No document provider is installed. Install a compatible file manager to restore a backup." }
-                                })
-                            }
-                            item(key = "playlist_file") {
-                                TvSettingRow("Import playlist file (CSV / M3U)", value = "Import", onClick = {
-                                    try { importFile.launch(arrayOf("text/*", "application/octet-stream", "*/*")) }
-                                    catch (_: android.content.ActivityNotFoundException) { notice = "A file picker is unavailable on this TV." }
-                                })
-                            }
-                            item(key = "playlist_links") {
-                                TvSettingRow("Import playlist links", subtitle = "Spotify, Apple Music, or YouTube URLs", value = "Open", onClick = { onNavigate(Screen.ExternalPlaylistImport.route) })
-                            }
-                            item(key = "clear_all") {
-                                TvSettingRow("Clear all app data", subtitle = "Removes local preferences, accounts, and playlists", value = "Reset", onClick = viewModel::requestClearAllData)
-                            }
-                        }
-                        TvIntegrationsSection.LANGUAGE -> {
-                            item(key = "lang_hdr") { TvHeading("Language & personalization") }
-                            item(key = "language") {
-                                TvSettingRow("App language", value = AppLanguage.fromTag(misc.appLanguageTag).nativeDisplayName(), onClick = { languageDialog = true })
-                            }
-                            item(key = "home_sections") {
-                                TvSettingRow("Home sections", subtitle = "Pin, reorder, or hide shelves on Home", value = "Customize", onClick = { onNavigate(Screen.HomeSections.route) })
-                            }
-                            item(key = "excluded") {
-                                TvSettingRow("Excluded songs", subtitle = "Restore songs hidden from recommendations", value = "Manage", onClick = { onNavigate(Screen.ExcludedSongs.route) })
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvScreenHeader("Backup and restore", subtitle = "Backups include account sign-ins, so keep them private")
+        TvSettingsToast(viewModel)
+        TvSettingRow("Save a backup", { pick { backup.launch("sonovo-backup.json") } }, icon = Icons.Rounded.Download)
+        TvSettingRow("Restore a backup", { pick { restore.launch(arrayOf("application/json", "text/plain", "*/*")) } }, icon = Icons.Rounded.Restore)
     }
-
-    if (keysDialog) TvPlayerDialog("Last.fm API credentials", { keysDialog = false; credentialKey = ""; credentialSecret = "" }) {
-        item { TvSecretInput("API key", credentialKey, { credentialKey = it }) }
-        item { TvSecretInput("API secret", credentialSecret, { credentialSecret = it }) }
-        item {
-            TvPillButton("Save", {
-                viewModel.saveApiCredentials(credentialKey, credentialSecret)
-                credentialKey = ""; credentialSecret = ""; keysDialog = false
-            }, style = TvPillStyle.Primary)
-        }
-    }
-    if (state.showSessionKeyDialog) TvPlayerDialog("Enable Last.fm scrobbling", { viewModel.dismissSessionKeyDialog(); password = "" }) {
-        item { TvSecretInput("Last.fm password", password, { password = it }) }
-        if (!state.sessionKeyLoading) {
-            item { TvPillButton("Connect", { viewModel.submitPassword(password); password = "" }, style = TvPillStyle.Primary) }
-        }
-        state.sessionKeyError?.let { error -> item { TvMessage(error) } }
-    }
-    if (languageDialog) TvPlayerDialog("App language", { languageDialog = false }) {
-        items(AppLanguage.SELECTABLE, key = { it.tag }) { language ->
-            TvSettingRow(language.nativeDisplayName(), onClick = { viewModel.setAppLanguage(language); languageDialog = false })
-        }
-    }
-    confirmation?.let { (title, action) ->
-        TvPlayerDialog(title, { confirmation = null }) {
-            item { TvPillButton("Confirm", { action(); confirmation = null }, style = TvPillStyle.Wine) }
-        }
-    }
-    if (state.showRestoreConfirm) TvPlayerDialog("Restore ${state.pendingRestorePlaylistCount ?: 0} playlists and preferences?", viewModel::dismissRestoreConfirm) {
-        item { TvPillButton("Restore", { viewModel.confirmRestore { onNavigate(Screen.MainShell.route) } }, style = TvPillStyle.Primary) }
-    }
-    if (state.showClearAllConfirm) TvPlayerDialog("Clear all Sonovo app data?", viewModel::dismissClearAllConfirm) {
-        item { TvMessage("This removes local app preferences, accounts and playlists.") }
-        item { TvPillButton("Clear all data", { viewModel.confirmClearAllData { onNavigate(Screen.Login.route) } }, style = TvPillStyle.Wine) }
-    }
+    if (state.showRestoreConfirm) TvConfirmDrawer(
+        title = "Restore this backup?",
+        message = "It brings back ${state.pendingRestorePlaylistCount ?: 0} playlists and your settings.",
+        confirmLabel = "Restore",
+        onConfirm = { viewModel.confirmRestore { onNavigate(Screen.MainShell.route) } },
+        onDismiss = viewModel::dismissRestoreConfirm,
+    )
+    notice?.let { TvNoticeDialog(it) { notice = null } }
 }
 
 @Composable
@@ -347,7 +190,7 @@ private fun TvScrobblerAccount(service: ExtraService, viewModel: SettingsViewMod
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TvSettingRow(
             title = service.displayName,
-            subtitle = if (account.connected) "Connected as ${account.user}" else "Disconnected",
+            subtitle = if (account.connected) "Connected as ${account.user}" else null,
             value = when {
                 connection?.busy == true -> "Connecting…"
                 account.connected -> "Disconnect"
@@ -360,25 +203,26 @@ private fun TvScrobblerAccount(service: ExtraService, viewModel: SettingsViewMod
         )
         connection?.error?.let { TvMessage(it) }
     }
-    if (open) TvPlayerDialog(service.displayName, { open = false; secret = "" }) {
+    if (open) TvSlideOverDrawer(service.displayName, { open = false; secret = "" }) {
         if (service == ExtraService.LIBREFM) item { TvTextField(user, { user = it }, label = "Username") }
         item { TvSecretInput(if (service == ExtraService.LISTENBRAINZ) "User token" else "Password", secret, { secret = it }) }
         item { TvTextField(server, { server = it }, label = "Server (blank uses service default)") }
         item {
-            TvPillButton("Connect", {
+            TvSettingRow("Connect", {
                 if (service == ExtraService.LISTENBRAINZ) viewModel.connectListenBrainz(secret, server)
                 else viewModel.connectLibreFm(user, secret, server)
                 secret = ""; open = false
-            }, style = TvPillStyle.Primary)
+            })
         }
     }
-    if (disconnect) TvPlayerDialog("Disconnect ${service.displayName}?", { disconnect = false }) {
-        item { TvPillButton("Disconnect", { viewModel.disconnectScrobbler(service); disconnect = false }, style = TvPillStyle.Wine) }
-    }
+    if (disconnect) TvConfirmDrawer("Disconnect ${service.displayName}?", "Your plays stop being sent there.", "Disconnect", {
+        viewModel.disconnectScrobbler(service)
+        disconnect = false
+    }) { disconnect = false }
 }
 
 @Composable
-private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
+internal fun TvYouTubeSyncScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val connection by viewModel.ytConnection.collectAsStateWithLifecycle()
     val sync by viewModel.ytSyncEnabled.collectAsStateWithLifecycle()
     val history by viewModel.ytHistorySyncEnabled.collectAsStateWithLifecycle()
@@ -391,21 +235,24 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
     var selectChannels by remember { mutableStateOf(false) }
     var selectSync by remember { mutableStateOf(false) }
     var selectVisibility by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TvHeading("YouTube Music sync")
-        TvMessage(if (connection.isConnected) "Connected as ${connection.accountName}" else "Connect YouTube Music in Accounts first.")
-        TvSettingRow("Playlist sync", checked = sync, onClick = { viewModel.setYtSyncEnabled(!sync) })
-        TvSettingRow("History sync", checked = history, onClick = { viewModel.setYtHistorySyncEnabled(!history) })
-        TvSettingRow("Sync now", value = "Sync", onClick = viewModel::syncYouTubeNow)
-        TvSettingRow("Choose playlists to sync", value = "Select", onClick = { selectSync = true })
-        TvSettingRow("Visible account playlists", value = "Select", onClick = { selectVisibility = true })
-        TvSettingRow("Switch YouTube channel", value = "Switch", onClick = { viewModel.loadYtChannels(); selectChannels = true })
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvScreenHeader("YouTube sync", subtitle = if (connection.isConnected) null else "Connect YouTube Music in Settings first") {
+            TvPillButton("Sync now", viewModel::syncYouTubeNow, icon = Icons.Rounded.Refresh)
+        }
+        Column {
+            TvSettingsToast(viewModel)
+            TvSettingRow("Sync playlists", { viewModel.setYtSyncEnabled(!sync) }, checked = sync)
+            TvSettingRow("Sync listening history", { viewModel.setYtHistorySyncEnabled(!history) }, checked = history)
+            TvSettingRow("Playlists to sync", { selectSync = true }, value = synced?.let { "${playlists.count { list -> list.id in it }} of ${playlists.size}" } ?: "All")
+            TvSettingRow("Playlists shown in Library", { selectVisibility = true }, value = if (hidden.isEmpty()) "All" else "${hidden.size} hidden")
+            TvSettingRow("Channel", { viewModel.loadYtChannels(); selectChannels = true }, value = connection.accountName)
+        }
     }
-    if (selectSync) TvPlayerDialog("Playlist sync", { selectSync = false }) {
+    if (selectSync) TvSlideOverDrawer("Playlists to sync", { selectSync = false }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TvPillButton("Select all", { viewModel.selectAllPlaylistsForSync(true) }, style = TvPillStyle.Primary)
-                TvPillButton("Select none", { viewModel.selectAllPlaylistsForSync(false) }, style = TvPillStyle.Ghost)
+                TvPillButton("Select none", { viewModel.selectAllPlaylistsForSync(false) })
             }
         }
         items(playlists, key = { it.id }) { playlist ->
@@ -413,11 +260,11 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
             TvSettingRow(playlist.title, checked = checked, onClick = { viewModel.togglePlaylistSync(playlist.id, !checked) })
         }
     }
-    if (selectVisibility) TvPlayerDialog("Account library visibility", { selectVisibility = false }) {
+    if (selectVisibility) TvSlideOverDrawer("Playlists shown in Library", { selectVisibility = false }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TvPillButton("Show all", { viewModel.setAllYtLibraryPlaylistsVisible(true) }, style = TvPillStyle.Primary)
-                TvPillButton("Hide all", { viewModel.setAllYtLibraryPlaylistsVisible(false) }, style = TvPillStyle.Ghost)
+                TvPillButton("Hide all", { viewModel.setAllYtLibraryPlaylistsVisible(false) })
             }
         }
         items(remote, key = { it.id }) { playlist ->
@@ -425,12 +272,12 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
             TvSettingRow(playlist.title, checked = visible, onClick = { viewModel.setYtLibraryPlaylistVisible(playlist.id, !visible) })
         }
     }
-    if (selectChannels) TvPlayerDialog("YouTube channel", { selectChannels = false }) {
+    if (selectChannels) TvSlideOverDrawer("Channel", { selectChannels = false }) {
         if (loading) item { TvMessage("Loading channels…") }
         itemsIndexed(channels, key = { index, channel -> "$index:${channel.channelId}:${channel.pageId}" }) { _, channel ->
             TvSettingRow(
                 title = channel.accountName,
-                value = if (channel.isActive) "Active" else "Switch",
+                value = if (channel.isActive) "In use" else null,
                 onClick = { viewModel.selectYtChannel(channel); selectChannels = false },
             )
         }
@@ -446,16 +293,15 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TvScreenHeader(
-            title = "Import Playlists",
+            title = "Import playlists",
             subtitle = "Bring playlists from Spotify, Apple Music, YouTube, or CSV files",
             actions = {
-                TvPillButton("YouTube / File", { onNavigate(Screen.YouTubeImport.route) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.PlaylistAdd)
+                TvPillButton("YouTube or file", { onNavigate(Screen.YouTubeImport.route) }, icon = Icons.Rounded.PlaylistAdd)
             },
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = TvListPadding,
         ) {
             item(key = "link") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -479,7 +325,7 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
                             if (!state.isImporting && !state.isLoading) {
                                 TvPillButton("Import to library", { viewModel.import { saved -> onNavigate(Screen.PlaylistDetail.createRoute(saved.id)) } }, style = TvPillStyle.Primary)
                             }
-                            TvPillButton("Close preview", viewModel::clearPreview, style = TvPillStyle.Ghost)
+                            TvPillButton("Close preview", viewModel::clearPreview)
                         }
                     }
                 }
@@ -492,8 +338,8 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
                     TvHeading("Spotify library")
                     if (connected) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            TvPillButton("Liked songs", viewModel::selectLikedSongs, style = TvPillStyle.Ghost)
-                            TvIconCircleButton(Icons.Rounded.Refresh, "Refresh Spotify playlists", viewModel::loadUserPlaylists, size = 40.dp)
+                            TvPillButton("Liked songs", viewModel::selectLikedSongs)
+                            TvIconCircleButton(Icons.Rounded.Refresh, "Refresh Spotify playlists", viewModel::loadUserPlaylists)
                         }
                     }
                 }
@@ -536,7 +382,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TvScreenHeader(
-            title = "YouTube & File Import",
+            title = "Choose playlists",
             actions = {
                 if (state.selectedPlaylistIds.isNotEmpty() && !state.isImporting) {
                     TvPillButton("Import (${state.selectedPlaylistIds.size})", { viewModel.importSelected(onImported) }, style = TvPillStyle.Primary)
@@ -551,8 +397,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = TvListPadding,
         ) {
             state.errorMessage?.let { error -> item(key = "error") { TvMessage(error) } }
             if (state.isImporting || state.isCsvImporting) item(key = "importing") { TvMessage(state.importProgress ?: "Importing…") }
@@ -563,9 +408,9 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
                             if (!state.ytConnected) {
                                 TvPillButton("Connect YouTube Music", { onNavigate("tv_youtube_account") }, style = TvPillStyle.Primary)
                             }
-                            TvPillButton("Refresh library", { viewModel.loadLibrary(true) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Refresh)
-                            TvPillButton("Select all", { viewModel.selectAll(true) }, style = TvPillStyle.Ghost)
-                            TvPillButton("Select none", { viewModel.selectAll(false) }, style = TvPillStyle.Ghost)
+                            TvPillButton("Refresh library", { viewModel.loadLibrary(true) }, icon = Icons.Rounded.Refresh)
+                            TvPillButton("Select all", { viewModel.selectAll(true) })
+                            TvPillButton("Select none", { viewModel.selectAll(false) })
                         }
                     }
                 }
@@ -624,7 +469,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
                         TvHeading(preview.title)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (!state.isImporting) TvPillButton("Import playlist", { viewModel.importPreview(onImported) }, style = TvPillStyle.Primary)
-                            TvPillButton("Close", viewModel::dismissPreview, style = TvPillStyle.Ghost)
+                            TvPillButton("Close", viewModel::dismissPreview)
                         }
                     }
                 }

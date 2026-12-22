@@ -4,26 +4,29 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.lastwave.app.ui.auth.AuthViewModel
-import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.navigation.*
 
 @Composable
 internal fun TvNavHost(navController: NavHostController) {
+    // Library tabs replace each other, so Back leaves Library instead of replaying every tab visited.
+    val openFromLibrary: (String) -> Unit = { target ->
+        navController.navigate(target) {
+            if (TvLibraryTabs.any { it.first == target }) popUpTo(Screen.Playlist.route)
+            launchSingleTop = true
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
@@ -34,19 +37,18 @@ internal fun TvNavHost(navController: NavHostController) {
         popExitTransition = { fadeOut(snap()) },
     ) {
 
-        composable(Screen.Playlist.route) { TvFocusScope { TvLibraryScreen({ navController.navigate(it) }) } }
+        composable(Screen.Playlist.route) { TvFocusScope { TvLibraryScreen(openFromLibrary) } }
         composable(Screen.Settings.route) { TvFocusScope { TvSettingsScreen({ navController.navigate(it) }) } }
-        composable("tv_history") { TvFocusScope { TvHistoryScreen({ navController.navigate(it) }) } }
         composable("tv_explore") { TvFocusScope { TvExploreScreen({ navController.navigate(it) }) } }
         composable("tv_player") { TvFocusScope { TvNowPlayingScreen({ navController.navigate(it) }) } }
         composable("tv_automix") { TvFocusScope { TvAutomixScreen({ navController.navigate(it) }) } }
-        composable("tv_audio_settings") { TvFocusScope { TvAudioSettingsScreen({ navController.navigate(it) }) } }
+        composable("tv_audio_settings") { TvFocusScope { TvEqualiserScreen() } }
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen() } }
         composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen() } }
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
         composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
         composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
-        composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen({ navController.navigate(it) }) } }
+        composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen(openFromLibrary) } }
 
         composable(Screen.Splash.route) {
             val gateViewModel: LaunchGateViewModel = hiltViewModel()
@@ -106,15 +108,13 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-        composable("tv_native_settings") { backStackEntry ->
-            TvFocusScope {
-                TvIntegrationsScreen({ navController.navigate(it) })
-            }
-        }
+        composable("tv_scrobbling") { TvFocusScope { TvScrobblingScreen() } }
+        composable("tv_youtube_sync") { TvFocusScope { TvYouTubeSyncScreen() } }
+        composable("tv_backup") { TvFocusScope { TvBackupScreen({ navController.navigate(it) }) } }
 
         composable(Screen.SpotifyLogin.route) { TvFocusScope { TvSpotifyAccountScreen() } }
         composable(Screen.SpotifyTokenImport.route) { TvFocusScope { TvSpotifyAccountScreen() } }
-        composable(Screen.SoundCloud.route) { TvFocusScope { TvSoundCloudScreen({ navController.navigate(it) }) } }
+        composable(Screen.SoundCloud.route) { TvFocusScope { TvSoundCloudScreen(openFromLibrary) } }
         composable(Screen.SoundCloudLogin.route) { TvFocusScope { TvSoundCloudAccountScreen() } }
 
         composable(
@@ -147,7 +147,7 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.Downloads.route) { backStackEntry ->
             TvFocusScope {
-                TvDownloadsScreen({ navController.navigate(it) })
+                TvDownloadsScreen(openFromLibrary)
             }
         }
 
@@ -307,24 +307,6 @@ internal fun TvNavHost(navController: NavHostController) {
 @Composable
 private fun LaunchGate() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 10.dp,
-                modifier = Modifier.size(88.dp),
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(com.lastwave.app.R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Text("Sonovo", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(20.dp))
-            ExpressiveLoadingIndicator(message = "Preparing your music")
-        }
+        Text("sonovo", fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-2).sp, color = TvColors.WineHi)
     }
 }

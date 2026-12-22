@@ -6,6 +6,8 @@ HSPLcom/lastwave/app/playback/MusicPlayer**;->**(**)**
 HSPLcom/lastwave/app/playback/MusicPlaybackService**;->**(**)**
 HSPLcom/lastwave/app/data/artwork/**;->**(**)**
 Lcom/lastwave/app/ui/**;
+HSPLcom/lastwave/app/tv/**;->**(**)**
+Lcom/lastwave/app/tv/**;
 HPLandroidx/collection/MutableIntSet;->clear()V
 HPLandroidx/collection/MutableObjectList;->addAll(Landroidx/collection/ObjectList;)Z
 HPLandroidx/collection/MutableObjectList;->plusAssign(Landroidx/collection/ObjectList;)V

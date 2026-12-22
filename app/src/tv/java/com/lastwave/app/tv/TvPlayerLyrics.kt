@@ -1,15 +1,13 @@
 package com.lastwave.app.tv
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -43,6 +40,7 @@ import com.lastwave.app.ui.player.lyricsshare.TrackInfo
 import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import com.lastwave.app.ui.player.rememberPlayerLyricsUiState
 import com.lastwave.app.ui.player.toThemeSpec
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -64,27 +62,6 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
     val list = rememberLazyListState()
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            val sourceLabel = (lyrics as? LyricsUiState.Success)?.source?.uppercase()
-            Text(
-                text = sourceLabel ?: "",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                letterSpacing = 1.sp,
-                color = TvColors.Muted,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!follow) {
-                    TvFilterChip(label = "Follow line", selected = true, onClick = { follow = true })
-                }
-                TvFilterChip(label = "Lyrics options", selected = false, onClick = { options = true })
-            }
-        }
-
         when (val target = lyrics) {
             LyricsUiState.Idle -> TvLyricsStatusState(
                 title = "Ready for lyrics",
@@ -158,39 +135,52 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
                 }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TvPillButton("Lyrics options", { options = true }, icon = Icons.Rounded.MoreHoriz)
+            if (!follow) TvPillButton("Follow along", { follow = true })
+        }
     }
 
-    if (options) TvPlayerDialog("Lyrics options", { options = false }) {
+    if (options) TvSlideOverDrawer("Lyrics options", { options = false }) {
+        item {
+            TvStepperRow(
+                label = "Text size",
+                valueText = "${(settings.lyricsFontScale * 100).roundToInt()}%",
+                onDecrease = { viewModel.setLyricsFontScale(settings.lyricsFontScale - 0.1f) },
+                onIncrease = { viewModel.setLyricsFontScale(settings.lyricsFontScale + 0.1f) },
+            )
+        }
+        item {
+            TvStepperRow(
+                label = "Timing",
+                subtitle = "Higher shows words sooner",
+                valueText = "$offset ms",
+                onDecrease = { viewModel.setLyricsOffsetMs(offset - 100L) },
+                onIncrease = { viewModel.setLyricsOffsetMs(offset + 100L) },
+            )
+        }
+        item { TvSettingRow("Centre text", { viewModel.setLyricsCentered(!settings.lyricsCentered) }, checked = settings.lyricsCentered) }
+        item { TvSettingRow("Translate", { ui.toggle(LyricsDisplayMode.Translated) }, checked = ui.displayMode == LyricsDisplayMode.Translated) }
+        item { TvSettingRow("Romanise", { ui.toggle(LyricsDisplayMode.Romanized) }, checked = ui.displayMode == LyricsDisplayMode.Romanized) }
+        item { TvSettingRow("Style", { viewModel.setLyricsStyle(nextEnum(settings.lyricsStyle, LyricsStyle.entries)) }, value = settings.lyricsStyle.displayName) }
+        item {
+            TvSettingRow("Source", { sources = true; viewModel.probeLyricsProviders() }, value = (lyrics as? LyricsUiState.Success)?.source)
+        }
+        item { TvSettingRow("Try another source", { viewModel.tryAnotherLyricsSource(); options = false }) }
         val sharingTrack = track
         if (sharingTrack != null && lyrics is LyricsUiState.Success) item {
-            TvButton("Share lyrics", {
+            TvSettingRow("Share lyrics", {
                 val lines = (lyrics as? LyricsUiState.Success)?.lines.orEmpty()
                 share = buildLyricsSnapshot(
                     lyrics,
                     TrackInfo(sharingTrack.title, sharingTrack.artist, sharingTrack.artworkUrl),
                     activeLineIndex(lines, viewModel.progressState.value.positionMs + offset),
                 )
-            }, Modifier.fillMaxWidth())
+            })
         }
-        LyricsStyle.entries.forEach { style ->
-            item {
-                TvButton("Lyrics style: ${style.displayName}", { viewModel.setLyricsStyle(style) }, Modifier.fillMaxWidth())
-            }
-        }
-        item { TvButton("Try another source", { viewModel.tryAnotherLyricsSource(); options = false }, Modifier.fillMaxWidth()) }
-        item { TvButton("Choose provider", { sources = true; viewModel.probeLyricsProviders() }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (ui.displayMode == LyricsDisplayMode.Romanized) "Original script" else "Romanize", { ui.toggle(LyricsDisplayMode.Romanized) }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (ui.displayMode == LyricsDisplayMode.Translated) "Original language" else "Translate", { ui.toggle(LyricsDisplayMode.Translated) }, Modifier.fillMaxWidth()) }
-        item { Text("Timing offset: $offset ms", style = MaterialTheme.typography.titleMedium) }
-        item { TvButton("Lyrics 100 ms earlier", { viewModel.setLyricsOffsetMs(offset + 100L) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Lyrics 100 ms later", { viewModel.setLyricsOffsetMs(offset - 100L) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Reset timing", { viewModel.setLyricsOffsetMs(0L) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Larger lyrics", { viewModel.setLyricsFontScale(settings.lyricsFontScale + 0.1f) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Smaller lyrics", { viewModel.setLyricsFontScale(settings.lyricsFontScale - 0.1f) }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (settings.lyricsCentered) "Singer alignment" else "Center lyrics", { viewModel.setLyricsCentered(!settings.lyricsCentered) }, Modifier.fillMaxWidth()) }
     }
     share?.let { TvPlayerShareLyricsDialog(it, { share = null }) }
-    if (sources) TvPlayerDialog("Lyrics provider", { sources = false }) {
+    if (sources) TvSlideOverDrawer("Lyrics provider", { sources = false }) {
         items(LyricsProvider.entries, key = { it.id }) { provider ->
             TvButton("${provider.title}${providerStatuses[provider]?.label?.let { " · $it" }.orEmpty()}", {
                 viewModel.selectLyricsProvider(provider)
@@ -248,33 +238,28 @@ private fun TvLyricLine(
     theme: LyricsThemeSpec,
     onFocus: () -> Unit,
 ) {
-    var focused by remember { mutableStateOf(false) }
     val alignment = when {
         centered || line.role == VocalRole.UNISON_CENTER -> TextAlign.Center
         line.role == VocalRole.DUET_RIGHT -> TextAlign.End
         else -> TextAlign.Start
     }
-    val baseSp = if (active) 28.sp else 23.sp
+    val baseSp = if (active) 30.sp else 22.sp
     val scaledSize = baseSp * (fontScale * theme.fontSizeMultiplier).coerceIn(0.75f, 1.5f)
-    val textColor = when {
-        focused -> TvColors.Cream
-        active -> Color.White
-        past -> TvColors.Cream.copy(alpha = 0.36f)
-        else -> TvColors.Cream.copy(alpha = 0.24f)
-    }
-
-    Surface(
+    TvFocusableSurface(
+        identity = "lyric:${line.timeMs}:${line.text}",
+        onClick = { if (synced) player.seekTo((line.timeMs - offsetMs).coerceAtLeast(0L)) },
         modifier = Modifier
             .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() }
-            .clickable { if (synced) player.seekTo((line.timeMs - offsetMs).coerceAtLeast(0L)) }
+            .onFocusChanged { if (it.isFocused) onFocus() }
             .semantics { contentDescription = if (synced) "Seek to lyric: ${line.text}" else line.text },
-        shape = RoundedCornerShape(14.dp),
-        color = if (focused) TvColors.SurfaceCardFocused else Color.Transparent,
-        border = if (focused) BorderStroke(2.dp, TvColors.Cream) else null,
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (active && line.hasSyllables) {
+        contentColor = when {
+            active || !synced -> TvColors.Cream
+            past -> TvColors.Cream.copy(alpha = 0.36f)
+            else -> TvColors.Cream.copy(alpha = 0.55f)
+        },
+    ) { focused ->
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (active && line.hasSyllables && !focused) {
                 TvWordSyncedLine(line, player, offsetMs, alignment, scaledSize, theme)
             } else {
                 Text(
@@ -286,17 +271,10 @@ private fun TvLyricLine(
                     fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
                     textAlign = alignment,
-                    color = textColor,
                 )
             }
             if (!subLine.isNullOrBlank()) {
-                Text(
-                    text = subLine,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (active) TvColors.Soft else TvColors.Muted,
-                    textAlign = alignment,
-                )
+                Text(subLine, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, textAlign = alignment)
             }
         }
     }

@@ -400,6 +400,12 @@ class AppUpdateManager @Inject constructor(
         _updateInfo.update {
             when (status) {
                 PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> it.copy(isInstalling = false)
+                // Signed with another key: retrying downloads the same file and fails the same way.
+                PackageInstaller.STATUS_FAILURE_CONFLICT -> it.copy(
+                    isInstalling = false,
+                    installError = "This copy of Sonovo wasn't installed from an official release, so it can't update itself. " +
+                        "Save a backup, uninstall Sonovo, then install the official version.",
+                )
                 else -> it.copy(isInstalling = false, installError = "Install failed" + (message?.let { m -> ": $m" } ?: ""))
             }
         }

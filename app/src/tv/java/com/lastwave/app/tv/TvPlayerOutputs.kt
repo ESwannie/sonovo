@@ -3,8 +3,6 @@ package com.lastwave.app.tv
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,7 +24,7 @@ internal fun TvPlayerCastDialog(player: MusicPlayer, onDismiss: () -> Unit) {
         if (!available) available = player.initializeCastAsync()
     }
     var routeButton by remember { mutableStateOf<MediaRouteButton?>(null) }
-    TvPlayerDialog("Cast audio", onDismiss) {
+    TvSlideOverDrawer("Cast audio", onDismiss) {
         item {
             if (available) {
                 TvButton("Choose Cast device", { routeButton?.performClick() }, Modifier.fillMaxWidth())
@@ -42,7 +40,7 @@ internal fun TvPlayerCastDialog(player: MusicPlayer, onDismiss: () -> Unit) {
                     })
                 }
             } else {
-                Text("Google Cast is unavailable on this device. Playback remains available on the current audio output.", style = MaterialTheme.typography.bodyLarge)
+                TvMessage("Google Cast is unavailable on this device. Playback remains available on the current audio output.")
             }
         }
     }

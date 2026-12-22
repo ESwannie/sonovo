@@ -7,34 +7,25 @@ import android.content.ContextWrapper
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -45,12 +36,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel as composeViewModel
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
-import com.lastwave.app.R
 import com.lastwave.app.data.tvpair.TvPairingPayload
 import com.lastwave.app.data.tvpair.TvPairingServer
 import com.lastwave.app.data.tvpair.TvPairingSession
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.navigation.Screen
+import com.lastwave.app.ui.settings.SettingsViewModel
 import com.lastwave.app.ui.settings.SpotifyLoginViewModel
 import com.lastwave.app.ui.settings.YouTubeLoginViewModel
 import kotlinx.coroutines.CancellationException
@@ -92,13 +83,13 @@ private fun formatPairingCode(code: String): String =
     if (code.length == 6) "${code.substring(0, 3)} ${code.substring(3)}" else code
 
 @Composable
-private fun TvPhonePairCard(
+private fun TvPhonePairPanel(
     onPaired: (TvPairingPayload) -> Unit,
     verifying: Boolean,
     connectedName: String?,
     statusError: String?,
-    onUseBrowser: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val server = remember { TvPairingServer() }
     val serverScope = rememberCoroutineScope()
@@ -125,161 +116,32 @@ private fun TvPhonePairCard(
     }
 
     val qrBitmap = rememberQrBitmap(session?.qrUri)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = TvColors.Surface1.copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, TvColors.Hairline),
-    ) {
-        Column(
-            modifier = Modifier.padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Instant Phone Sign-In",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TvColors.Cream,
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = TvColors.WineSoft,
-                    border = BorderStroke(1.dp, TvColors.WineBorder),
-                ) {
-                    Text(
-                        text = "SAME WI-FI",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
-                        color = TvColors.WineText,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Surface(
-                    modifier = Modifier.size(128.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    shadowElevation = 8.dp,
-                ) {
-                    Box(Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
-                        if (qrBitmap != null) {
-                            Image(
-                                bitmap = qrBitmap,
-                                contentDescription = "Scan QR code with Sonovo on your phone",
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.QrCode2,
-                                contentDescription = null,
-                                tint = TvColors.Obsidian.copy(alpha = 0.45f),
-                                modifier = Modifier.size(64.dp),
-                            )
-                        }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        text = "Scan with Sonovo on your phone",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TvColors.Cream,
-                    )
-                    Text(
-                        text = "Open Settings -> Connect TV on your phone and scan this QR code or enter the 6-digit code.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TvColors.Soft,
-                    )
-                    val activeSession = session
-                    if (activeSession != null) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = TvColors.Obsidian.copy(alpha = 0.72f),
-                            border = BorderStroke(1.dp, TvColors.Hairline),
-                        ) {
-                            Text(
-                                text = formatPairingCode(activeSession.code),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 3.sp,
-                                color = TvColors.Cream,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            )
-                        }
-                        Text(
-                            text = "Listening on ${activeSession.host}:${activeSession.port}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            color = TvColors.Muted,
-                        )
-                    } else if (startFailed) {
-                        Text(
-                            text = "Connect this TV to Wi-Fi or Ethernet to pair from your phone, or use the TV browser below.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TvColors.WineText,
-                        )
-                    } else {
-                        Text(
-                            text = "Preparing local pairing session…",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            color = TvColors.Muted,
-                        )
-                    }
-                }
-            }
-
-            val statusText = when {
-                verifying -> receivedAccount?.let { "Signing in as $it…" } ?: "Signing in from phone…"
-                connectedName != null -> "Connected as $connectedName"
-                statusError != null -> statusError
-                else -> null
-            }
-            if (statusText != null) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (statusError != null) TvColors.WineSoft else TvColors.Surface2,
-                    border = BorderStroke(1.dp, if (statusError != null) TvColors.WineBorder else TvColors.Hairline),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (statusError != null) TvColors.WineText else TvColors.Cream,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Stays on your local network",
-                    fontSize = 12.sp,
-                    color = TvColors.Muted,
-                )
-                if (onUseBrowser != null) {
-                    TvPillButton("Use TV browser", onUseBrowser, style = TvPillStyle.Ghost)
-                }
-            }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        Box(Modifier.size(196.dp).background(Color.White, TvShape).padding(12.dp), contentAlignment = Alignment.Center) {
+            if (qrBitmap != null) Image(qrBitmap, "Code to scan with Sonovo on your phone", Modifier.fillMaxSize())
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Scan with Sonovo on your phone", style = MaterialTheme.typography.titleLarge, color = TvColors.Cream)
+            Text(
+                text = when {
+                    startFailed -> "Connect this TV to Wi-Fi to sign in from your phone."
+                    session == null -> "Getting a code ready…"
+                    else -> "On your phone, open Settings, then Connect TV. Scan the code or type ${session?.let { formatPairingCode(it.code) }}."
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = TvColors.Soft,
+            )
+            Text(
+                text = when {
+                    verifying -> receivedAccount?.let { "Signing in as $it…" } ?: "Signing in…"
+                    connectedName != null -> "Connected as $connectedName"
+                    statusError != null -> statusError
+                    else -> "Your sign-in stays on this Wi-Fi network."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (statusError != null) TvColors.WineText else TvColors.Muted,
+            )
+            content()
         }
     }
 }
@@ -322,103 +184,28 @@ internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewMode
         }
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = TvOverscanHorizontal + 12.dp, vertical = TvOverscanVertical + 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = TvOverscanVertical + 10.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
     ) {
-        Column(
-            modifier = Modifier.weight(1.06f),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(TvColors.Wine),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_logo),
-                        contentDescription = "Sonovo",
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                Text(
-                    text = "sonovo",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.8).sp,
-                    color = TvColors.Cream,
-                )
-            }
-
-            Text(
-                text = "LIVING ROOM EDITION",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                letterSpacing = 2.sp,
-                color = TvColors.WineText,
-            )
-
-            Text(
-                text = "Your music,\non the big screen.",
-                style = MaterialTheme.typography.displaySmall,
-                color = TvColors.Cream,
-            )
-
-            Text(
-                text = "Stream YouTube Music, synced lyrics, AutoEQ, and Automix from the couch. Pair with your phone in seconds or jump straight in.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = TvColors.Soft,
-            )
-
-            FlowRow(
-                modifier = Modifier.padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TvPillButton(
-                    label = "Continue as Guest",
-                    onClick = viewModel::continueAsGuest,
-                    style = TvPillStyle.Primary,
-                    icon = Icons.Rounded.PlayArrow,
-                    modifier = Modifier.focusRequester(primaryFocus),
-                )
-                TvPillButton(
-                    label = "Open Downloads",
-                    onClick = { onNavigate(Screen.Downloads.route) },
-                    style = TvPillStyle.Ghost,
-                    icon = Icons.Rounded.DownloadDone,
-                )
-                TvPillButton(
-                    label = "Restore Backup",
-                    onClick = {
-                        runCatching { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
-                            .onFailure { error = "A file picker is unavailable on this TV." }
-                    },
-                    style = TvPillStyle.Ghost,
-                    icon = Icons.Rounded.Restore,
-                )
-            }
-
-            error?.let { message -> TvMessage(message) }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("sonovo", fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, color = TvColors.Cream)
+            Text("Your music, on the big screen.", style = MaterialTheme.typography.titleLarge, color = TvColors.Soft)
         }
-
-        TvPhonePairCard(
+        TvPhonePairPanel(
             onPaired = { payload -> ytViewModel.attemptConnect(payload.cookieHeader) },
             verifying = ytState.verifying,
             connectedName = ytState.connectedName,
             statusError = ytState.errorMessage,
-            onUseBrowser = { onNavigate("tv_youtube_account") },
-            modifier = Modifier.weight(0.94f),
-        )
+        ) {
+            TvSettingRow("Use without an account", viewModel::continueAsGuest, Modifier.focusRequester(primaryFocus), icon = Icons.Rounded.PlayArrow)
+            TvSettingRow("Sign in with the TV browser", { onNavigate("tv_youtube_account") }, icon = Icons.Rounded.Language)
+            TvSettingRow("Restore a backup", {
+                runCatching { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                    .onFailure { error = "A file picker is unavailable on this TV." }
+            }, icon = Icons.Rounded.Restore)
+        }
+        error?.let { message -> TvMessage(message) }
     }
 }
 
@@ -427,6 +214,7 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // Session secrets deliberately never enter saveable state or diagnostic output.
     var cookies by remember { mutableStateOf("") }
+    var pasting by remember { mutableStateOf(false) }
     var browser by remember { mutableStateOf(false) }
     var browserAttempt by remember { mutableStateOf(false) }
     LaunchedEffect(browserAttempt, state.verifying, state.connectedName, state.errorMessage) {
@@ -435,65 +223,25 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
             browserAttempt = false
         }
     }
-    Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(28.dp),
-    ) {
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        TvScreenHeader("YouTube Music")
+        TvPhonePairPanel(
+            onPaired = { payload -> viewModel.attemptConnect(payload.cookieHeader) },
+            verifying = state.verifying,
+            connectedName = state.connectedName,
+            statusError = state.errorMessage,
+            modifier = Modifier.padding(horizontal = TvGutter),
         ) {
-            item { TvHeading("YouTube Music") }
-            item {
-                Text(
-                    text = "Scan the QR code with Sonovo on your phone for instant sign-in, or use the TV browser / exported cookies below.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = TvColors.Soft,
-                )
-            }
             if (!state.verifying) {
-                item {
-                    TvPillButton(
-                        label = "Open browser sign-in",
-                        onClick = { browserAttempt = false; viewModel.dismissError(); browser = true },
-                        style = TvPillStyle.Primary,
-                    )
-                }
+                TvSettingRow("Use the TV browser instead", { browserAttempt = false; viewModel.dismissError(); browser = true }, icon = Icons.Rounded.Language)
+                TvSettingRow("Paste session cookies", { pasting = true }, icon = Icons.Rounded.ContentPaste)
             }
-            item {
-                TvTextField(
-                    value = cookies,
-                    onValueChange = { cookies = it },
-                    label = "Session cookies (optional keyboard fallback)",
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = false,
-                )
-            }
-            if (!state.verifying && cookies.isNotBlank()) {
-                item {
-                    TvPillButton(
-                        label = "Connect with cookies",
-                        onClick = { viewModel.attemptCookieConnect(cookies); cookies = "" },
-                        style = TvPillStyle.Wine,
-                    )
-                }
-            }
-            if (state.verifying) item { TvMessage("Connecting…") }
-            state.connectedName?.let { name -> item { TvMessage("Connected as $name") } }
-            state.errorMessage?.let { message -> item { TvMessage(message, viewModel::dismissError) } }
         }
-
-        Column(
-            modifier = Modifier.weight(0.95f).fillMaxHeight(),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            TvPhonePairCard(
-                onPaired = { payload -> viewModel.attemptConnect(payload.cookieHeader) },
-                verifying = state.verifying,
-                connectedName = state.connectedName,
-                statusError = state.errorMessage,
-            )
+    }
+    if (pasting) TvSlideOverDrawer("Session cookies", { pasting = false; cookies = "" }) {
+        item { TvTextField(cookies, { cookies = it }, label = "Cookies", visualTransformation = PasswordVisualTransformation(), singleLine = false) }
+        if (cookies.isNotBlank()) item {
+            TvSettingRow("Connect", { viewModel.attemptCookieConnect(cookies); cookies = ""; pasting = false })
         }
     }
     if (browser) TvBrowserLoginDialog(
@@ -506,7 +254,12 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
 }
 
 @Composable
-internal fun TvSpotifyAccountScreen(viewModel: SpotifyLoginViewModel = hiltViewModel(LocalContext.current.tvAuthOwner())) {
+internal fun TvSpotifyAccountScreen(
+    viewModel: SpotifyLoginViewModel = hiltViewModel(LocalContext.current.tvAuthOwner()),
+    settings: SettingsViewModel = hiltViewModel(),
+) {
+    val misc by settings.misc.collectAsStateWithLifecycle()
+    var pasting by remember { mutableStateOf(false) }
     val connected by viewModel.isConnected.collectAsStateWithLifecycle()
     val operation: TvSpotifySignInState = composeViewModel(viewModelStoreOwner = LocalContext.current.tvAuthOwner())
     var cookie by remember { mutableStateOf("") }
@@ -523,39 +276,21 @@ internal fun TvSpotifyAccountScreen(viewModel: SpotifyLoginViewModel = hiltViewM
         if (operation.outcome != null && operation.outcome != SpotifyLoginViewModel.Outcome.FAILED) cookie = ""
         if (operation.outcome == SpotifyLoginViewModel.Outcome.CONNECTED) browser = false
     }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-    ) {
-        item { TvScreenHeader("Spotify", subtitle = if (connected) "Connected" else "Import playlists and enable Spotify Canvas") }
-        if (!busy) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvPillButton(
-                        label = "Open browser sign-in",
-                        onClick = { operation.clearOutcome(); browser = true },
-                        style = TvPillStyle.Primary,
-                    )
-                    if (connected) {
-                        TvPillButton("Disconnect", viewModel::clearConnection, style = TvPillStyle.Ghost)
-                    }
-                }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvScreenHeader("Spotify", subtitle = if (connected) "Connected" else "Bring in your Spotify playlists")
+        if (busy) TvMessage("Connecting…") else Column {
+            TvSettingRow("Sign in with the TV browser", { operation.clearOutcome(); browser = true }, icon = Icons.Rounded.Language)
+            TvSettingRow("Paste session cookie", { pasting = true }, icon = Icons.Rounded.ContentPaste)
+            if (connected) {
+                TvSettingRow("Show playlists in Library", { settings.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }, checked = misc.spotifyPlaylistsSyncEnabled)
+                TvSettingRow("Disconnect", viewModel::clearConnection)
             }
         }
-        item {
-            TvTextField(
-                value = cookie,
-                onValueChange = { cookie = it },
-                label = "sp_dc cookie (optional keyboard fallback)",
-                visualTransformation = PasswordVisualTransformation(),
-            )
-        }
-        if (!busy && cookie.isNotBlank()) {
-            item { TvPillButton("Connect", { connect(cookie) }, style = TvPillStyle.Wine) }
-        }
-        if (busy) item { TvMessage("Connecting…") }
-        message?.let { item { TvMessage(it) } }
+        message?.let { TvMessage(it) }
+    }
+    if (pasting) TvSlideOverDrawer("Spotify session cookie", { pasting = false; cookie = "" }) {
+        item { TvTextField(cookie, { cookie = it }, label = "sp_dc cookie", visualTransformation = PasswordVisualTransformation()) }
+        if (cookie.isNotBlank()) item { TvSettingRow("Connect", { connect(cookie); pasting = false }) }
     }
     if (browser) TvBrowserLoginDialog(
         provider = TvLoginProvider.SPOTIFY,

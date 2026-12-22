@@ -4,9 +4,8 @@ package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -16,6 +15,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
@@ -34,21 +34,19 @@ internal fun TvMoodsScreen(onNavigate: (String) -> Unit, viewModel: MoodsViewMod
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TvScreenHeader(
-            title = "Moods & Genres",
-            subtitle = "Choose a mood or genre to browse curated playlists",
+            title = "Moods and genres",
             actions = {
                 TvIconCircleButton(
                     icon = Icons.Rounded.Refresh,
                     contentDescription = "Refresh moods",
                     onClick = viewModel::refresh,
-                    size = 42.dp,
                 )
             },
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (state.isLoading) item(key = "loading") { TvMessage("Loading moods…") }
             if (state.failed) item(key = "error") { TvMessage("Couldn't load moods.", viewModel::refresh) }
@@ -84,14 +82,13 @@ internal fun TvMoodCategoryScreen(
                     icon = Icons.Rounded.Refresh,
                     contentDescription = "Refresh playlists",
                     onClick = viewModel::refresh,
-                    size = 42.dp,
                 )
             },
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (state.isLoading) item(key = "loading") { TvMessage("Loading playlists…") }
             if (state.failed) item(key = "error") { TvMessage("Couldn't load this mood.", viewModel::refresh) }
@@ -109,36 +106,22 @@ internal fun TvMoodCategoryScreen(
 fun TvPodcastsScreen(onNavigate: (String) -> Unit, viewModel: PodcastsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TvScreenHeader(
-            title = "Podcasts",
-            subtitle = if (state.enabled) "Browse shows or search episodes" else "Podcasts are currently disabled",
-            actions = {
-                if (state.enabled) {
-                    TvTextField(
-                        value = state.query,
-                        onValueChange = viewModel::onQueryChange,
-                        label = "Search podcasts…",
-                        searchIcon = true,
-                        modifier = Modifier.width(300.dp),
-                    )
-                    TvIconCircleButton(
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh podcasts",
-                        onClick = viewModel::refresh,
-                        size = 42.dp,
-                    )
-                }
-            },
-        )
+        if (state.enabled) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TvTextField(state.query, viewModel::onQueryChange, label = "Search podcasts", searchIcon = true, modifier = Modifier.weight(1f))
+                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh podcasts", viewModel::refresh)
+            }
+        }
         if (!state.enabled) {
-            TvMessage("Podcasts are disabled. Enable podcasts in Settings to browse shows and episodes.")
+            TvScreenHeader("Podcasts")
+            TvMessage("Podcasts are turned off. Turn them on in Settings, under Playback.")
             TvPillButton("Open Settings", { onNavigate(Screen.Settings.route) }, style = TvPillStyle.Primary, icon = Icons.Rounded.Settings)
             return@Column
         }
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (state.isLoading || state.isSearching) item(key = "loading") { TvMessage("Loading podcasts…") }
             state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
@@ -157,7 +140,7 @@ fun TvPodcastsScreen(onNavigate: (String) -> Unit, viewModel: PodcastsViewModel 
                             onNavigate("tv_player")
                         },
                         trailing = episode.showId?.let { id ->
-                            { TvPillButton("Show", { onNavigate(Screen.PodcastShow.createRoute(id)) }, style = TvPillStyle.Ghost) }
+                            { TvPillButton("Show", { onNavigate(Screen.PodcastShow.createRoute(id)) }) }
                         },
                     )
                 }
@@ -189,8 +172,7 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
     LaunchedEffect(showId) { viewModel.load(showId) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().focusRestorer(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        contentPadding = TvListPadding,
     ) {
         item(key = "hero") {
             val show = state.show
@@ -216,7 +198,6 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
                     icon = Icons.Rounded.Refresh,
                     contentDescription = "Refresh show",
                     onClick = { viewModel.load(showId, true) },
-                    size = 42.dp,
                 )
             }
         }
@@ -243,7 +224,7 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
         }
         if (state.isLoadingMore) item(key = "paging") { TvMessage("Loading more episodes…") }
         if (state.hasMore) {
-            item(key = "more") { TvPillButton("More episodes", viewModel::loadMore, style = TvPillStyle.Ghost) }
+            item(key = "more") { TvPillButton("More episodes", viewModel::loadMore) }
         }
     }
 }

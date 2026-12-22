@@ -4,16 +4,9 @@ package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +28,6 @@ import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.home.HomeRow
 import com.lastwave.app.ui.home.HomeViewModel
-import com.lastwave.app.ui.home.formatTimer
 import com.lastwave.app.ui.home.sortModeLabel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.LocalMusicPlayer
@@ -44,7 +36,7 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+internal fun TvHistoryPanel(onNavigate: (String) -> Unit, modifier: Modifier = Modifier, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val player = LocalMusicPlayer.current
@@ -71,16 +63,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
     }
     val queue = remember(rows) { rows.mapNotNull { (it as? HomeRow.Track)?.track?.historyPlayable() } }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvScreenHeader(
-            title = "Listening History",
-            subtitle = state.viewingUsername.ifBlank { "Local History" },
-            actions = {
-                TvPillButton("Stats", { onNavigate(Screen.ListeningStats.route) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.BarChart)
-                TvPillButton("Genres", { onNavigate(Screen.Genres.route) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Category)
-                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh history", viewModel::refresh, size = 42.dp)
-            },
-        )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TvChipBar(
             options = HomeSortMode.entries,
             selected = state.sortMode,
@@ -89,8 +72,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading listening history…") }
             state.error?.let { error -> item("error") { TvMessage(error, viewModel::refresh) } }
@@ -103,29 +85,6 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                             value = if (state.isLastFmConnected) "Retry" else "Settings",
                             onClick = { if (state.isLastFmConnected) viewModel.refresh() else onNavigate(Screen.Settings.route) },
                         )
-                    }
-                }
-                state.stats?.let { stats ->
-                    item("stats_cards") {
-                        val elapsed by viewModel.listenElapsedSeconds.collectAsStateWithLifecycle()
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TvStatCard(
-                                label = if (state.isLocalStatsMode) "Total Plays" else "Scrobbles",
-                                value = stats.scrobbles.toString(),
-                                modifier = Modifier.weight(1f),
-                            )
-                            TvStatCard(
-                                label = "Library Scope",
-                                value = "${stats.trackCount} tracks",
-                                subtitle = "${stats.artistCount} artists · ${stats.albumCount} albums",
-                                modifier = Modifier.weight(1f),
-                            )
-                            TvStatCard(
-                                label = "Lifetime Listening",
-                                value = formatTimer(stats.timerBaseSeconds + elapsed),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
                     }
                 }
                 if (keyedRows.isEmpty()) item("empty") { TvMessage("No music in this list yet.") }
@@ -146,7 +105,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                                 subtitle = listOfNotNull(row.track.artist, row.badge).joinToString(" · "),
                                 artworkUrl = row.track.artworkUrl,
                                 highlighted = row.track.isNowPlaying,
-                                badge = if (row.track.isNowPlaying) "NOW PLAYING" else null,
+                                badge = if (row.track.isNowPlaying) "Playing now" else null,
                                 onClick = {
                                     if (item.queueIndex in queue.indices) {
                                         player.playQueue(queue, item.queueIndex, sourceLabel = "Home")
@@ -154,7 +113,6 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                                     }
                                 },
                                 onLongClickOrMenu = { menuTrack = playable },
-                                trailing = { TvTrackActionsButton(playable) },
                             )
                         }
                         is HomeRow.Album -> TvTrackRowInternal(
@@ -174,7 +132,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                     }
                 }
                 if (state.sortMode == HomeSortMode.RECENT && state.page < state.totalPages) {
-                    item("more") { TvPillButton("Load older history", viewModel::loadNextPage, style = TvPillStyle.Ghost) }
+                    item("more") { TvPillButton("Load older history", viewModel::loadNextPage) }
                 }
             }
         }
@@ -197,13 +155,12 @@ internal fun TvExcludedSongsScreen(viewModel: ExcludedSongsViewModel = hiltViewM
     val focus = LocalFocusManager.current
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TvScreenHeader(
-            title = "Excluded Songs",
-            subtitle = "${exclusions.size} songs hidden from recommendations · Select a song to restore it",
+            title = "Hidden songs",
+            subtitle = "These never appear in recommendations",
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (exclusions.isEmpty()) {
                 item("empty") { TvMessage("Songs you mark \"Don't recommend again\" will appear here.") }
@@ -214,7 +171,7 @@ internal fun TvExcludedSongsScreen(viewModel: ExcludedSongsViewModel = hiltViewM
                 val artist = exclusion.artistName.ifBlank { legacy.getOrNull(1).orEmpty().historyDisplayName("Unknown artist") }
                 TvSettingRow(
                     title = title,
-                    subtitle = "$artist · Excluded ${dateFormat.format(Date(exclusion.excludedAtMillis))}",
+                    subtitle = "$artist · Hidden ${dateFormat.format(Date(exclusion.excludedAtMillis))}",
                     value = "Restore",
                     onClick = {
                         // Move focus before Room deletes the focused row so D-pad doesn't drop.

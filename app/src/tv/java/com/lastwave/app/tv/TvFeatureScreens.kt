@@ -3,27 +3,27 @@
 package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Casino
-import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -65,20 +65,18 @@ internal fun TvDiscoverScreen(onNavigate: (String) -> Unit, viewModel: DiscoverV
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TvScreenHeader(
             title = "Discover",
-            subtitle = "Personalized tracks picked from your taste",
             actions = {
                 if (queue.isNotEmpty()) {
                     TvPillButton("Play all", { play(0) }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                    TvPillButton("Save playlist", viewModel::saveAsPlaylist, style = TvPillStyle.Ghost, icon = Icons.Rounded.BookmarkAdd)
+                    TvPillButton("Save as playlist", viewModel::saveAsPlaylist, icon = Icons.Rounded.BookmarkAdd)
                 }
                 TvPillButton("Surprise me", viewModel::surpriseMe, style = TvPillStyle.Wine, icon = Icons.Rounded.Casino)
-                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh discover", viewModel::refresh, size = 42.dp)
+                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh discover", viewModel::refresh)
             },
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading recommendations…") }
             state.error?.let { error -> item("error") { TvMessage(error, viewModel::loadInitial) } }
@@ -88,7 +86,7 @@ internal fun TvDiscoverScreen(onNavigate: (String) -> Unit, viewModel: DiscoverV
             featureTracks(state.tracks, "discover", play) { menuTrack = it }
             if (state.isLoadingMore) item("paging") { TvMessage("Loading more recommendations…") }
             if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
-                item("more") { TvPillButton("Load more", viewModel::loadMore, style = TvPillStyle.Ghost) }
+                item("more") { TvPillButton("Load more", viewModel::loadMore) }
             }
         }
     }
@@ -112,8 +110,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
     Column(Modifier.fillMaxSize().tvFocusContainer(genre), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (genre == null) {
             TvScreenHeader(
-                title = "Genre Explorer",
-                subtitle = "Your top listening genres ranked by plays",
+                title = "Your genres",
             )
             TvChipBar(
                 options = GENRE_PERIODS.map { it.first },
@@ -130,7 +127,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
                     modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    contentPadding = TvCardPadding,
                 ) {
                     gridItemsIndexed(state.stats, key = { index, stat -> "$index:${stat.name}" }) { _, stat ->
                         TvMoodTile(
@@ -145,32 +142,31 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
         } else {
             TvScreenHeader(
                 title = genre,
-                subtitle = if (state.isDiscoverMode) "Discovering new $genre tracks" else "Your $genre tracks",
-                onBack = viewModel::closeDetail,
                 actions = {
                     if (!state.detailLoading) {
-                        TvPillButton("Start mix", { viewModel.startMix(genre) }, style = TvPillStyle.Primary, icon = Icons.Rounded.AutoAwesome)
-                        TvPillButton(
-                            label = if (state.isDiscoverMode) "Your tracks" else "Discover more",
-                            onClick = { if (state.isDiscoverMode) viewModel.showYourTracks() else viewModel.discoverMore(genre) },
-                            style = TvPillStyle.Ghost,
-                            icon = Icons.Rounded.Explore,
-                        )
-                        TvPillButton("Save playlist", { viewModel.exploreGenre(genre) }, style = TvPillStyle.Ghost, icon = Icons.Rounded.BookmarkAdd)
+                        TvPillButton("Start a mix", { viewModel.startMix(genre) }, style = TvPillStyle.Primary, icon = Icons.Rounded.AutoAwesome)
+                        TvPillButton("Save as playlist", { viewModel.exploreGenre(genre) }, icon = Icons.Rounded.BookmarkAdd)
                     }
                 },
             )
             TvChipBar(
-                options = GenreDetailSort.entries,
-                selected = state.detailSort,
-                onSelect = viewModel::setDetailSort,
-                label = { it.name.lowercase().replaceFirstChar(Char::uppercase) },
+                options = listOf(false, true),
+                selected = state.isDiscoverMode,
+                onSelect = { discover -> if (discover) viewModel.discoverMore(genre) else viewModel.showYourTracks() },
+                label = { if (it) "New to you" else "Your tracks" },
             )
+            if (!state.isDiscoverMode) {
+                TvChipBar(
+                    options = GenreDetailSort.entries,
+                    selected = state.detailSort,
+                    onSelect = viewModel::setDetailSort,
+                    label = { it.tvLabel() },
+                )
+            }
             state.error?.let { error -> TvMessage(error, viewModel::dismissError) }
             LazyColumn(
                 modifier = Modifier.weight(1f).focusRestorer(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = TvListPadding,
             ) {
                 if (state.detailLoading) item("loading") { TvMessage("Loading $genre tracks…") }
                 if (!state.detailLoading && state.detailTracks.isEmpty()) {
@@ -181,7 +177,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
                     onNavigate("tv_player")
                 }) { menuTrack = it }
                 if (state.detailHasMore && !state.detailLoading && !state.isDiscoverMode && state.detailTracks.isNotEmpty()) {
-                    item("more") { TvPillButton("More tracks", { viewModel.loadDetailPage() }, style = TvPillStyle.Ghost) }
+                    item("more") { TvPillButton("More tracks", { viewModel.loadDetailPage() }) }
                 }
             }
         }
@@ -195,20 +191,18 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
     var menuTrack by remember { mutableStateOf<PlayableTrack?>(null) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TvScreenHeader(
-            title = "New Releases",
-            subtitle = "Latest releases from artists you follow and beyond",
+            title = "New releases",
             actions = {
                 if (state.tracks.isNotEmpty()) {
                     TvPillButton("Play all", { viewModel.playAll(); onNavigate("tv_player") }, style = TvPillStyle.Primary, icon = Icons.Rounded.PlayArrow)
-                    TvPillButton("Shuffle", { viewModel.shuffle(); onNavigate("tv_player") }, style = TvPillStyle.Ghost, icon = Icons.Rounded.Shuffle)
+                    TvPillButton("Shuffle", { viewModel.shuffle(); onNavigate("tv_player") }, icon = Icons.Rounded.Shuffle)
                 }
-                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh new releases", viewModel::refresh, size = 42.dp)
+                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh new releases", viewModel::refresh)
             },
         )
         LazyColumn(
             modifier = Modifier.weight(1f).focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+            contentPadding = TvListPadding,
         ) {
             if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading new releases…") }
             state.error?.let { error -> item("error") { TvMessage(error, viewModel::refresh) } }
@@ -234,12 +228,11 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
                         onNavigate("tv_player")
                     },
                     onLongClickOrMenu = { menuTrack = playable },
-                    trailing = { TvTrackActionsButton(playable) },
                 )
             }
             if (state.isLoadingMore) item("paging") { TvMessage("Loading more releases…") }
             if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
-                item("more") { TvPillButton("More releases", viewModel::loadMore, style = TvPillStyle.Ghost) }
+                item("more") { TvPillButton("More releases", viewModel::loadMore) }
             }
         }
     }
@@ -259,37 +252,27 @@ internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateV
         }
     }
     Column(Modifier.fillMaxSize().tvFocusContainer(state.isGenerating), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TvScreenHeader(
-            title = "Generate Mix",
-            subtitle = "Build a fresh playlist from your library, seeds, or mood tags",
-            actions = {
-                if (!state.isGenerating && state.selectedMode != null) {
-                    TvPillButton("Generate Playlist", viewModel::generate, style = TvPillStyle.Primary, icon = Icons.Rounded.AutoAwesome)
-                }
-            },
-        )
+        TvScreenHeader("Make a mix")
         if (state.isGenerating) {
             TvMessage(state.loadingMessage)
-        } else {
-            TvChipBar(
-                options = GenerateMode.entries,
-                selected = state.selectedMode,
-                onSelect = { it?.let(viewModel::selectMode) },
-                label = { mode -> mode?.let { stringResource(it.labelRes) }.orEmpty() },
-            )
+        } else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            LazyColumn(Modifier.weight(0.9f).focusRestorer(), contentPadding = TvListPadding) {
+                items(GenerateMode.entries, key = { it.name }) { mode ->
+                    TvSettingRow(
+                        title = stringResource(mode.labelRes),
+                        subtitle = stringResource(mode.descriptionRes),
+                        value = if (mode == state.selectedMode) "Chosen" else null,
+                        onClick = { viewModel.selectMode(mode) },
+                    )
+                }
+            }
             LazyColumn(
                 modifier = Modifier.weight(1f).focusRestorer(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = TvListPadding,
             ) {
+                if (state.selectedMode == null) item("choose") { TvMessage("Choose a kind of mix on the left.") }
                 state.selectedMode?.let { mode ->
-                    item("description") {
-                        Text(
-                            text = stringResource(mode.descriptionRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = TvColors.Soft,
-                        )
-                    }
                     when (mode) {
                         GenerateMode.TOP, GenerateMode.LIBRARY -> item("periods") {
                             TvChipBar(
@@ -309,7 +292,7 @@ internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateV
                             item("seed_search") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     TvPillButton("Search songs", viewModel::searchSeedTrack, style = TvPillStyle.Primary, icon = Icons.Rounded.Search)
-                                    TvPillButton("Your top songs", viewModel::loadTopTracksForSeed, style = TvPillStyle.Ghost, icon = Icons.Rounded.Star)
+                                    TvPillButton("Your top songs", viewModel::loadTopTracksForSeed, icon = Icons.Rounded.Star)
                                 }
                             }
                             itemsIndexed(state.seedTrackResults, key = { index, track -> "seed:$index:${track.key}" }) { _, track ->
@@ -323,7 +306,7 @@ internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateV
                             item("seed_search") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     TvPillButton("Search artists", viewModel::searchSeedArtist, style = TvPillStyle.Primary, icon = Icons.Rounded.Search)
-                                    TvPillButton("Your top artists", viewModel::loadTopArtistsForSeed, style = TvPillStyle.Ghost, icon = Icons.Rounded.Star)
+                                    TvPillButton("Your top artists", viewModel::loadTopArtistsForSeed, icon = Icons.Rounded.Star)
                                 }
                             }
                             itemsIndexed(state.seedArtistResults, key = { index, name -> "artist:$index:$name" }) { _, name ->
@@ -348,12 +331,11 @@ internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateV
                     if (state.isSearchingSeed) item("seed_loading") { TvMessage("Finding seeds…") }
                     item("count") {
                         if (mode == GenerateMode.RECOMMENDATIONS) {
-                            TvStatCard(label = "Playlist Size", value = "$RECOMMENDATION_TRACK_COUNT tracks")
+                            TvMessage("$RECOMMENDATION_TRACK_COUNT songs")
                         } else {
                             TvStepperRow(
-                                label = "Playlist length",
-                                subtitle = "Adjust between 5 and 35 tracks",
-                                valueText = "${state.trackCount} tracks",
+                                label = "Length",
+                                valueText = "${state.trackCount} songs",
                                 canDecrease = state.trackCount > 5,
                                 canIncrease = state.trackCount < 35,
                                 onDecrease = { viewModel.setTrackCount((state.trackCount - 1).coerceAtLeast(5)) },
@@ -362,7 +344,7 @@ internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateV
                         }
                     }
                     item("generate_cta") {
-                        TvPillButton("Generate Playlist", viewModel::generate, style = TvPillStyle.Primary, icon = Icons.Rounded.AutoAwesome)
+                        TvPillButton("Make the mix", viewModel::generate, style = TvPillStyle.Primary, icon = Icons.Rounded.AutoAwesome)
                     }
                 }
                 state.error?.let { error ->
@@ -373,210 +355,131 @@ internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateV
     }
 }
 
-private data class TvMetricEntry(val label: String, val value: String, val subtitle: String? = null)
+private val TvStatsTabs = listOf("Overview", "Rankings", "Rhythm", "History")
 
 @Composable
 internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningStatsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val player = LocalMusicPlayer.current
-    var section by rememberSaveable { mutableStateOf("Overview") }
-    var metricDetail by remember { mutableStateOf<String?>(null) }
+    var section by rememberSaveable { mutableStateOf(TvStatsTabs.first()) }
     var menuTrack by remember { mutableStateOf<PlayableTrack?>(null) }
-    val inspect: (TvMetricEntry) -> Unit = { m ->
-        metricDetail = buildString {
-            append(m.label)
-            append("\n")
-            append(m.value)
-            m.subtitle?.takeIf(String::isNotBlank)?.let { append("\n").append(it) }
-        }
-    }
-
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvScreenHeader(
-            title = "Listening Stats",
-            subtitle = "${state.totalListeningLabel} · ${state.totalPlays} plays",
-            actions = {
-                TvIconCircleButton(Icons.Rounded.Refresh, "Refresh stats", viewModel::refresh, size = 42.dp)
-            },
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            TvChipBar(
-                options = listOf("Overview", "Rankings", "Timeline", "Habits", "Activity"),
-                selected = section,
-                onSelect = { section = it },
-                label = { it },
-                modifier = Modifier.weight(1.1f),
+        TvScreenHeader("Your stats", actions = if (section == "History") null else ({
+            TvPillButton(
+                label = state.selectedRange.label,
+                onClick = { viewModel.setTimeRange(nextEnum(state.selectedRange, StatsTimeRange.entries)) },
+                icon = Icons.Rounded.Schedule,
             )
-            TvChipBar(
-                options = StatsTimeRange.entries,
-                selected = state.selectedRange,
-                onSelect = viewModel::setTimeRange,
-                label = { it.label },
-                modifier = Modifier.weight(0.9f),
-            )
+            TvIconCircleButton(Icons.Rounded.Refresh, "Refresh stats", viewModel::refresh)
+        }))
+        TvChipBar(TvStatsTabs, section, { section = it }, { it })
+        if (section == "History") {
+            TvHistoryPanel(onNavigate, Modifier.weight(1f))
+            return@Column
         }
-
-        if (state.isLoading || state.isRefreshing) {
-            TvMessage("Loading listening stats…")
-        }
-
-        LazyColumn(
-            modifier = Modifier.weight(1f).focusRestorer(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-        ) {
+        if (state.isLoading) TvMessage("Loading your stats…")
+        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = TvListPadding) {
             when (section) {
                 "Overview" -> {
-                    val cards = buildList {
-                        add(TvMetricEntry("Listening Time", state.totalListeningLabel))
-                        add(TvMetricEntry("Total Plays", state.totalPlays.toString()))
-                        state.consistency?.let { c ->
-                            add(TvMetricEntry("Consistency", "${c.score}/100", "${c.rating} · ${c.subtitle}"))
-                            add(TvMetricEntry("Avg Session", "${c.avgSessionMinutes} min"))
-                            add(TvMetricEntry("Active This Week", "${c.activeDaysThisWeek} days"))
-                            add(TvMetricEntry("Current Streak", "${c.streakDays} days"))
-                        }
-                        state.stages?.let { s ->
-                            listOf(s.deepFocus, s.flowState, s.discovery).forEach { stage ->
-                                add(TvMetricEntry(stage.name, "${stage.percent}%", "${stage.durationLabel} · ${stage.description}"))
+                    item("numbers") {
+                        TvStatGrid(buildList {
+                            add(Triple("Listening time", state.totalListeningLabel, null))
+                            add(Triple("Plays", state.totalPlays.toString(), null))
+                            state.consistency?.let {
+                                add(Triple("Current streak", "${it.streakDays} days", state.records?.let { best -> "longest ${best.longestStreakDays}" }))
+                                add(Triple("Consistency", it.score.toString(), "out of 100"))
+                                add(Triple("Average session", "${it.avgSessionMinutes} min", null))
                             }
-                        }
-                        state.weeklyRhythm?.let { r ->
-                            add(TvMetricEntry("Weekday Avg", r.weekdayAvgLabel))
-                            add(TvMetricEntry("Weekend Avg", r.weekendAvgLabel))
-                        }
-                        state.monthComparison?.let { m ->
-                            add(TvMetricEntry("This Month", m.thisMonthLabel))
-                            add(TvMetricEntry("Last Month", m.lastMonthLabel))
-                        }
-                        state.records?.let { rec ->
-                            add(TvMetricEntry("Best Day", "${rec.bestDayPlays} plays", "${rec.bestDayDate} · ${rec.bestDayDurationLabel}"))
-                            add(TvMetricEntry("Best Week", "${rec.bestWeekPlays} plays", rec.bestWeekDurationLabel))
-                            add(TvMetricEntry("Best Month", "${rec.bestMonthPlays} plays", rec.bestMonthDurationLabel))
-                            add(TvMetricEntry("Longest Streak", "${rec.longestStreakDays} days"))
-                        }
+                            state.weeklyRhythm?.let {
+                                add(Triple("Weekday average", it.weekdayAvgLabel, null))
+                                add(Triple("Weekend average", it.weekendAvgLabel, null))
+                            }
+                            state.records?.let { add(Triple("Best day", "${it.bestDayPlays} plays", it.bestDayDate)) }
+                            state.monthComparison?.let {
+                                add(Triple("This month", it.thisMonthLabel, null))
+                                add(Triple("Last month", it.lastMonthLabel, null))
+                            }
+                        })
                     }
-                    statCardGridRows(cards, "overview", inspect)
-                }
-                "Timeline" -> {
-                    item("metrics") {
-                        TvChipBar(
-                            options = TimelineMetric.entries,
-                            selected = state.selectedTimelineMetric,
-                            onSelect = viewModel::setTimelineMetric,
-                            label = { it.label },
-                        )
-                    }
-                    item("peak") {
-                        TvStatCard(
-                            label = "Peak Segment",
-                            value = state.peakSegmentName.ifBlank { "—" },
-                            subtitle = state.peakSegmentDuration,
-                        )
-                    }
-                    val bars = state.timelineBars.map { TvMetricEntry(it.label, it.valueLabel) }
-                    statCardGridRows(bars, "timeline", inspect)
+                    item("genres") { TvSettingRow("Your genres", { onNavigate(Screen.Genres.route) }) }
                 }
                 "Rankings" -> {
                     item("categories") {
-                        TvChipBar(
-                            options = CategoryFilter.entries,
-                            selected = state.selectedCategory,
-                            onSelect = viewModel::setCategory,
-                            label = { it.label },
-                        )
+                        TvChipBar(CategoryFilter.entries, state.selectedCategory, viewModel::setCategory, { "${it.label}s" })
                     }
-                    itemsIndexed(state.categoryItems, key = { index, ranked -> "cat:$index:${ranked.title}" }) { _, ranked ->
-                        TvSettingRow(
+                    itemsIndexed(state.categoryItems, key = { index, ranked -> "rank:$index:${ranked.title}" }) { _, ranked ->
+                        val song = if (state.selectedCategory != CategoryFilter.SONG) null
+                        else PlayableTrack(ranked.title, ranked.artworkArtist, artworkUrl = ranked.artworkUrl)
+                        TvTrackRowInternal(
                             title = "${ranked.rank}. ${ranked.title}",
                             subtitle = ranked.subtitle,
-                            value = ranked.durationLabel,
-                            onClick = { inspect(TvMetricEntry("${ranked.rank}. ${ranked.title}", ranked.durationLabel, ranked.subtitle)) },
+                            artworkUrl = ranked.artworkUrl,
+                            badge = ranked.durationLabel,
+                            onClick = {
+                                if (song != null) player.play(song)
+                                onNavigate(
+                                    when (state.selectedCategory) {
+                                        CategoryFilter.ALBUM -> Screen.AlbumDetail.createRoute(ranked.title, ranked.artworkArtist)
+                                        CategoryFilter.ARTIST -> Screen.ArtistDetail.createRoute(ranked.title)
+                                        CategoryFilter.GENRE -> Screen.Genres.route
+                                        CategoryFilter.SONG -> "tv_player"
+                                    },
+                                )
+                            },
+                            onLongClickOrMenu = song?.let { { menuTrack = it } },
                         )
                     }
-                    if (state.tracksInRange.isNotEmpty()) {
-                        item("tracks_title") { TvHeading("Tracks in this period") }
-                        itemsIndexed(state.tracksInRange, key = { index, track -> "rank:$index:${track.title}:${track.artist}" }) { _, track ->
-                            val playable = PlayableTrack(track.title, track.artist, artworkUrl = track.artworkUrl)
-                            TvTrackRowInternal(
-                                title = track.title,
-                                subtitle = "${track.artist} · ${track.playCount} plays",
-                                artworkUrl = track.artworkUrl,
-                                badge = track.durationLabel,
-                                onClick = {
-                                    player.play(playable)
-                                    onNavigate("tv_player")
-                                },
-                                onLongClickOrMenu = { menuTrack = playable },
-                                trailing = { TvTrackActionsButton(playable) },
-                            )
-                        }
-                    }
                 }
-                "Habits" -> {
-                    val cards = buildList {
-                        state.habits?.let { h ->
-                            add(TvMetricEntry("Sessions", h.totalSessions.toString()))
-                            add(TvMetricEntry("Avg Session", h.avgSessionLabel))
-                            add(TvMetricEntry("Longest Session", h.longestSessionLabel))
-                            add(TvMetricEntry("Sessions / Day", h.sessionsPerDay))
-                            add(TvMetricEntry("Most Active Day", h.mostActiveDay))
-                            add(TvMetricEntry("Peak Period", h.peakTimelineSlot))
-                        }
-                        state.concentration?.let { c ->
-                            add(TvMetricEntry("Top 3 Share", "${c.top3SharePercent}%"))
-                            add(TvMetricEntry("Avg Plays / Track", c.avgPlaysPerTrack))
-                            add(TvMetricEntry("Unique Tracks", c.uniqueTracksCount.toString()))
-                            add(TvMetricEntry("Top Track", "${c.top1Percent}%", c.top1DurationLabel))
-                            add(TvMetricEntry("Tracks #2–#3", "${c.top2To3Percent}%", c.top2To3DurationLabel))
-                            add(TvMetricEntry("Other Tracks", "${c.othersPercent}%", c.othersDurationLabel))
-                        }
+                else -> {
+                    val peak = state.hourlyRhythm.firstOrNull { it.isPeak }
+                    item("hours_title") { TvHeading(peak?.let { "Plays by hour, busiest at ${it.label}:00" } ?: "Plays by hour") }
+                    item("hours") { TvHourChart(state.hourlyRhythm) }
+                    item("habits") {
+                        TvStatGrid(buildList {
+                            state.habits?.let {
+                                add(Triple("Sessions", it.totalSessions.toString(), null))
+                                add(Triple("Longest session", it.longestSessionLabel, null))
+                                add(Triple("Most active day", it.mostActiveDay, null))
+                            }
+                            state.concentration?.let { add(Triple("Top 3 songs share", "${it.top3SharePercent}%", null)) }
+                        })
                     }
-                    statCardGridRows(cards, "habits", inspect)
-                }
-                "Activity" -> {
-                    item("hourly_title") { TvHeading("Hourly rhythm") }
-                    val hours = state.hourlyRhythm.map { h ->
-                        TvMetricEntry("${h.label}:00", "${h.count} plays", if (h.isPeak) "Peak hour" else null)
-                    }
-                    statCardGridRows(hours, "hours", inspect)
-                    item("daily_title") { TvHeading("Daily activity") }
-                    val days = state.activityHeatmap.map { d -> TvMetricEntry(d.dateString, d.durationLabel) }
-                    statCardGridRows(days, "days", inspect)
                 }
             }
         }
     }
-    metricDetail?.let { TvNoticeDialog(it) { metricDetail = null } }
     menuTrack?.let { track -> TvTrackActions(track, { menuTrack = null }) }
 }
 
-private fun LazyListScope.statCardGridRows(
-    cards: List<TvMetricEntry>,
-    prefix: String,
-    inspect: (TvMetricEntry) -> Unit,
-) {
-    val rows = cards.chunked(3)
-    itemsIndexed(rows, key = { idx, _ -> "$prefix:row:$idx" }) { _, rowItems ->
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            rowItems.forEach { card ->
-                TvStatCard(
-                    label = card.label,
-                    value = card.value,
-                    subtitle = card.subtitle,
-                    onClick = { inspect(card) },
-                    modifier = Modifier.weight(1f),
+/** Label, value and note in rows of four. */
+@Composable
+private fun TvStatGrid(stats: List<Triple<String, String, String?>>) {
+    Column(Modifier.padding(horizontal = TvGutter, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        stats.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                row.forEach { (label, value, note) -> TvStatCard(label, value, Modifier.weight(1f), note) }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvHourChart(hours: List<HourlyRhythmBar>) {
+    Column(Modifier.padding(horizontal = TvGutter, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
+            hours.forEach { hour ->
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(hour.fraction.coerceIn(0.015f, 1f))
+                        .background(if (hour.isPeak) TvColors.WineHi else TvColors.Surface2, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
                 )
             }
-            repeat(3 - rowItems.size) {
-                Spacer(Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            hours.filterIndexed { index, _ -> index % 6 == 0 || index == hours.lastIndex }.forEach {
+                Text("${it.label}:00", style = MaterialTheme.typography.bodyMedium, color = TvColors.Muted)
             }
         }
     }
@@ -597,7 +500,6 @@ private fun LazyListScope.featureTracks(
             badge = track.durationMs?.takeIf { it > 0L }?.let(::tvTime),
             onClick = { play(index) },
             onLongClickOrMenu = { onMenu(playable) },
-            trailing = { TvTrackActionsButton(playable) },
         )
     }
 }

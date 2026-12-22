@@ -31,8 +31,8 @@ import com.lastwave.app.ui.player.lyricsshare.ShareCardRenderer
 import com.lastwave.app.ui.player.lyricsshare.ShareCardSpec
 import com.lastwave.app.ui.player.lyricsshare.computeDefaultSelection
 import com.lastwave.app.ui.player.lyricsshare.updateContiguousSelection
-import com.lastwave.app.util.FileExportHelper
 import com.lastwave.app.ui.theme.LocalUseBoldFont
+import com.lastwave.app.util.FileExportHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -100,9 +100,9 @@ internal fun TvPlayerShareLyricsDialog(snapshot: LyricsSnapshot, onDismiss: () -
             }
         }
     }
-    TvPlayerDialog("Share lyrics", onDismiss) {
-        item { Text("Select one to five adjacent lines with the remote.", style = MaterialTheme.typography.bodyLarge) }
-        status?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
+    TvSlideOverDrawer("Share lyrics", onDismiss) {
+        item { TvMessage("Select one to five adjacent lines with the remote.") }
+        status?.let { item { TvMessage(it) } }
         preview?.let { bitmap -> item { Image(bitmap.asImageBitmap(), "Lyrics card preview", Modifier.fillMaxWidth().heightIn(max = 300.dp), contentScale = ContentScale.Fit) } }
         item { TvButton("Card layout: ${mode.name}", {
             mode = if (mode == CardMode.Song) CardMode.Lyrics else CardMode.Song
@@ -123,7 +123,7 @@ internal fun TvPlayerShareLyricsDialog(snapshot: LyricsSnapshot, onDismiss: () -
                     helper.shareText(selected.joinToString("\n") { it.text } + "\n\n${snapshot.trackInfo.title} — ${snapshot.trackInfo.artist}", snapshot.trackInfo.title)
                 } catch (_: Exception) { status = "No compatible sharing app is installed on this TV." }
             }, Modifier.fillMaxWidth()) }
-        } else item { Text("Exporting…", style = MaterialTheme.typography.bodyLarge) }
+        } else item { TvMessage("Exporting…") }
         itemsIndexed(snapshot.lines, key = { index, _ -> index }) { index, line ->
             TvButton("${if (index in selection) "Selected · " else ""}${line.text}", {
                 selection = updateContiguousSelection(selection, index, snapshot.lines.size) { status = "Select up to five lines." }

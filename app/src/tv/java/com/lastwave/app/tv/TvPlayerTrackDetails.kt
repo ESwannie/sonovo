@@ -1,24 +1,15 @@
 package com.lastwave.app.tv
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,7 +26,7 @@ internal fun TvPlayerTrackDetailsDialog(
     LaunchedEffect(track) {
         viewModel.load(track.title, track.artist, track.album, track.artworkUrl, track.videoId, track.durationMs)
     }
-    TvPlayerDialog("Audio details and metadata", onDismiss) {
+    TvSlideOverDrawer("Song details", onDismiss) {
         val details = specs
         if (details == null || details.title != track.title || details.artist != track.artist) {
             item { TvMessage("Resolving track details…") }
@@ -72,14 +63,10 @@ internal fun TvPlayerTrackDetailsDialog(
 
 @Composable
 private fun TvTrackDetailRow(label: String, value: String) {
-    var focused by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
-            .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
-            .focusable().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
+    TvFocusableSurface(identity = "detail:$label", onClick = {}, modifier = Modifier.fillMaxWidth()) { focused ->
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = if (focused) TvColors.MutedOnCream else TvColors.Muted)
+            Text(value, style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
