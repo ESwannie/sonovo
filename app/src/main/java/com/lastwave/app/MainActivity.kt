@@ -396,7 +396,17 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         if (intent.action == com.lastwave.app.widget.wave.WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING) {
-            com.lastwave.app.widget.wave.WaveWidgetNavigation.requestOpen()
+            com.lastwave.app.widget.wave.WaveWidgetNavigation.requestOpen(
+                lyrics = intent.getBooleanExtra(com.lastwave.app.widget.wave.WaveWidgetNavigation.EXTRA_LYRICS, false),
+            )
+            return
+        }
+        if (intent.action == com.lastwave.app.widget.wave.WaveWidgetNavigation.ACTION_OPEN_ROUTE) {
+            // This activity is exported, so only the screens the widgets link to are accepted.
+            val route = intent.getStringExtra(com.lastwave.app.widget.wave.WaveWidgetNavigation.EXTRA_ROUTE).orEmpty()
+            if (route == Screen.ListeningStats.route || route == Screen.NewReleases.route || route.startsWith("album_detail/")) {
+                runCatching { appRouteNavigator.get().navigateTo(route) }
+            }
             return
         }
         val uri = intent.data

@@ -56,6 +56,7 @@ import com.lastwave.app.widget.wave.WavePlaylistShortcut
 import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
+import com.lastwave.app.widget.wave.waveTrackId
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -94,7 +95,7 @@ internal fun MusicPlaybackService.isCarMode(): Boolean = carConnected ||
     (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
         android.content.res.Configuration.UI_MODE_TYPE_CAR
 
-/** Loads the synced lines of [track] once; the car tick then shows the line being sung. */
+/** Loads the synced lines of [track] once, for the car tick and the home-screen lyrics widget. */
 internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs: Long) {
     val key = track.videoId ?: "${track.title}|${track.artist}"
     if (key == carLyricsKey) return
@@ -117,6 +118,7 @@ internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs
         }.getOrNull() as? com.lastwave.app.data.lyrics.LyricsResult.Success
         if (carLyricsKey == key) {
             carLyricsLines = result?.takeIf { it.isSynced && !it.isInstrumental }?.lines.orEmpty()
+            WaveWidgetUpdater.setLyrics(this@loadCarLyrics, track.waveTrackId(), carLyricsLines)
         }
     }
 }

@@ -489,7 +489,8 @@ class MusicPlayer @Inject constructor(
      *  (0 = not parked). A track change always starts a fresh grace. */
     private var tailPinnedKey: String? = null
     private var tailPinnedSinceMs = 0L
-    private var sleepTimerDeadlineMs: Long? = null
+    internal var sleepTimerDeadlineMs: Long? = null
+        private set
     private var sleepTimerStep = 0
     @Volatile
     internal var crossfadeEnabled = false
@@ -4483,6 +4484,13 @@ class MusicPlayer @Inject constructor(
             it.copy(sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime()))
         }
     }
+
+    fun extendSleepTimer(minutes: Int) = onMain {
+        val deadline = (sleepTimerDeadlineMs ?: return@onMain) + minutes * 60_000L
+        sleepTimerDeadlineMs = deadline
+        _state.update { it.copy(sleepTimerRemainingMs = deadline - SystemClock.elapsedRealtime()) }
+    }
+
     fun clearUpcoming() = onMain {
         if (isCasting) {
             _state.update { it.copy(queue = it.queue.take(it.currentIndex + 1), isEndlessQueue = false) }

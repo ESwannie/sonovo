@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
@@ -277,7 +278,12 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // Explicit resume still restores on demand for car/headset playback.
         runCatching { musicPlayer.restoreSessionAsyncIfNeeded() }
             .onFailure { android.util.Log.w("MusicPlaybackService", "Session restore failed", it) }
-        WaveWidgetUpdater.setPlaybackServiceActive(true)
+        WaveWidgetUpdater.setPlaybackServiceActive(true) {
+            scope.launch {
+                val state = musicPlayer.state.value
+                state.current?.let { loadCarLyrics(it, state.durationMs) }
+            }
+        }
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         playbackWakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
@@ -397,6 +403,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             wavePlaylistShortcuts = loadWavePlaylistShortcuts()
             publishWaveWidget(musicPlayer.state.value, force = true)
+        }
+        scope.launch {
+            // The timer ticks with playback and is filtered out below; only its deadline matters here.
+            musicPlayer.state.map { musicPlayer.sleepTimerDeadlineMs }.distinctUntilChanged().drop(1)
+                .collect { publishWaveWidget(musicPlayer.state.value, force = true) }
         }
         scope.launch { scrobblerPreferences.settings.collect { settings = it } }
         scope.launch {

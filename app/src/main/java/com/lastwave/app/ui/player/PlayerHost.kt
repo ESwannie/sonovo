@@ -477,7 +477,11 @@ fun PlayerHost(
                     true
                 } == true
             if (hasTrack && com.lastwave.app.widget.wave.WaveWidgetNavigation.consume(requestId)) {
-                currentTab = FullPlayerTab.NOW_PLAYING
+                currentTab = if (com.lastwave.app.widget.wave.WaveWidgetNavigation.openLyrics) {
+                    FullPlayerTab.LYRICS
+                } else {
+                    FullPlayerTab.NOW_PLAYING
+                }
                 expandPlayer()
             }
         }

@@ -91,19 +91,23 @@ object WaveWidgetArt {
     }
 
     /** Each library row uses up to four small covers. Failed loads remain retryable. */
-    suspend fun resolveRecent(context: Context, tracks: List<WaveQueueTrack>): Map<String, Bitmap> =
+    suspend fun resolveRecent(
+        context: Context,
+        tracks: List<WaveQueueTrack>,
+        size: Int = THUMBNAIL_SIZE,
+    ): Map<String, Bitmap> =
         withContext(Dispatchers.IO) {
             val result = LinkedHashMap<String, Bitmap>()
             for (track in tracks.filter { it.trackId.isNotBlank() }.distinctBy { it.trackId }.take(4)) {
                 val uri = track.artworkUri?.takeIf(String::isNotBlank) ?: continue
-                val key = "${track.trackId}|$uri"
+                val key = "${track.trackId}|$uri|$size"
                 val cached = synchronized(thumbnailCache) { thumbnailCache[key] }
                 if (cached != null && !cached.isRecycled) {
                     result[track.trackId] = cached
                     continue
                 }
-                val source = loadSource(context, uri, null, null, THUMBNAIL_SIZE) ?: continue
-                val thumbnail = cropSource(source, THUMBNAIL_SIZE) ?: continue
+                val source = loadSource(context, uri, null, null, size) ?: continue
+                val thumbnail = cropSource(source, size) ?: continue
                 synchronized(thumbnailCache) { thumbnailCache[key] = thumbnail }
                 result[track.trackId] = thumbnail
             }

@@ -11,13 +11,18 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import com.lastwave.app.MainShellActivity
+import com.lastwave.app.data.discover.DiscoverRepository
+import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.TrackLikeController
+import com.lastwave.app.data.podcast.PodcastProgressStore
 import com.lastwave.app.data.repository.SongPlayStatsRepository
 import com.lastwave.app.playback.AndroidAutoMediaLibrary
+import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlaybackService
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.ui.feed.feedQuickPicks
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.ConcurrentHashMap
@@ -40,11 +45,21 @@ object WaveWidgetActions {
     const val ACTION_JUMP = "com.lastwave.app.wave.action.JUMP"
     const val ACTION_RECENT = "com.lastwave.app.wave.action.RECENT"
     const val ACTION_PLAYLIST = "com.lastwave.app.wave.action.PLAYLIST"
+    /** Target: minutes to set ("0" turns it off), or "+15" to add. */
+    const val ACTION_SLEEP = "com.lastwave.app.wave.action.SLEEP"
+    /** Target: milliseconds to skip; "0" plays or pauses. */
+    const val ACTION_PODCAST = "com.lastwave.app.wave.action.PODCAST"
 
     const val PLAYLIST_LIKED = "liked"
     const val PLAYLIST_RECENT = "recent"
     const val PLAYLIST_MOST_PLAYED = "most_played"
+    const val PLAYLIST_RADIO = "radio"
     const val PLAYLIST_USER_PREFIX = "user:"
+
+    /** Queue labels; the mixes widget reads them back to tell which mix is on. */
+    const val LABEL_RECENT = "Recent"
+    const val LABEL_MOST_PLAYED = "Most played"
+    const val LABEL_RADIO = "Infinite Radio"
 
     internal const val EXTRA_TARGET = "wave_target"
     private const val OPEN_REQUEST = 0x5741
@@ -78,11 +93,12 @@ object WaveWidgetActions {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
     )
 
-    fun openPending(context: Context, widgetId: Int): PendingIntent = PendingIntent.getActivity(
+    fun openPending(context: Context, widgetId: Int, lyrics: Boolean = false): PendingIntent = PendingIntent.getActivity(
         context,
         OPEN_REQUEST + widgetId,
         Intent(context, MainShellActivity::class.java)
             .setAction(WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING)
+            .putExtra(WaveWidgetNavigation.EXTRA_LYRICS, lyrics)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
@@ -94,6 +110,18 @@ object WaveWidgetActions {
             .setAction(Intent.ACTION_SEARCH)
             .setData(Uri.parse("lastwave://wave-widget/$appWidgetId/search"))
             .putExtra("widget_navigation", "search")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** Opens one app screen, such as the stats page or an album. */
+    fun routePending(context: Context, widgetId: Int, route: String): PendingIntent = PendingIntent.getActivity(
+        context,
+        stableRequestCode("$widgetId|$route"),
+        Intent(context, MainShellActivity::class.java)
+            .setAction(WaveWidgetNavigation.ACTION_OPEN_ROUTE)
+            .setData(Uri.fromParts("lastwave-widget", "$widgetId/$route", null))
+            .putExtra(WaveWidgetNavigation.EXTRA_ROUTE, route)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
@@ -115,6 +143,8 @@ internal interface WaveActionTarget {
     suspend fun jump(queueIndex: Int)
     suspend fun recent(trackId: String) {}
     suspend fun playlist(id: String)
+    suspend fun sleep(minutes: String) {}
+    suspend fun podcast(skipMs: Long) {}
 }
 
 internal class WaveActionExecutor(private val target: WaveActionTarget) {
@@ -132,6 +162,8 @@ internal class WaveActionExecutor(private val target: WaveActionTarget) {
             WaveWidgetActions.ACTION_JUMP -> request.target?.toIntOrNull()?.let { target.jump(it) }
             WaveWidgetActions.ACTION_RECENT -> request.target?.let { target.recent(it) }
             WaveWidgetActions.ACTION_PLAYLIST -> request.target?.let { target.playlist(it) }
+            WaveWidgetActions.ACTION_SLEEP -> request.target?.let { target.sleep(it) }
+            WaveWidgetActions.ACTION_PODCAST -> request.target?.toLongOrNull()?.let { target.podcast(it) }
         }
     }
 }
@@ -173,6 +205,8 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
     @Inject lateinit var playlistRepository: PlaylistRepository
     @Inject lateinit var statsRepository: SongPlayStatsRepository
     @Inject lateinit var androidAutoLibrary: AndroidAutoMediaLibrary
+    @Inject lateinit var discoverRepository: DiscoverRepository
+    @Inject lateinit var podcastProgressStore: PodcastProgressStore
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
@@ -242,7 +276,35 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
 
             override suspend fun playlist(id: String) {
                 ensurePlaybackService(context)
-                playPlaylist(id)
+                if (id == WaveWidgetActions.PLAYLIST_RADIO) playRadio(context) else playPlaylist(id)
+            }
+
+            override suspend fun sleep(minutes: String) {
+                val value = minutes.removePrefix("+").toIntOrNull() ?: return
+                if (minutes.startsWith("+")) musicPlayer.extendSleepTimer(value)
+                else musicPlayer.setSleepTimerMinutes(value)
+            }
+
+            override suspend fun podcast(skipMs: Long) {
+                val podcast = WaveWidgetState.read(context).podcast ?: return
+                if (musicPlayer.state.value.current?.waveTrackId() == podcast.track.trackId) {
+                    if (skipMs == 0L) execute(context, WaveActionRequest(WaveWidgetActions.ACTION_TOGGLE))
+                    else musicPlayer.seekTo((musicPlayer.state.value.positionMs + skipMs).coerceAtLeast(0L))
+                    return
+                }
+                val saved = podcast.track.videoId
+                    ?.let { podcastProgressStore.resumePositionMs(it, podcast.durationMs) } ?: 0L
+                ensurePlaybackService(context)
+                musicPlayer.play(
+                    podcast.track.toPlayableTrack().copy(
+                        durationMs = podcast.durationMs.takeIf { it > 0L },
+                        mediaType = MediaType.PODCAST_EPISODE,
+                        showId = podcast.showId,
+                    ),
+                    sourceLabel = podcast.track.artist,
+                    startRadio = false,
+                    startPositionMs = (saved + skipMs).coerceAtLeast(0L),
+                )
             }
 
             override suspend fun recent(trackId: String) {
@@ -269,6 +331,21 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
         WaveWidgetUpdater.updateState(context, WaveLikeOptimism.settle(original, optimistic, confirmed))
     }
 
+    /** Same seeds as the Home screen's Infinite Radio; most played songs when Home never loaded. */
+    private suspend fun playRadio(context: Context) {
+        val excluded = discoverRepository.recommendationExclusionKeys()
+        val fromHome = waveExtrasEntryPoint(context).cachedFeed()
+            ?.let { feedQuickPicks(it) + it.ytLikedSongs + it.freshFinds }.orEmpty()
+            .map { PlayableTrack(it.title, it.artist, artworkUrl = it.artworkUrl, videoId = it.videoId) }
+        val seeds = fromHome.ifEmpty {
+            statsRepository.mostPlayedSince(days = 3650, limit = 50).map { stat ->
+                PlayableTrack(stat.title, stat.artist, artworkUrl = stat.artworkUrl, videoId = stat.videoId)
+            }
+        }
+        seeds.filterNot { GeneratedTrack(it.title, it.artist).key in excluded }.randomOrNull()
+            ?.let { musicPlayer.play(it, sourceLabel = WaveWidgetActions.LABEL_RADIO, startRadio = true) }
+    }
+
     private suspend fun playPlaylist(id: String) {
         when (id) {
             WaveWidgetActions.PLAYLIST_LIKED -> {
@@ -279,13 +356,13 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
                 val tracks = statsRepository.recentlyPlayed(50).map { stat ->
                     PlayableTrack(stat.title, stat.artist, artworkUrl = stat.artworkUrl, videoId = stat.videoId)
                 }
-                if (tracks.isNotEmpty()) musicPlayer.playQueue(tracks, sourceLabel = "Recent")
+                if (tracks.isNotEmpty()) musicPlayer.playQueue(tracks, sourceLabel = WaveWidgetActions.LABEL_RECENT)
             }
             WaveWidgetActions.PLAYLIST_MOST_PLAYED -> {
                 val tracks = statsRepository.mostPlayedSince(days = 3650, limit = 50).map { stat ->
                     PlayableTrack(stat.title, stat.artist, artworkUrl = stat.artworkUrl, videoId = stat.videoId)
                 }
-                if (tracks.isNotEmpty()) musicPlayer.playQueue(tracks, sourceLabel = "Most played")
+                if (tracks.isNotEmpty()) musicPlayer.playQueue(tracks, sourceLabel = WaveWidgetActions.LABEL_MOST_PLAYED)
             }
             else -> id.removePrefix(WaveWidgetActions.PLAYLIST_USER_PREFIX).toLongOrNull()?.let { playlistId ->
                 androidAutoLibrary.playMediaId("playlist:$playlistId", musicPlayer)

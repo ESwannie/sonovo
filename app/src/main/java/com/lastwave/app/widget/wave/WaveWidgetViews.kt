@@ -2,8 +2,6 @@ package com.lastwave.app.widget.wave
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.util.SizeF
 import android.util.TypedValue
@@ -13,19 +11,23 @@ import com.lastwave.app.R
 
 /** Render each launcher orientation using its actual available dimensions. */
 object WaveWidgetViews {
-    fun build(
+    /** Sonovo wine, for the strip while nothing is playing. */
+    private const val EMPTY_STRIP = 0xFF6A2234.toInt()
+
+    internal fun build(
         context: Context,
         appWidgetId: Int,
         kind: WaveWidgetKind,
         state: WaveWidgetState,
         art: WaveWidgetArt.Result = WaveWidgetArt.Result(null, null, null),
+        extras: WaveWidgetExtras = WaveWidgetExtras(),
     ): RemoteViews {
+        WaveWidgetCards.build(context, appWidgetId, kind, state, art, extras)?.let { return it }
         val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
         val fallback = when (kind) {
             WaveWidgetKind.STRIP -> SizeF(300f, 72f)
             WaveWidgetKind.GLASS, WaveWidgetKind.CIRCULAR -> SizeF(160f, 160f)
-            WaveWidgetKind.LIBRARY -> SizeF(288f, 144f)
-            WaveWidgetKind.QUEUE -> SizeF(288f, 220f)
+            else -> SizeF(288f, 144f)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
@@ -69,7 +71,7 @@ object WaveWidgetViews {
         }
         val views = RemoteViews(context.packageName, layout)
         val colors = art.colors ?: WaveWidgetColors.derive(0xFF555466.toInt(), dark = true)
-        val stripBackground = WaveColorMath.stripBackground(colors.accent)
+        val stripBackground = if (state.hasTrack) WaveColorMath.stripBackground(colors.accent) else EMPTY_STRIP
         val foreground = if (kind == WaveWidgetKind.STRIP) 0xFFFFFFFF.toInt() else 0xFFF6F4FF.toInt()
         val secondary = if (kind == WaveWidgetKind.STRIP) colors.muted else 0xFFD8D4E6.toInt()
         views.setOnClickPendingIntent(R.id.wave_widget_root, WaveWidgetActions.openPending(context, widgetId))
@@ -91,7 +93,15 @@ object WaveWidgetViews {
                     WaveWidgetGraphics.stripGradientSurface(art.art, stripBackground, size.width, size.height))
                 // The launcher measures a real square cover beside the controls; a stretched
                 // background bitmap can no longer move the art boundary underneath them.
-                views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.stripArtworkFaded(art.art, stripBackground))
+                if (state.hasTrack) {
+                    views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.stripArtworkFaded(art.art, stripBackground))
+                } else {
+                    views.setImageViewResource(R.id.wave_art, R.drawable.ic_widget_logo_mark)
+                }
+                // Launchers reuse the view, so the logo's tint and inset are undone for a cover.
+                views.setInt(R.id.wave_art, "setColorFilter", if (state.hasTrack) 0 else 0xCCFFFFFF.toInt())
+                val logoInset = if (state.hasTrack) 0 else dp(context, side * 0.21f)
+                views.setViewPadding(R.id.wave_art, logoInset, logoInset, logoInset, logoInset)
                 val slotWidth = (size.width - side) / 5f
                 val controlHeight = size.height * 0.64f
                 // Material icons carry built-in padding inside their 24dp box, so they are
@@ -141,7 +151,7 @@ object WaveWidgetViews {
                 views.setViewVisibility(R.id.wave_play_background, View.GONE)
             }
             WaveWidgetKind.LIBRARY -> bindLibrary(context, views, widgetId, state, art, size, layout)
-            WaveWidgetKind.QUEUE -> bindQueue(context, views, widgetId, state, art)
+            else -> Unit
         }
         return views
     }
@@ -187,19 +197,6 @@ object WaveWidgetViews {
             views.setImageViewBitmap(R.id.wave_play_background, WaveWidgetGraphics.playButton())
             views.setInt(R.id.wave_play_icon, "setColorFilter", 0xFF171629.toInt())
         }
-    }
-
-    private fun bindQueue(
-        context: Context, views: RemoteViews, widgetId: Int, state: WaveWidgetState, art: WaveWidgetArt.Result,
-    ) {
-        art.art?.let { views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.rounded(it)) }
-            ?: views.setImageViewResource(R.id.wave_art, R.drawable.wave_widget_preview_art)
-        views.setRemoteAdapter(R.id.wave_queue_list,
-            Intent(context, WaveQueueService::class.java)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-                .apply { data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME)) })
-        views.setEmptyView(R.id.wave_queue_list, R.id.wave_queue_empty)
-        views.setPendingIntentTemplate(R.id.wave_queue_list, WaveWidgetActions.jumpTemplate(context, widgetId))
     }
 
     private fun bindLibrary(

@@ -17,6 +17,12 @@ object WaveWidgetProviders {
         WaveWidgetProviderEntry(WaveWidgetKind.CIRCULAR, WaveCircularWidgetProvider::class.java),
         WaveWidgetProviderEntry(WaveWidgetKind.LIBRARY, WaveLibraryWidgetProvider::class.java),
         WaveWidgetProviderEntry(WaveWidgetKind.QUEUE, WaveQueueWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.MIXES, WaveMixesWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.LYRICS, WaveLyricsWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.SLEEP, WaveSleepWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.PODCAST, WavePodcastWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.STATS, WaveStatsWidgetProvider::class.java),
+        WaveWidgetProviderEntry(WaveWidgetKind.RELEASES, WaveReleasesWidgetProvider::class.java),
     )
 
     fun providerClass(kind: WaveWidgetKind): Class<out AppWidgetProvider> =

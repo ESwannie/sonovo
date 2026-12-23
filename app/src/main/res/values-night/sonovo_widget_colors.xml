@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sonovo_widget_card">#FF17171A</color>
+    <color name="sonovo_widget_ink">#FFF2EFEA</color>
+    <color name="sonovo_widget_muted">#FFA8A29A</color>
+    <color name="sonovo_widget_accent">#FFDA728A</color>
+    <color name="sonovo_widget_on_accent">#FF2B0812</color>
+    <color name="sonovo_widget_sub">#FF2C2B2E</color>
+    <color name="sonovo_widget_bar">#FF67635F</color>
+</resources>

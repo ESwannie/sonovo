@@ -1,6 +1,8 @@
 package com.lastwave.app.widget.wave
 
 import android.content.Context
+import com.lastwave.app.data.podcast.PodcastProgressStore
+import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.serialization.Serializable
@@ -26,6 +28,15 @@ data class WavePlaylistShortcut(
     val title: String,
 )
 
+/** The last unfinished episode; it outlives the queue so it can be resumed later. */
+@Serializable
+data class WavePodcast(
+    val track: WaveQueueTrack,
+    val showId: String? = null,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+)
+
 /** One durable snapshot shared by every Wave widget size. */
 @Serializable
 data class WaveWidgetState(
@@ -44,19 +55,42 @@ data class WaveWidgetState(
     val recentTracks: List<WaveQueueTrack> = emptyList(),
     val playlists: List<WavePlaylistShortcut> = defaultShortcuts(),
     val updatedAtEpochMs: Long = 0L,
+    val speed: Float = 1f,
+    val sourceLabel: String = "",
+    /** Elapsed-realtime moment the sleep timer stops the music; 0 when it is off. */
+    val sleepDeadlineMs: Long = 0L,
+    val podcast: WavePodcast? = null,
 ) {
     val hasTrack: Boolean get() = trackId.isNotBlank() && title.isNotBlank()
 
-    fun progressAt(nowEpochMs: Long = System.currentTimeMillis()): Float {
-        if (durationMs <= 0L) return 0f
+    fun positionAt(nowEpochMs: Long = System.currentTimeMillis()): Long {
         val elapsed = if (isPlaying && updatedAtEpochMs > 0L) {
-            (nowEpochMs - updatedAtEpochMs).coerceAtLeast(0L)
+            ((nowEpochMs - updatedAtEpochMs).coerceAtLeast(0L) * speed).toLong()
         } else {
             0L
         }
-        return ((positionMs + elapsed).coerceIn(0L, durationMs).toDouble() / durationMs.toDouble())
+        return positionMs + elapsed
+    }
+
+    fun progressAt(nowEpochMs: Long = System.currentTimeMillis()): Float {
+        if (durationMs <= 0L) return 0f
+        return (positionAt(nowEpochMs).coerceIn(0L, durationMs).toDouble() / durationMs.toDouble())
             .toFloat()
             .coerceIn(0f, 1f)
+    }
+
+    /** The episode to continue at its live position; null once it is finished. */
+    fun podcastAt(nowEpochMs: Long = System.currentTimeMillis()): WavePodcast? {
+        val live = podcast?.let {
+            if (it.track.trackId != trackId) it else it.copy(
+                positionMs = positionAt(nowEpochMs),
+                durationMs = durationMs.takeIf { known -> known > 0L } ?: it.durationMs,
+            )
+        } ?: return null
+        return live.takeIf {
+            it.durationMs <= 0L ||
+                it.positionMs < it.durationMs * PodcastProgressStore.COMPLETION_PERCENT / 100L
+        }
     }
 
     companion object {
@@ -96,6 +130,7 @@ data class WaveWidgetState(
             artworkPath: String? = null,
             playlists: List<WavePlaylistShortcut> = defaultShortcuts(),
             nowEpochMs: Long = System.currentTimeMillis(),
+            sleepDeadlineMs: Long = 0L,
         ): WaveWidgetState {
             val current = playerState.current ?: return WaveWidgetState(
                 playlists = playlists.withDefaults(),
@@ -130,6 +165,14 @@ data class WaveWidgetState(
                 ),
                 playlists = playlists.withDefaults(),
                 updatedAtEpochMs = nowEpochMs,
+                speed = playerState.speed,
+                sourceLabel = playerState.sourceLabel,
+                sleepDeadlineMs = sleepDeadlineMs,
+                podcast = if (current.mediaType == MediaType.PODCAST_EPISODE) WavePodcast(
+                    track = current.toWaveQueueTrack(-1),
+                    showId = current.showId,
+                    durationMs = playerState.durationMs.takeIf { it > 0L } ?: current.durationMs ?: 0L,
+                ) else null,
             ).sanitized()
         }
     }

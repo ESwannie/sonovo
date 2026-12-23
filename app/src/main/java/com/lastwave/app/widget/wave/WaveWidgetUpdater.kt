@@ -3,7 +3,10 @@ package com.lastwave.app.widget.wave
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
+import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.repository.SongPlayStatsRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -12,13 +15,18 @@ import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,6 +46,8 @@ object WaveWidgetUpdater {
     private const val MAX_RAW_ART_SIDE = 384
     private const val RAW_ART_QUALITY = 90
     private const val PROGRESS_TICK_MS = 12_000L
+    private const val STATS_RELOAD_MS = 60_000L
+    private const val RELEASES_RELOAD_MS = 3 * 60 * 60_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val updateMutex = Mutex()
@@ -48,6 +58,18 @@ object WaveWidgetUpdater {
 
     @Volatile
     private var playbackServiceActive = false
+
+    private val extras = MutableStateFlow(WaveWidgetExtras())
+
+    /** Asks the running service for the current song's lyrics; it answers through [setLyrics]. */
+    @Volatile
+    private var requestLyrics: () -> Unit = {}
+    private var lyricsJob: Job? = null
+
+    /** Elapsed-realtime of the last load, so ticker refreshes don't repeat the work. */
+    private val loadedAt = ConcurrentHashMap<WaveWidgetKind, Long>()
+
+    internal val isPlaybackServiceActive: Boolean get() = playbackServiceActive
 
     /** Persist [state], optionally cache its raw art, and update placed Wave widgets. */
     suspend fun updateState(
@@ -82,6 +104,8 @@ object WaveWidgetUpdater {
                         updateTargets(appContext, targets, prepared, art)
                     }
                     syncTicker(appContext, prepared, targets.isNotEmpty())
+                    syncLyrics(appContext, prepared, targets)
+                    loadExtras(appContext, targets)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -105,14 +129,25 @@ object WaveWidgetUpdater {
         val appContext = context.applicationContext
         withContext(Dispatchers.Default) {
             try {
-                updateMutex.withLock {
+                val loading = updateMutex.withLock {
                     var state = WaveWidgetState.read(appContext)
                     // A process restart or reboot destroys the only playback
                     // session. Keep the durable queue metadata, but do not
                     // display a stale pause glyph or keep a progress ticker
                     // running until the service publishes a live state again.
-                    if (state.isPlaying && !playbackServiceActive) {
-                        state = state.copy(isPlaying = false, updatedAtEpochMs = System.currentTimeMillis())
+                    if ((state.isPlaying || state.sleepDeadlineMs != 0L) && !playbackServiceActive) {
+                        // The snapshot stopped at the last play/pause; the store saved the episode as it played.
+                        val episode = state.podcast?.takeIf { it.track.trackId == state.trackId }
+                        val saved = episode?.track?.videoId?.let {
+                            waveExtrasEntryPoint(appContext).podcastProgressStore()
+                                .resumePositionMs(it, episode.durationMs)
+                        } ?: 0L
+                        state = state.copy(
+                            isPlaying = false,
+                            sleepDeadlineMs = 0L,
+                            positionMs = saved.takeIf { it > 0L } ?: state.positionMs,
+                            updatedAtEpochMs = System.currentTimeMillis(),
+                        )
                         withContext(Dispatchers.IO) { WaveWidgetState.write(appContext, state) }
                     }
                     val allTargets = existingTargets(appContext)
@@ -131,7 +166,10 @@ object WaveWidgetUpdater {
                         updateTargets(appContext, targets, state, art)
                     }
                     syncTicker(appContext, state, allTargets.isNotEmpty())
+                    syncLyrics(appContext, state, allTargets)
+                    loadExtras(appContext, targets)
                 }
+                loading.joinAll()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -158,9 +196,90 @@ object WaveWidgetUpdater {
 
     fun widgetsExist(context: Context): Boolean = existingTargets(context.applicationContext).isNotEmpty()
 
-    fun setPlaybackServiceActive(active: Boolean) {
+    fun setPlaybackServiceActive(active: Boolean, requestLyrics: () -> Unit = {}) {
         playbackServiceActive = active
+        this.requestLyrics = requestLyrics
         if (!active) stopTicker()
+    }
+
+    suspend fun setLyrics(context: Context, trackId: String, lines: List<LyricLine>) {
+        val offset = waveExtrasEntryPoint(context).settingsPreferences().settings.first().lyricsOffsetMs
+        val lyrics = WaveLyrics(trackId, lines.map { it.copy(timeMs = it.timeMs - offset) })
+        extras.update { it.copy(lyrics = lyrics) }
+        refresh(context)
+    }
+
+    /** Re-draws the lyrics widget when the sung line changes, not on a fixed beat. */
+    private fun syncLyrics(context: Context, state: WaveWidgetState, targets: List<Target>) {
+        lyricsJob?.cancel()
+        if (!playbackServiceActive || !state.hasTrack || targets.none { it.kind == WaveWidgetKind.LYRICS }) return
+        val lyrics = extras.value.lyrics?.takeIf { it.trackId == state.trackId } ?: return requestLyrics()
+        if (!state.isPlaying || lyrics.lines.isEmpty()) return
+        val power = context.getSystemService(PowerManager::class.java)
+        var shown = lyricIndexAt(lyrics.lines, state.positionAt())
+        lyricsJob = scope.launch {
+            while (isActive) {
+                val position = state.positionAt()
+                val index = lyricIndexAt(lyrics.lines, position)
+                if (index != shown && power?.isInteractive != false) {
+                    render(context, WaveWidgetKind.LYRICS)
+                    shown = index
+                }
+                val next = lyrics.lines.getOrNull(index + 1)
+                if (next == null && index == shown) return@launch
+                // Capped, so the right line is back soon after the screen turns on.
+                val wait = next?.let { ((it.timeMs - position) / state.speed.coerceAtLeast(0.1f)).toLong() } ?: 2_000L
+                delay(wait.coerceIn(100L, 2_000L))
+            }
+        }
+    }
+
+    /** Loads outside the update lock: a slow network must not hold up the player widgets. */
+    private fun loadExtras(context: Context, targets: List<Target>): List<Job> = listOfNotNull(
+        loadExtra(context, targets, WaveWidgetKind.STATS, STATS_RELOAD_MS) {
+            val stats = loadWaveStats(context)
+            extras.update { it.copy(stats = stats) }
+            true
+        },
+        loadExtra(context, targets, WaveWidgetKind.RELEASES, RELEASES_RELOAD_MS) {
+            val releases = loadWaveReleases(context)
+            if (releases.isNotEmpty()) extras.update { it.copy(releases = releases) }
+            releases.isNotEmpty()
+        },
+    )
+
+    private fun loadExtra(
+        context: Context,
+        targets: List<Target>,
+        kind: WaveWidgetKind,
+        reloadMs: Long,
+        load: suspend () -> Boolean,
+    ): Job? {
+        if (targets.none { it.kind == kind }) return null
+        val now = SystemClock.elapsedRealtime()
+        if (loadedAt[kind]?.let { now - it < reloadMs } == true) return null
+        loadedAt[kind] = now
+        return scope.launch {
+            val loaded = try {
+                load()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Wave widget $kind load failed", error)
+                false
+            }
+            // Failed or offline: allow another try in a minute.
+            if (loaded) render(context, kind) else loadedAt[kind] = now - reloadMs + STATS_RELOAD_MS
+        }
+    }
+
+    private suspend fun render(context: Context, kind: WaveWidgetKind) = updateMutex.withLock {
+        updateTargets(
+            context,
+            existingTargets(context).filter { it.kind == kind },
+            WaveWidgetState.read(context),
+            WaveWidgetArt.Result(null, null, null),
+        )
     }
 
     fun stopTicker() {
@@ -177,6 +296,7 @@ object WaveWidgetUpdater {
         artworkUri: String? = playerState.current?.artworkUrl,
         bitmap: Bitmap? = null,
         playlists: List<WavePlaylistShortcut> = WaveWidgetState.defaultShortcuts(),
+        sleepDeadlineMs: Long = 0L,
     ) {
         updateState(
             context = context,
@@ -185,6 +305,7 @@ object WaveWidgetUpdater {
                 isLiked = isLiked,
                 artworkUri = artworkUri,
                 playlists = playlists,
+                sleepDeadlineMs = sleepDeadlineMs,
             ),
             bitmap = bitmap,
         )
@@ -197,11 +318,13 @@ object WaveWidgetUpdater {
         bitmap: Bitmap?,
         cacheBitmap: Boolean,
     ): WaveWidgetState {
-        val withHistory = incoming.withRecentHistory(previous)
+        val podcast = incoming.podcast ?: previous.podcastAt()
+        val withHistory = incoming.withRecentHistory(previous).copy(podcast = podcast)
         if (!incoming.hasTrack) {
             return WaveWidgetState(
                 playlists = incoming.playlists,
                 recentTracks = withHistory.recentTracks,
+                podcast = podcast,
                 updatedAtEpochMs = incoming.updatedAtEpochMs.takeIf { it > 0L }
                     ?: System.currentTimeMillis(),
             )
@@ -250,13 +373,17 @@ object WaveWidgetUpdater {
                 artworkPath = state.artworkPath,
                 bitmap = bitmap?.takeIf { !it.isRecycled },
             ) else WaveWidgetArt.Result(null, null, null)
-            if (targets.any { it.kind == WaveWidgetKind.LIBRARY }) {
-                art.copy(
-                    recentArt = WaveWidgetArt.resolveRecent(context, state.recentTracks),
-                    nextArt = WaveWidgetArt.resolveRecent(context, state.nextTracks),
-                )
+            val podcast = state.podcast?.takeIf { targets.any { it.kind == WaveWidgetKind.PODCAST } }
+            if (podcast != null) {
+                art.copy(recentArt = WaveWidgetArt.resolveRecent(context, listOf(podcast.track), size = 224))
             } else {
                 art
+            }.let { result ->
+                if (targets.none { it.kind == WaveWidgetKind.LIBRARY }) return@let result
+                result.copy(
+                    recentArt = result.recentArt + WaveWidgetArt.resolveRecent(context, state.recentTracks),
+                    nextArt = WaveWidgetArt.resolveRecent(context, state.nextTracks),
+                )
             }
         }
     }
@@ -304,6 +431,7 @@ object WaveWidgetUpdater {
                     kind = target.kind,
                     state = state,
                     art = art,
+                    extras = extras.value,
                 )
                 manager.updateAppWidget(target.appWidgetId, views)
                 if (target.kind == WaveWidgetKind.QUEUE) {

@@ -663,6 +663,7 @@ internal fun MusicPlaybackService.publishWaveWidget(state: MusicPlayerState, for
                 artworkUri = resolvedArtworkUri,
                 bitmap = bitmap,
                 playlists = shortcuts,
+                sleepDeadlineMs = musicPlayer.sleepTimerDeadlineMs ?: 0L,
             )
         }
     }

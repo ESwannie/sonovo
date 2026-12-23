@@ -2,6 +2,7 @@ package com.lastwave.app.widget.wave
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.os.Bundle
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,9 @@ abstract class WaveWidgetProvider : AppWidgetProvider() {
 
     private fun refresh(context: Context, ids: IntArray?) {
         val applicationContext = context.applicationContext
+        // Stats and new releases load here with no player running: hold the broadcast open
+        // or Android may freeze the process first. Null when the callback was not a broadcast.
+        val pendingResult: BroadcastReceiver.PendingResult? = goAsync()
         PROVIDER_SCOPE.launch {
             runCatching {
                 if (ids == null) {
@@ -55,6 +59,7 @@ abstract class WaveWidgetProvider : AppWidgetProvider() {
                     WaveWidgetUpdater.refresh(applicationContext, ids)
                 }
             }
+            pendingResult?.finish()
         }
     }
 
@@ -68,3 +73,9 @@ class WaveGlassWidgetProvider : WaveWidgetProvider()
 class WaveCircularWidgetProvider : WaveWidgetProvider()
 class WaveLibraryWidgetProvider : WaveWidgetProvider()
 class WaveQueueWidgetProvider : WaveWidgetProvider()
+class WaveMixesWidgetProvider : WaveWidgetProvider()
+class WaveLyricsWidgetProvider : WaveWidgetProvider()
+class WaveSleepWidgetProvider : WaveWidgetProvider()
+class WavePodcastWidgetProvider : WaveWidgetProvider()
+class WaveStatsWidgetProvider : WaveWidgetProvider()
+class WaveReleasesWidgetProvider : WaveWidgetProvider()
