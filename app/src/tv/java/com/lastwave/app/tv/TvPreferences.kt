@@ -2,6 +2,8 @@ package com.lastwave.app.tv
 
 import androidx.compose.ui.text.font.FontFamily
 import com.lastwave.app.data.local.*
+import com.lastwave.app.data.lyrics.TRANSLATION_LANGUAGES
+import com.lastwave.app.data.lyrics.TranslationLanguage
 import com.lastwave.app.playback.LoudnessMode
 import com.lastwave.app.playback.LoudnessSettings
 import com.lastwave.app.playback.haptics.*
@@ -47,6 +49,14 @@ private fun quality(value: Int) = when (value) {
     else -> "YouTube Music"
 }
 
+/** Less-used rows, folded under "More options" in their group. Settings search still finds them. */
+internal val TvMoreOptions = setOf(
+    "When a song starts", "Clearer sound", "Sound tuned for", "Leave spatial audio alone", "Loudness boost", "System sound effects",
+    "Music haptics", "Haptics style", "Haptics strength", "Haptics engine",
+    "Recommendations from", "Word by word lyrics", "Lyrics source", "Pause when the volume is zero", "Stop when the app is closed",
+    "Font", "Bold text", "Centre lyrics",
+)
+
 internal fun tvSoundPreferences(misc: MiscSettings, loudness: LoudnessSettings, vm: SettingsViewModel) = listOf(
     choice("Streaming quality", misc.wifiStreamingQuality, listOf(28, 27, 6, 5, -1, 4), ::quality, set = vm::setWifiStreamingQuality),
     choice("When a song starts", misc.hiResStart, HiResStart.entries, { it.title }, set = vm::setHiResStart),
@@ -67,6 +77,14 @@ internal fun tvHapticPreferences(misc: MiscSettings, vm: SettingsViewModel) = li
 
 internal fun tvPlaybackPreferences(misc: MiscSettings, vm: SettingsViewModel) = listOf(
     toggle("Keep playing similar songs", misc.autoplaySimilarEnabled, set = vm::setAutoplaySimilarEnabled),
+    toggle("Keep shuffle on", misc.persistentShuffle, "Keeps shuffling instead of stopping after the last song", vm::setPersistentShuffle),
+    choice(
+        "Translate lyrics into",
+        TRANSLATION_LANGUAGES.firstOrNull { it.code.equals(misc.translationLanguage, ignoreCase = true) },
+        listOf<TranslationLanguage?>(null) + TRANSLATION_LANGUAGES,
+        { it?.fallbackName ?: "Same as the app" },
+        set = { vm.setTranslationLanguage(it?.code.orEmpty()) },
+    ),
     choice(
         "Recommendations from",
         misc.recommendationSource,
@@ -86,6 +104,7 @@ internal fun tvLookPreferences(misc: MiscSettings, vm: SettingsViewModel) = list
     choice("Font", misc.appFont, AppFont.entries, { it.title }, font = ::appFontFamily, set = vm::setAppFont),
     toggle("Bold text", misc.useBoldFont, set = vm::setUseBoldFont),
     choice("Lyrics style", misc.lyricsStyle, LyricsStyle.entries, { it.displayName }, set = vm::setLyricsStyle),
+    toggle("Moving album covers", misc.canvasEnabled, "Short looping videos, for songs that have one", vm::setCanvasEnabled),
     toggle("Centre lyrics", misc.lyricsCentered, set = vm::setLyricsCentered),
     choice(
         "Language",

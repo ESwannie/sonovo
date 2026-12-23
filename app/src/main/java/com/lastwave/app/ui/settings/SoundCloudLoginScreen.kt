@@ -3,12 +3,13 @@ package com.lastwave.app.ui.settings
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.CookieManager
-import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,8 @@ fun SoundCloudLoginScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var popups by remember { mutableStateOf<LoginPopupClient?>(null) }
+    var popupOpen by remember { mutableStateOf(false) }
     var pageProgress by remember { mutableIntStateOf(0) }
     var showManualDialog by remember { mutableStateOf(false) }
     var manualTokenInput by remember { mutableStateOf("") }
@@ -89,6 +92,8 @@ fun SoundCloudLoginScreen(
         lastCapturedToken = token
         viewModel.connectWithRawInput(token, ::handleOutcome)
     }
+
+    BackHandler(popupOpen) { popups?.closePopup() }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -177,22 +182,18 @@ fun SoundCloudLoginScreen(
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
                         factory = { ctx ->
-                            WebView(ctx).apply {
-                                layoutParams = ViewGroup.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                )
+                            val host = FrameLayout(ctx)
+                            val page = WebView(ctx).apply {
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
                                 settings.databaseEnabled = true
+                                settings.userAgentString = browserUserAgent(settings.userAgentString)
                                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                                 CookieManager.getInstance().setAcceptCookie(true)
                                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                                webChromeClient = object : WebChromeClient() {
-                                    override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                        pageProgress = newProgress
-                                    }
-                                }
+                                settings.setSupportMultipleWindows(true)
+                                webChromeClient = LoginPopupClient(host, onPopup = { popupOpen = it != null }) { pageProgress = it }
+                                    .also { popups = it }
                                 webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(
                                         view: WebView?,
@@ -219,11 +220,18 @@ fun SoundCloudLoginScreen(
                                 loadUrl(SOUNDCLOUD_LOGIN_URL)
                                 webViewRef = this
                             }
+                            host.addView(page, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                            host
                         },
-                        onRelease = { view ->
-                            if (webViewRef === view) webViewRef = null
-                            view.stopLoading()
-                            view.destroy()
+                        onRelease = { host ->
+                            popups?.closePopup()
+                            popups = null
+                            webViewRef?.let { page ->
+                                webViewRef = null
+                                host.removeView(page)
+                                page.stopLoading()
+                                page.destroy()
+                            }
                         },
                     )
 

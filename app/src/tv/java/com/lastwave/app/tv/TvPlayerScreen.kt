@@ -43,12 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import com.lastwave.app.data.canvas.CanvasArtwork
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.navigation.Screen
+import com.lastwave.app.ui.player.CanvasArtworkPlayer
 import com.lastwave.app.ui.player.PlayerViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -84,6 +86,9 @@ fun TvNowPlayingScreen(
     val playPauseFocus = remember { FocusRequester() }
     val message by extras.message.collectAsStateWithLifecycle()
     val track = state.current
+    val canvas by viewModel.canvasState.collectAsStateWithLifecycle()
+    // A TV box has few video decoders, so the cover gives its one up while a music video plays.
+    val movingCover = canvas.takeIf { video == null }
 
     LaunchedEffect(viewModel) { viewModel.toastMessage.collect { notice = it } }
     LaunchedEffect(track != null) {
@@ -126,13 +131,13 @@ fun TvNowPlayingScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(56.dp),
                 ) {
-                    TvPlayerArt(track, 380.dp)
+                    TvPlayerArt(track, 380.dp, movingCover, state.isPlaying)
                     Box(Modifier.weight(1f)) { controls() }
                 }
             } else {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                     Column(Modifier.width(318.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TvPlayerArt(track, 236.dp)
+                        TvPlayerArt(track, 236.dp, movingCover, state.isPlaying)
                         controls()
                     }
                     if (mode == TvPlayerStageMode.LYRICS) TvPlayerLyrics(viewModel, Modifier.weight(1f).fillMaxHeight())
@@ -195,15 +200,19 @@ fun TvNowPlayingScreen(
 }
 
 @Composable
-private fun TvPlayerArt(track: PlayableTrack, size: Dp) {
-    ArtworkImage(
-        name = track.title,
-        artist = track.artist,
-        embeddedUrl = track.artworkUrl,
-        fallbackIcon = Icons.Rounded.MusicNote,
-        decodeSizePx = 544,
-        modifier = Modifier.size(size).clip(TvShape),
-    )
+private fun TvPlayerArt(track: PlayableTrack, size: Dp, canvas: CanvasArtwork?, playing: Boolean) {
+    Box(Modifier.size(size).clip(TvShape)) {
+        ArtworkImage(
+            name = track.title,
+            artist = track.artist,
+            embeddedUrl = track.artworkUrl,
+            fallbackIcon = Icons.Rounded.MusicNote,
+            decodeSizePx = 544,
+            modifier = Modifier.fillMaxSize(),
+        )
+        // The still cover stays underneath, so a slow or broken video never leaves a gap.
+        if (canvas != null) CanvasArtworkPlayer(canvas, playing, Modifier.fillMaxSize(), maxVideoEdge = 720)
+    }
 }
 
 /** Title, artist, progress and transport: the same block in every player view. */

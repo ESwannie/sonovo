@@ -7,8 +7,10 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
@@ -86,18 +88,40 @@ internal fun LazyListScope.tvBrowseRow(
     }
 }
 
-/** Leaves what is already fully visible where it is; otherwise scrolls just enough. */
+/**
+ * Leaves what is already fully visible where it is; otherwise scrolls just enough. All values in pixels.
+ *
+ * [scrolled] is how far the list has moved while its header ([headerEnd] tall) is still showing, or null
+ * once it is gone. The header is then shown whole or not at all: only its button has focus, so scrolling
+ * just enough for that button sliced off the cover and song title above it.
+ */
+internal fun tvScrollDistance(offset: Float, size: Float, container: Float, start: Float, end: Float, scrolled: Float? = null, headerEnd: Float = 0f): Float {
+    val distance = when {
+        offset < start -> offset - start
+        offset + size <= container - end -> 0f
+        else -> offset + size - (container - end)
+    }
+    return when {
+        scrolled == null || scrolled + distance !in 0.5f..headerEnd -> distance
+        offset + scrolled + size <= container - end -> -scrolled
+        else -> headerEnd - scrolled
+    }
+}
+
 @Composable
-private fun rememberTvScroll(start: Dp, end: Dp): BringIntoViewSpec {
+private fun rememberTvScroll(start: Dp, end: Dp, list: LazyListState? = null): BringIntoViewSpec {
     val density = LocalDensity.current
-    return remember(density) {
+    return remember(density, list) {
         val startPx = with(density) { start.toPx() }
         val endPx = with(density) { end.toPx() }
         object : BringIntoViewSpec {
-            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = when {
-                offset < startPx -> offset - startPx
-                offset + size <= containerSize - endPx -> 0f
-                else -> offset + size - (containerSize - endPx)
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                val header = list?.layoutInfo?.visibleItemsInfo?.firstOrNull()?.takeIf { it.index == 0 }
+                return tvScrollDistance(
+                    offset, size, containerSize, startPx, endPx,
+                    scrolled = header?.let { -it.offset.toFloat() },
+                    headerEnd = header?.let { (it.size + list.layoutInfo.beforeContentPadding).toFloat() } ?: 0f,
+                )
             }
         }
     }
@@ -278,8 +302,10 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         if (!hadFocus && !railFocused.value) runCatching { playFocus.requestFocus() }
     }
 
+    val listState = rememberLazyListState()
     // 60 dp keeps the heading above a focused cover in view; two whole rows fit when the lower one sits at the bottom.
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberTvScroll(60.dp, 8.dp)) { LazyColumn(
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberTvScroll(60.dp, 14.dp, listState)) { LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(24.dp),
         contentPadding = PaddingValues(vertical = TvOverscanVertical),

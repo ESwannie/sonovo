@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -122,9 +124,17 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
                 key(group) {
                     // Always enter at the top: the nearest row beside "About" is "Clear all app data".
                     val firstRow = remember { FocusRequester() }
+                    var moreOpen by rememberSaveable { mutableStateOf(false) }
+                    val (more, main) = preferences.getValue(group).partition { it.title in TvMoreOptions }
                     LazyColumn(Modifier.weight(1f).focusRestorer(firstRow), contentPadding = TvListPadding) {
-                        itemsIndexed(preferences.getValue(group), key = { _, row -> row.title }) { index, row ->
+                        itemsIndexed(main, key = { _, row -> row.title }) { index, row ->
                             TvPreferenceRow(row, row.subtitle, if (index == 0) Modifier.focusRequester(firstRow) else Modifier) { picking = row.title }
+                        }
+                        if (more.isNotEmpty()) item(key = "More options") {
+                            TvSettingRow("More options", { moreOpen = !moreOpen }, icon = if (moreOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore)
+                        }
+                        if (moreOpen) items(more, key = { it.title }) { row ->
+                            TvPreferenceRow(row, row.subtitle) { picking = row.title }
                         }
                     }
                 }

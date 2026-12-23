@@ -13,6 +13,28 @@ import org.junit.Test
 class TvPairingProtocolTest {
 
     @Test
+    fun sendsSoundCloudWithoutYouTubeAndClosesAfterwards() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val server = TvPairingServer(hostProvider = { "127.0.0.1" })
+        val received = CompletableDeferred<TvPairingPayload>()
+        try {
+            val session = server.start(scope) { received.complete(it) }!!
+            suspend fun send(payload: TvPairingPayload) =
+                TvPairingClient().sendPairing(session.host, session.port, session.code, session.token, payload)
+
+            assertThat(send(TvPairingPayload(cookieHeader = "", accountName = "")).isFailure).isTrue()
+            assertThat(send(TvPairingPayload(cookieHeader = "", accountName = "", soundCloudToken = "2-test")).isSuccess).isTrue()
+            assertThat(withTimeout(3_000) { received.await() }.soundCloudToken).isEqualTo("2-test")
+            // The TV screen waits for this before it shows a new code.
+            withTimeout(3_000) { server.awaitClosed() }
+            assertThat(server.start(scope) {}!!.token).isNotEqualTo(session.token)
+        } finally {
+            server.stop()
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun roundTripsQrUriAndRejectsNonLanHosts() {
         val uri = TvPairingProtocol.buildQrUri(
             host = "192.168.1.42",

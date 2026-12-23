@@ -1,14 +1,46 @@
 package com.lastwave.app.ui.wrapped
 
+import android.view.KeyEvent
 import androidx.compose.animation.core.LinearEasing
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
 import com.lastwave.app.ui.wrapped.state.PauseReason
 import com.lastwave.app.ui.wrapped.state.WrappedStoryStateMachine
 import com.lastwave.app.ui.wrapped.state.WrappedStoryTiming
+import com.lastwave.app.ui.wrapped.state.onRemoteKey
 import org.junit.Test
 
 class WrappedStoryControllerTest {
+
+    @Test
+    fun `remote OK starts the story then pauses and resumes it`() {
+        val story = WrappedStoryStateMachine(WrappedStoryTiming.INTRO_INDEX)
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(story.state.slideIndex).isEqualTo(0)
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(story.state.pauseReasons).containsExactly(PauseReason.HOLD)
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(story.state.isPaused).isFalse()
+    }
+
+    @Test
+    fun `remote left and right change slide and stop at the ends`() {
+        val story = WrappedStoryStateMachine(0, listOf(1_000L, 1_000L))
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertThat(story.state.slideIndex).isEqualTo(0)
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertThat(story.state.slideIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun `remote OK replays a finished story`() {
+        val story = WrappedStoryStateMachine(1, listOf(1_000L, 1_000L))
+        story.tick(1_000L)
+        assertThat(story.state.isCompleted).isTrue()
+        story.onRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(story.state.slideIndex).isEqualTo(0)
+    }
 
     @Test
     fun durationsMatchApprovedTenCardSchedule() {

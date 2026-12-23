@@ -9,6 +9,29 @@ import kotlin.math.min
 
 class TvUiHelpersTest {
 
+    // The real Home sizes in dp: 540 tall, song header ends at 176, its button sits 104 down.
+    private fun homeScroll(contentY: Float, size: Float, scrolled: Float?) =
+        tvScrollDistance(contentY - (scrolled ?: 0f), size, 540f, 60f, 14f, scrolled, 176f)
+
+    @Test
+    fun `coming back up to the song on Home shows all of it`() {
+        assertThat(homeScroll(124f, 44f, scrolled = 150f)).isEqualTo(-150f)
+        assertThat(homeScroll(200f, 54f, scrolled = 100f)).isEqualTo(-100f)
+        assertThat(homeScroll(124f, 44f, scrolled = 0f)).isEqualTo(0f)
+    }
+
+    @Test
+    fun `a row too low to share the screen with the song pushes it fully away`() {
+        assertThat(homeScroll(318f, 240f, scrolled = 0f)).isEqualTo(176f)
+        assertThat(homeScroll(600f, 200f, scrolled = 0f)).isEqualTo(274f)
+    }
+
+    @Test
+    fun `rows further down scroll only as far as needed`() {
+        assertThat(tvScrollDistance(300f, 200f, 540f, 60f, 8f)).isEqualTo(0f)
+        assertThat(tvScrollDistance(20f, 200f, 540f, 60f, 8f)).isEqualTo(-40f)
+    }
+
     @Test
     fun `clampTvAmbientColor darkens pure white into safe living-room contrast range`() {
         val clamped = clampTvAmbientColor(0xFFFFFFFF.toInt())

@@ -381,6 +381,9 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
         LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = TvListPadding) {
             when (section) {
                 "Overview" -> {
+                    item("wrapped") {
+                        TvSettingRow("Your Wrapped", { onNavigate(Screen.Wrapped.route) }, subtitle = "Your year in music", icon = Icons.Rounded.AutoAwesome)
+                    }
                     item("numbers") {
                         TvStatGrid(buildList {
                             add(Triple("Listening time", state.totalListeningLabel, null))

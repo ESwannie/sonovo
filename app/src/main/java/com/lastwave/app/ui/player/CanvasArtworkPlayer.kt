@@ -79,6 +79,7 @@ fun CanvasArtworkPlayer(
     bottomFade: Float = 0f,
     bottomFadeEndPx: Float? = null,
     pausedForTransition: Boolean = false,
+    maxVideoEdge: Int = 2048,
 ) {
     val appContext = LocalContext.current
 
@@ -100,7 +101,7 @@ fun CanvasArtworkPlayer(
     val notifyRendered by rememberUpdatedState(onRenderedChanged)
     val notifyCover by rememberUpdatedState(onCoverChanged)
 
-    val exoPlayer = remember { buildCanvasExoPlayer(appContext) }
+    val exoPlayer = remember { buildCanvasExoPlayer(appContext, maxVideoEdge) }
 
     val motionSource = LocalCanvasMotionSource.current
     val currentCanvasLoaded = activeUrl == canvas.url || activeUrl == canvas.fallbackUrl
@@ -296,7 +297,7 @@ fun CanvasArtworkPlayer(
 }
 
 @OptIn(UnstableApi::class)
-private fun buildCanvasExoPlayer(context: Context): ExoPlayer {
+private fun buildCanvasExoPlayer(context: Context, maxVideoEdge: Int): ExoPlayer {
     val httpSource = DefaultHttpDataSource.Factory()
         .setUserAgent(CANVAS_UA)
         .setAllowCrossProtocolRedirects(true)
@@ -312,7 +313,7 @@ private fun buildCanvasExoPlayer(context: Context): ExoPlayer {
     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
         .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
         .setForceHighestSupportedBitrate(true)
-        .setMaxVideoSize(2048, 2048)
+        .setMaxVideoSize(maxVideoEdge, maxVideoEdge)
         .build()
     return player
 }

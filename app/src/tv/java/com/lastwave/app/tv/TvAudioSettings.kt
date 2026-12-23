@@ -54,18 +54,30 @@ import com.lastwave.app.util.FileExportHelper
 
 private enum class TvEqPresetAction { SAVE, RENAME, DELETE }
 
-private enum class TvEqualiserTab(val label: String) { BANDS("Bands"), AUTOEQ("AutoEQ"), PARAMETRIC("Parametric") }
+private enum class TvEqualiserTab(val label: String) { PRESETS("Presets"), BANDS("Bands"), AUTOEQ("AutoEQ"), PARAMETRIC("Parametric") }
 
 @Composable
 internal fun TvEqualiserScreen(viewModel: SettingsViewModel = hiltViewModel()) {
-    var tab by rememberSaveable { mutableStateOf(TvEqualiserTab.BANDS) }
+    var tab by rememberSaveable { mutableStateOf(TvEqualiserTab.PRESETS) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TvScreenHeader("Equaliser")
         TvChipBar(TvEqualiserTab.entries, tab, { tab = it }, { it.label })
         when (tab) {
+            TvEqualiserTab.PRESETS -> TvEqPresets(viewModel)
             TvEqualiserTab.BANDS -> TvGraphicEqualizer(viewModel)
             TvEqualiserTab.AUTOEQ -> TvAutoEqPanel()
             TvEqualiserTab.PARAMETRIC -> TvParametricEqPanel()
+        }
+    }
+}
+
+@Composable
+private fun TvEqPresets(viewModel: SettingsViewModel) {
+    val eq by viewModel.equalizer.collectAsStateWithLifecycle()
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = TvListPadding) {
+        item { TvSettingRow("Equaliser", { viewModel.setEqualizerEnabled(!eq.enabled) }, checked = eq.enabled) }
+        items((eq.userPresets + EqualizerPresets.ALL).distinctBy { it.name }, key = { it.name }) { preset ->
+            TvSettingRow(preset.name, { viewModel.applyEqPreset(preset.name) }, value = if (eq.enabled && preset.name == eq.presetName) "In use" else null)
         }
     }
 }
@@ -76,23 +88,16 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     var presetDialog by remember { mutableStateOf<TvEqPresetAction?>(null) }
     var oldName by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
-    var presetsOpen by remember { mutableStateOf(false) }
     val problem = eqPresetNameProblem(name, eq, renaming = oldName.takeIf { presetDialog == TvEqPresetAction.RENAME })
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = TvListPadding) {
         item { TvSettingRow("Equaliser", { viewModel.setEqualizerEnabled(!eq.enabled) }, checked = eq.enabled) }
-        item { TvSettingRow("Preset", { presetsOpen = true }, value = eq.presetName) }
         item { TvEqBands(eq.gainsDb, viewModel::setEqBandGain) }
-    }
-    if (presetsOpen) TvSlideOverDrawer("Preset", { presetsOpen = false }) {
-        items((eq.userPresets + EqualizerPresets.ALL).distinctBy { it.name }, key = { it.name }) { preset ->
-            TvSettingRow(preset.name, { viewModel.applyEqPreset(preset.name); presetsOpen = false }, value = if (preset.name == eq.presetName) "In use" else null)
-        }
-        if (eq.userPresets.size < MAX_USER_EQ_PRESETS) {
-            item { TvSettingRow("Save these bands", { presetsOpen = false; name = ""; presetDialog = TvEqPresetAction.SAVE }, icon = Icons.Rounded.Add) }
+        if (eq.userPresets.size < MAX_USER_EQ_PRESETS) item {
+            TvSettingRow("Save these bands", { name = ""; presetDialog = TvEqPresetAction.SAVE }, icon = Icons.Rounded.Add)
         }
         if (eq.userPresets.any { it.name == eq.presetName }) {
-            item { TvSettingRow("Rename ${eq.presetName}", { presetsOpen = false; name = eq.presetName; oldName = eq.presetName; presetDialog = TvEqPresetAction.RENAME }, icon = Icons.Rounded.Edit) }
-            item { TvSettingRow("Delete ${eq.presetName}", { presetsOpen = false; oldName = eq.presetName; presetDialog = TvEqPresetAction.DELETE }, icon = Icons.Rounded.Delete) }
+            item { TvSettingRow("Rename ${eq.presetName}", { name = eq.presetName; oldName = eq.presetName; presetDialog = TvEqPresetAction.RENAME }, icon = Icons.Rounded.Edit) }
+            item { TvSettingRow("Delete ${eq.presetName}", { oldName = eq.presetName; presetDialog = TvEqPresetAction.DELETE }, icon = Icons.Rounded.Delete) }
         }
     }
     when (val action = presetDialog) {

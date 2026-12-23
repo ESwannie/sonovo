@@ -143,6 +143,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
+import android.view.KeyEvent
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.lastwave.app.ui.wrapped.state.WrappedRemoteKeys
+import com.lastwave.app.ui.wrapped.state.onRemoteKey
 
 private const val TOTAL_SLIDES = 10
 private const val SLIDE_NAV_DURATION_MS = 560
@@ -196,6 +203,7 @@ private fun resolvedArtworkUrl(art: Triple<String, String, String?>?): String? {
 fun WrappedRoute(
     onClose: () -> Unit,
     viewModel: WrappedViewModel = hiltViewModel(),
+    remote: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val motionPolicy = rememberWrappedMotionPolicy()
@@ -238,6 +246,7 @@ fun WrappedRoute(
                 onClose = handleClose,
             )
             is WrappedUiState.Ready -> WrappedScreen(
+                remote = remote,
                 onClose = handleClose,
                 stats = state.stats,
                 legacyBlurBitmap = state.legacyBlurBitmap,
@@ -507,6 +516,7 @@ fun WrappedScreen(
     autoPlayEnabled: Boolean = true,
     durationsMs: List<Long> = WrappedStoryTiming.defaultDurationsMs,
     soundtrack: WrappedSoundtrack? = null,
+    remote: Boolean = false,
 ) {
     var savedSlideIndex by rememberSaveable { mutableIntStateOf(initialSlide.coerceIn(WrappedStoryTiming.INTRO_INDEX, TOTAL_SLIDES - 1)) }
     var archetype by rememberSaveable { mutableStateOf(initialArchetype) }
@@ -664,11 +674,31 @@ fun WrappedScreen(
         }
     }
 
+    val remoteFocus = remember { FocusRequester() }
+    if (remote) LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { remoteFocus.requestFocus() }
+    }
+    val remoteKeys = if (!remote) Modifier else Modifier
+        .focusRequester(remoteFocus)
+        .onPreviewKeyEvent { event ->
+            val key = event.nativeKeyEvent
+            if (key.keyCode !in WrappedRemoteKeys) return@onPreviewKeyEvent false
+            // A held key must not race through the slides.
+            if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) {
+                controller.onRemoteKey(key.keyCode)
+                syncFromController()
+            }
+            true
+        }
+        .focusable()
+
     WrappedTheme(palette = palette, animated = motionActive) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(palette.base),
+                .background(palette.base)
+                .then(remoteKeys),
         ) {
             // Layers 0 and 1 are recorded so the share button can export this slide as a card.
             Box(
@@ -902,13 +932,14 @@ fun WrappedScreen(
                 muted = muted,
                 onToggleMute = if (soundtrack != null) ({ muted = !muted }) else null,
                 onClose = onClose,
+                showButtons = !remote,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .zIndex(10f),
             )
 
             // Layer 2b: Single Persistent Footer Navigation for Cards 02-10
-            if (slideIndex > 0) {
+            if (slideIndex > 0 && !remote) {
                 WrappedFooterNav(
                     onPrev = {
                         controller.selectSegment(slideIndex - 1)

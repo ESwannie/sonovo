@@ -66,7 +66,7 @@ class SoundCloudLoginViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         verifying = false,
-                        error = "SoundCloud rejected that token. Please sign in again.",
+                        error = "SoundCloud did not accept that sign-in. Connect it again on your phone.",
                     )
                 }
                 onOutcome(Outcome.INVALID_TOKEN)

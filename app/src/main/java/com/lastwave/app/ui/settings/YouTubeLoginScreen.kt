@@ -146,21 +146,7 @@ fun YouTubeLoginScreen(
                         clearCache(true)
                         clearHistory()
                         clearFormData()
-                        // Google blocks the default WebView user agent on
-                        // accounts.google.com ("may not be secure"). Stripping
-                        // embedded WebView markers ("; wv" and "Version/4.0" / "Version/X.X")
-                        // preserves the device's real Chrome engine version,
-                        // avoiding client-hint and security fingerprint mismatches on ColorOS/Realme UI.
-                        val defaultUa = settings.userAgentString
-                        val cleanUa = if (!defaultUa.isNullOrBlank()) {
-                            defaultUa.replace("; wv", "")
-                                .replace("Version/4.0 ", "")
-                                .replace("Version/4.0", "")
-                                .replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
-                        } else {
-                            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-                        }
-                        settings.userAgentString = cleanUa
+                        settings.userAgentString = browserUserAgent(settings.userAgentString)
                         CookieManager.getInstance().setAcceptCookie(true)
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 

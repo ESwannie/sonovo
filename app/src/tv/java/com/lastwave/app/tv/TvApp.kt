@@ -131,7 +131,7 @@ fun TvApp() {
     LaunchedEffect(genre) { if (genre != null) navigate(Screen.Genres.route) }
     LaunchedEffect(seed) { if (seed != null) navigate(Screen.Create.route) }
 
-    val fullBleed = route == null || route == Screen.Splash.route || route == Screen.Login.route || route == "tv_player"
+    val fullBleed = route == null || route == Screen.Splash.route || route == Screen.Login.route || route == "tv_player" || route == Screen.Wrapped.route
     val railItems = remember {
         listOf(
             TvRailDestination("Search", Screen.Search.createRoute(), Icons.Rounded.Search) { it?.startsWith("search") == true },

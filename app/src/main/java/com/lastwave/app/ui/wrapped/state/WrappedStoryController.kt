@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.wrapped.state
 
+import android.view.KeyEvent
 import androidx.compose.runtime.Immutable
 
 object WrappedStoryTiming {
@@ -191,6 +192,25 @@ class WrappedStoryStateMachine(
     private fun clearHoldPause() {
         if (PauseReason.HOLD in state.pauseReasons) {
             state = state.copy(pauseReasons = state.pauseReasons - PauseReason.HOLD)
+        }
+    }
+}
+
+/** Up and Down do nothing, but are claimed so they can't move focus off the story. */
+internal val WrappedRemoteKeys = setOf(
+    KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
+)
+
+/** TV remote version of the tap, swipe and hold gestures. */
+internal fun WrappedStoryStateMachine.onRemoteKey(keyCode: Int) {
+    when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_RIGHT -> swipeNext()
+        KeyEvent.KEYCODE_DPAD_LEFT -> swipePrev()
+        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> when {
+            state.slideIndex == WrappedStoryTiming.INTRO_INDEX -> selectSegment(0)
+            state.isCompleted -> replay()
+            else -> setPauseReason(PauseReason.HOLD, PauseReason.HOLD !in state.pauseReasons)
         }
     }
 }

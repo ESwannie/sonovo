@@ -34,8 +34,8 @@ class TvPairingClient @Inject constructor() {
             if (normalizedCode.isEmpty()) {
                 throw IllegalArgumentException("Enter the 6-digit code shown on your TV.")
             }
-            if (payload.cookieHeader.isBlank()) {
-                throw IllegalStateException("Connect YouTube Music on your phone first.")
+            if (!payload.hasAccount) {
+                throw IllegalStateException("Connect an account on your phone first.")
             }
 
             val bodyBytes = json.encodeToString(

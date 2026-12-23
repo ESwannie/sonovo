@@ -52,13 +52,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.data.soundcloud.SoundCloudAuthManager
+import com.lastwave.app.data.spotify.SpotifyPreferences
 import com.lastwave.app.data.tvpair.TvPairingClient
 import com.lastwave.app.data.tvpair.TvPairingPayload
 import com.lastwave.app.data.tvpair.TvPairingProtocol
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -72,9 +78,14 @@ sealed interface ConnectTvState {
 @HiltViewModel
 class ConnectTvViewModel @Inject constructor(
     private val authManager: YtMusicAuthManager,
+    private val soundCloud: SoundCloudAuthManager,
+    private val spotify: SpotifyPreferences,
     private val pairingClient: TvPairingClient,
 ) : ViewModel() {
-    val ytConnection = authManager.connection
+    /** Names of the accounts a scan will sign the TV in to. */
+    val accounts = combine(authManager.connection, soundCloud.connection, spotify.isConnected) { yt, sc, sp ->
+        listOfNotNull("YouTube Music".takeIf { yt.isConnected }, "SoundCloud".takeIf { sc.isConnected }, "Spotify".takeIf { sp })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _state = MutableStateFlow<ConnectTvState>(ConnectTvState.Idle)
     val state = _state.asStateFlow()
@@ -105,11 +116,6 @@ class ConnectTvViewModel @Inject constructor(
 
     private fun sendToTv(host: String, port: Int, code: String, token: String) {
         val account = authManager.connection.value
-        val cookieHeader = authManager.cookieHeaderValue(account)
-        if (!account.isConnected || cookieHeader.isNullOrBlank()) {
-            _state.value = ConnectTvState.Error("Connect YouTube Music on this phone first.")
-            return
-        }
         _state.value = ConnectTvState.Sending
         viewModelScope.launch {
             val result = pairingClient.sendPairing(
@@ -118,10 +124,12 @@ class ConnectTvViewModel @Inject constructor(
                 code = code,
                 token = token,
                 payload = TvPairingPayload(
-                    cookieHeader = cookieHeader,
+                    cookieHeader = authManager.cookieHeaderValue(account).orEmpty(),
                     accountName = account.accountName,
                     channelHandle = account.channelHandle,
                     photoUrl = account.photoUrl,
+                    soundCloudToken = soundCloud.connection.value.oauthToken.takeIf { it.isNotBlank() },
+                    spotifyCookie = spotify.spdc.first(),
                 ),
             )
             _state.value = result.fold(
@@ -139,7 +147,7 @@ fun ConnectTvSheet(
     viewModel: ConnectTvViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val ytConnection by viewModel.ytConnection.collectAsStateWithLifecycle()
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val pairState by viewModel.state.collectAsStateWithLifecycle()
     var host by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("") }
@@ -187,9 +195,9 @@ fun ConnectTvSheet(
                 }
             }
 
-            if (!ytConnection.isConnected) {
+            if (accounts.isEmpty()) {
                 Text(
-                    text = "Connect YouTube Music on your phone first, then scan the QR code shown on Sonovo TV to sign in over local Wi-Fi.",
+                    text = "Connect YouTube Music, SoundCloud or Spotify on your phone first, then scan the QR code shown on Sonovo TV.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -203,7 +211,7 @@ fun ConnectTvSheet(
                     Column {
                         Text("TV signed in", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Sent your session directly to your TV over local Wi-Fi.",
+                            "Sent your accounts directly to your TV over local Wi-Fi.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -217,7 +225,7 @@ fun ConnectTvSheet(
                 }
             } else {
                 Text(
-                    text = "Open Sonovo on your Google TV (on the same Wi-Fi) and scan its QR code, or enter its IP, port, and 6-digit code below.",
+                    text = "Open Sonovo on your Google TV (on the same Wi-Fi) and scan its QR code, or enter its IP, port, and 6-digit code below. This signs the TV in to ${accounts.joinToString(", ")}.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

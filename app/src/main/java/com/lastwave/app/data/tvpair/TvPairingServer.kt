@@ -80,6 +80,11 @@ class TvPairingServer(
         return session
     }
 
+    /** Returns once the current code is used, locked out or expired, so the screen can show a new one. */
+    suspend fun awaitClosed() {
+        acceptJob?.join()
+    }
+
     fun stop() {
         acceptJob?.cancel()
         acceptJob = null
@@ -143,7 +148,7 @@ class TvPairingServer(
         val codeMatches = normalized.isNotEmpty() && TvPairingProtocol.constantTimeEquals(normalized, expectedCode)
         // QR scans supply a 128-bit token which must match; manual IP+code entry omits token (guarded by 5-try lockout).
         val tokenMatches = req.token.isBlank() || TvPairingProtocol.constantTimeEquals(req.token.trim(), expectedToken)
-        if (!codeMatches || !tokenMatches || req.payload.cookieHeader.isBlank()) {
+        if (!codeMatches || !tokenMatches || !req.payload.hasAccount) {
             failures.incrementAndGet()
             writeResponse(output, 403, "Invalid pairing code")
             return false

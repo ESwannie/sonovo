@@ -22,7 +22,12 @@ data class TvPairingPayload(
     val accountName: String,
     val channelHandle: String? = null,
     val photoUrl: String? = null,
-)
+    val soundCloudToken: String? = null,
+    val spotifyCookie: String? = null,
+) {
+    val hasAccount: Boolean
+        get() = cookieHeader.isNotBlank() || !soundCloudToken.isNullOrBlank() || !spotifyCookie.isNullOrBlank()
+}
 
 @Serializable
 internal data class TvPairingWireRequest(

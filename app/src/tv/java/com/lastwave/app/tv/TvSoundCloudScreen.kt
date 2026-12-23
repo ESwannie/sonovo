@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -205,64 +206,32 @@ internal fun TvSoundCloudAccountScreen(
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var rawToken by remember { mutableStateOf("") }
-    var browser by remember { mutableStateOf(false) }
+    var pasting by remember { mutableStateOf(false) }
 
     val connect: (String) -> Unit = { input ->
         viewModel.connectWithRawInput(input) { outcome ->
-            if (outcome == SoundCloudLoginViewModel.Outcome.CONNECTED) {
-                rawToken = ""
-                browser = false
-            }
+            if (outcome == SoundCloudLoginViewModel.Outcome.CONNECTED) rawToken = ""
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = TvListPadding,
-    ) {
-        item {
-            TvScreenHeader(
-                title = "SoundCloud",
-                subtitle = if (connection.isConnected) "Connected as ${connection.username.ifBlank { "SoundCloud user" }}" else "Your stream, likes and playlists",
-            )
-        }
-        if (!uiState.verifying) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TvPillButton(
-                        label = "Sign in with the TV browser",
-                        onClick = { viewModel.clearError(); browser = true },
-                        style = TvPillStyle.Primary,
-                    )
-                    if (connection.isConnected) {
-                        TvPillButton("Disconnect", viewModel::signOut, style = TvPillStyle.Ghost)
-                    }
-                }
-            }
-        }
-        item {
-            TvTextField(
-                value = rawToken,
-                onValueChange = { rawToken = it },
-                label = "Or paste your oauth_token cookie",
-                visualTransformation = PasswordVisualTransformation(),
-            )
-        }
-        if (!uiState.verifying && rawToken.isNotBlank()) {
-            item { TvPillButton("Connect", { connect(rawToken) }, style = TvPillStyle.Wine) }
-        }
-        if (uiState.verifying) item { TvMessage("Verifying SoundCloud session…") }
-        uiState.error?.let { message -> item { TvMessage(message, viewModel::clearError) } }
-    }
-
-    if (browser) {
-        TvBrowserLoginDialog(
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        TvScreenHeader("SoundCloud", subtitle = "Your stream, likes and playlists")
+        // No TV browser here: SoundCloud ends every sign-in with a swipe check a remote can't do.
+        TvPhonePairPanel(
             provider = TvLoginProvider.SOUNDCLOUD,
             busy = uiState.verifying,
             status = uiState.error ?: if (connection.isConnected) "Connected as ${connection.username}" else null,
-            onCookie = connect,
-            onDismiss = { browser = false },
-        )
+            failed = uiState.error != null,
+            modifier = Modifier.padding(horizontal = TvGutter),
+        ) {
+            if (!uiState.verifying) {
+                TvSettingRow("Paste session cookie", { pasting = true }, icon = Icons.Rounded.ContentPaste)
+                if (connection.isConnected) TvSettingRow("Disconnect", viewModel::signOut)
+            }
+        }
+    }
+    if (pasting) TvSlideOverDrawer("SoundCloud session cookie", { pasting = false; rawToken = "" }) {
+        item { TvTextField(rawToken, { rawToken = it }, label = "oauth_token cookie", visualTransformation = PasswordVisualTransformation()) }
+        if (rawToken.isNotBlank()) item { TvSettingRow("Connect", { connect(rawToken); pasting = false }) }
     }
 }

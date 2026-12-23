@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.*
@@ -147,6 +149,7 @@ internal fun TvPlaylistActions(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var error by remember { mutableStateOf<String?>(null) }
+    var more by remember { mutableStateOf(false) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -159,6 +162,8 @@ internal fun TvPlaylistActions(
             .onSuccess { onDismiss() }
             .onFailure { error = "No compatible sharing app is available. Export the playlist instead." }
     }
+    val editable = !playlist.isYouTubeOnly
+    val ownMix = editable && playlist.mode != LIKED_SONGS_MODE
     TvSlideOverDrawer(title = playlist.title, onDismiss = onDismiss) {
         error?.let { item { TvMessage(it) } }
         item {
@@ -167,46 +172,38 @@ internal fun TvPlaylistActions(
                 onClick = { viewModel.togglePinned(playlist.id); onDismiss() },
             )
         }
-        if (!playlist.isYouTubeOnly) {
-            if (playlist.mode != LIKED_SONGS_MODE) {
-                item {
-                    TvSettingRow("Rename playlist", onClick = { viewModel.requestRename(playlist.id); onDismiss() })
-                }
-                if (state.regeneratingId == null) {
-                    item {
-                        TvSettingRow("Generate inspired mix", onClick = {
-                            viewModel.regenerate(playlist.id) { onNavigate(Screen.PlaylistDetail.createRoute(it)) }
-                            onDismiss()
-                        })
-                    }
-                }
-            }
-            item {
-                TvSettingRow("Change cover artwork", onClick = {
-                    try { coverPicker.launch(arrayOf("image/*")) }
-                    catch (_: android.content.ActivityNotFoundException) {
-                        error = "This TV has no file picker. Install a compatible document provider to select a cover."
-                    }
+        if (ownMix) item { TvSettingRow("Rename playlist", onClick = { viewModel.requestRename(playlist.id); onDismiss() }) }
+        item { TvSettingRow("Download playlist", onClick = { viewModel.downloadPlaylist(playlist.id); onDismiss() }) }
+        item { TvSettingRow("Delete playlist", onClick = { viewModel.requestDelete(playlist.id); onDismiss() }) }
+        item { TvSettingRow("More options", { more = !more }, icon = if (more) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore) }
+        if (more) {
+            if (ownMix && state.regeneratingId == null) item {
+                TvSettingRow("Generate inspired mix", onClick = {
+                    viewModel.regenerate(playlist.id) { onNavigate(Screen.PlaylistDetail.createRoute(it)) }
+                    onDismiss()
                 })
             }
-            if (!playlist.customCoverUri.isNullOrBlank()) {
+            if (editable) {
                 item {
+                    TvSettingRow("Change cover artwork", onClick = {
+                        try { coverPicker.launch(arrayOf("image/*")) }
+                        catch (_: android.content.ActivityNotFoundException) {
+                            error = "This TV has no file picker. Install a compatible document provider to select a cover."
+                        }
+                    })
+                }
+                if (!playlist.customCoverUri.isNullOrBlank()) item {
                     TvSettingRow("Use automatic cover", onClick = { viewModel.setCustomCover(playlist.id, null); onDismiss() })
                 }
             }
+            item { TvSettingRow("Cancel downloads", onClick = { viewModel.cancelPlaylistDownloads(playlist.id); onDismiss() }) }
+            if (editable) item { TvSettingRow("Toggle YouTube sync", onClick = { viewModel.toggleYtSync(playlist.id); onDismiss() }) }
+            else item { TvSettingRow("Make local copy", onClick = { viewModel.makeLocal(playlist.id); onDismiss() }) }
+            item { TvSettingRow("Export CSV", onClick = { viewModel.exportSave(playlist.id, ExportFormat.CSV); onDismiss() }) }
+            item { TvSettingRow("Export M3U", onClick = { viewModel.exportSave(playlist.id, ExportFormat.M3U); onDismiss() }) }
+            item { TvSettingRow("Share CSV", onClick = { share(ExportFormat.CSV) }) }
+            item { TvSettingRow("Share M3U", onClick = { share(ExportFormat.M3U) }) }
         }
-        item { TvSettingRow("Download playlist", onClick = { viewModel.downloadPlaylist(playlist.id); onDismiss() }) }
-        item { TvSettingRow("Cancel downloads", onClick = { viewModel.cancelPlaylistDownloads(playlist.id); onDismiss() }) }
-        if (playlist.isYouTubeOnly) {
-            item { TvSettingRow("Make local copy", onClick = { viewModel.makeLocal(playlist.id); onDismiss() }) }
-        } else {
-            item { TvSettingRow("Toggle YouTube sync", onClick = { viewModel.toggleYtSync(playlist.id); onDismiss() }) }
-        }
-        item { TvSettingRow("Export CSV", onClick = { viewModel.exportSave(playlist.id, ExportFormat.CSV); onDismiss() }) }
-        item { TvSettingRow("Export M3U", onClick = { viewModel.exportSave(playlist.id, ExportFormat.M3U); onDismiss() }) }
-        item { TvSettingRow("Share CSV", onClick = { share(ExportFormat.CSV) }) }
-        item { TvSettingRow("Share M3U", onClick = { share(ExportFormat.M3U) }) }
-        item { TvSettingRow("Delete playlist", onClick = { viewModel.requestDelete(playlist.id); onDismiss() }) }
     }
 }
 

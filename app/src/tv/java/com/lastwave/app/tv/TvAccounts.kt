@@ -40,12 +40,13 @@ import com.lastwave.app.data.tvpair.TvPairingPayload
 import com.lastwave.app.data.tvpair.TvPairingServer
 import com.lastwave.app.data.tvpair.TvPairingSession
 import com.lastwave.app.ui.auth.AuthViewModel
-import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.settings.SoundCloudLoginViewModel
 import com.lastwave.app.ui.settings.SpotifyLoginViewModel
 import com.lastwave.app.ui.settings.YouTubeLoginViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -79,43 +80,63 @@ private fun rememberQrBitmap(content: String?, sizePx: Int = 340): ImageBitmap? 
     return state
 }
 
-private fun formatPairingCode(code: String): String =
-    if (code.length == 6) "${code.substring(0, 3)} ${code.substring(3)}" else code
-
+/**
+ * Signs the TV in from Sonovo on a phone. [provider] is the one account this page is about;
+ * null (first launch) takes every account the phone sends.
+ */
 @Composable
-private fun TvPhonePairPanel(
-    onPaired: (TvPairingPayload) -> Unit,
-    verifying: Boolean,
-    connectedName: String?,
-    statusError: String?,
+internal fun TvPhonePairPanel(
+    provider: TvLoginProvider?,
+    busy: Boolean,
+    status: String?,
+    failed: Boolean,
     modifier: Modifier = Modifier,
+    onPaired: (TvPairingPayload) -> Unit = {},
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
+    // Owned by the activity, so a sign-in still finishes after this page closes.
+    val owner = LocalContext.current.tvAuthOwner()
+    val youTube: YouTubeLoginViewModel = hiltViewModel(owner)
+    val soundCloud: SoundCloudLoginViewModel = hiltViewModel(owner)
+    val spotify: SpotifyLoginViewModel = hiltViewModel(owner)
+    val spotifySignIn: TvSpotifySignInState = composeViewModel(viewModelStoreOwner = owner)
     val server = remember { TvPairingServer() }
     val serverScope = rememberCoroutineScope()
     var session by remember { mutableStateOf<TvPairingSession?>(null) }
     var startFailed by remember { mutableStateOf(false) }
-    var receivedAccount by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf(false) }
     val latestOnPaired by rememberUpdatedState(onPaired)
 
+    // Session secrets stay in memory and are never logged.
+    fun deliver(payload: TvPairingPayload) {
+        fun wanted(account: TvLoginProvider, secret: String?) =
+            secret?.takeIf { it.isNotBlank() && (provider == null || provider == account) }
+        val youTubeCookies = wanted(TvLoginProvider.YOUTUBE, payload.cookieHeader)
+        val soundCloudToken = wanted(TvLoginProvider.SOUNDCLOUD, payload.soundCloudToken)
+        val spotifyCookie = wanted(TvLoginProvider.SPOTIFY, payload.spotifyCookie)
+        missing = listOfNotNull(youTubeCookies, soundCloudToken, spotifyCookie).isEmpty()
+        youTubeCookies?.let(youTube::attemptConnect)
+        soundCloudToken?.let { soundCloud.connectWithRawInput(it) {} }
+        spotifyCookie?.let { spotifySignIn.connect(spotify, it) }
+        latestOnPaired(payload)
+    }
+
     LaunchedEffect(server) {
-        val started = withContext(Dispatchers.IO) {
-            runCatching {
-                server.start(serverScope) { payload ->
-                    // Session cookies stay in memory and are never logged.
-                    receivedAccount = payload.accountName.takeIf { it.isNotBlank() }
-                    withContext(Dispatchers.Main) { latestOnPaired(payload) }
-                }
-            }.getOrNull()
+        // A code only lives five minutes, and Wi-Fi may still be connecting when the TV has just started.
+        while (true) {
+            session = withContext(Dispatchers.IO) {
+                runCatching { server.start(serverScope) { payload -> withContext(Dispatchers.Main) { deliver(payload) } } }.getOrNull()
+            }
+            startFailed = session == null
+            if (startFailed) delay(3_000L) else server.awaitClosed()
         }
-        session = started
-        startFailed = started == null
     }
     DisposableEffect(server) {
         onDispose { runCatching { server.stop() } }
     }
 
     val qrBitmap = rememberQrBitmap(session?.qrUri)
+    val problem = if (missing) "Your phone didn't send ${provider?.title}. Update Sonovo on your phone, connect ${provider?.title} in its settings, then scan again." else status?.takeIf { failed }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Box(Modifier.size(196.dp).background(Color.White, TvShape).padding(12.dp), contentAlignment = Alignment.Center) {
             if (qrBitmap != null) Image(qrBitmap, "Code to scan with Sonovo on your phone", Modifier.fillMaxSize())
@@ -125,21 +146,19 @@ private fun TvPhonePairPanel(
             Text(
                 text = when {
                     startFailed -> "Connect this TV to Wi-Fi to sign in from your phone."
-                    session == null -> "Getting a code ready…"
-                    else -> "On your phone, open Settings, then Connect TV. Scan the code or type ${session?.let { formatPairingCode(it.code) }}."
+                    provider == null -> "On your phone, open Sonovo, tap your picture at the top, then Sign in a Google TV."
+                    else -> "On your phone, connect ${provider.title} in Sonovo. Then tap your picture at the top and choose Sign in a Google TV."
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = TvColors.Soft,
             )
+            session?.let {
+                Text("Can't scan? Type IP ${it.host}, port ${it.port}, code ${it.code}.", style = MaterialTheme.typography.bodyMedium, color = TvColors.Muted)
+            }
             Text(
-                text = when {
-                    verifying -> receivedAccount?.let { "Signing in as $it…" } ?: "Signing in…"
-                    connectedName != null -> "Connected as $connectedName"
-                    statusError != null -> statusError
-                    else -> "Your sign-in stays on this Wi-Fi network."
-                },
+                text = if (busy) "Signing in…" else problem ?: status ?: "Your sign-in stays on this Wi-Fi network.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (statusError != null) TvColors.WineText else TvColors.Muted,
+                color = if (!busy && problem != null) TvColors.WineText else TvColors.Muted,
             )
             content()
         }
@@ -147,24 +166,18 @@ private fun TvPhonePairPanel(
 }
 
 @Composable
-internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewModel) {
+internal fun TvLoginScreen(viewModel: AuthViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ytViewModel: YouTubeLoginViewModel = hiltViewModel(context.tvAuthOwner())
     val ytState by ytViewModel.uiState.collectAsStateWithLifecycle()
     var error by remember { mutableStateOf<String?>(null) }
-    var navigatedAfterPair by remember { mutableStateOf(false) }
+    var browser by remember { mutableStateOf(false) }
     val primaryFocus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
         withFrameNanos { }
         runCatching { primaryFocus.requestFocus() }
-    }
-    LaunchedEffect(ytState.connectedName) {
-        if (!navigatedAfterPair && ytState.connectedName != null) {
-            navigatedAfterPair = true
-            onNavigate(Screen.MainShell.route)
-        }
     }
 
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -193,13 +206,15 @@ internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewMode
             Text("Your music, on the big screen.", style = MaterialTheme.typography.titleLarge, color = TvColors.Soft)
         }
         TvPhonePairPanel(
-            onPaired = { payload -> ytViewModel.attemptConnect(payload.cookieHeader) },
-            verifying = ytState.verifying,
-            connectedName = ytState.connectedName,
-            statusError = ytState.errorMessage,
+            provider = null,
+            busy = ytState.verifying,
+            status = ytState.errorMessage,
+            failed = true,
+            // The launch gate only opens for YouTube or a guest, so other accounts come in as a guest.
+            onPaired = { payload -> if (payload.cookieHeader.isBlank()) viewModel.continueAsGuest() },
         ) {
             TvSettingRow("Use without an account", viewModel::continueAsGuest, Modifier.focusRequester(primaryFocus), icon = Icons.Rounded.PlayArrow)
-            TvSettingRow("Sign in with the TV browser", { onNavigate("tv_youtube_account") }, icon = Icons.Rounded.Language)
+            TvSettingRow("Sign in with the TV browser", { ytViewModel.dismissError(); browser = true }, icon = Icons.Rounded.Language)
             TvSettingRow("Restore a backup", {
                 runCatching { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
                     .onFailure { error = "A file picker is unavailable on this TV." }
@@ -207,6 +222,14 @@ internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewMode
         }
         error?.let { message -> TvMessage(message) }
     }
+    // The launch gate opens Home by itself once the account is saved.
+    if (browser) TvBrowserLoginDialog(
+        provider = TvLoginProvider.YOUTUBE,
+        busy = ytState.verifying,
+        status = ytState.errorMessage,
+        onCookie = ytViewModel::attemptConnect,
+        onDismiss = { browser = false },
+    )
 }
 
 @Composable
@@ -226,10 +249,10 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         TvScreenHeader("YouTube Music")
         TvPhonePairPanel(
-            onPaired = { payload -> viewModel.attemptConnect(payload.cookieHeader) },
-            verifying = state.verifying,
-            connectedName = state.connectedName,
-            statusError = state.errorMessage,
+            provider = TvLoginProvider.YOUTUBE,
+            busy = state.verifying,
+            status = state.errorMessage ?: state.connectedName?.let { "Connected as $it" },
+            failed = state.errorMessage != null,
             modifier = Modifier.padding(horizontal = TvGutter),
         ) {
             if (!state.verifying) {
@@ -276,17 +299,24 @@ internal fun TvSpotifyAccountScreen(
         if (operation.outcome != null && operation.outcome != SpotifyLoginViewModel.Outcome.FAILED) cookie = ""
         if (operation.outcome == SpotifyLoginViewModel.Outcome.CONNECTED) browser = false
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         TvScreenHeader("Spotify", subtitle = if (connected) "Connected" else "Bring in your Spotify playlists")
-        if (busy) TvMessage("Connecting…") else Column {
-            TvSettingRow("Sign in with the TV browser", { operation.clearOutcome(); browser = true }, icon = Icons.Rounded.Language)
-            TvSettingRow("Paste session cookie", { pasting = true }, icon = Icons.Rounded.ContentPaste)
-            if (connected) {
-                TvSettingRow("Show playlists in Library", { settings.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }, checked = misc.spotifyPlaylistsSyncEnabled)
-                TvSettingRow("Disconnect", viewModel::clearConnection)
+        TvPhonePairPanel(
+            provider = TvLoginProvider.SPOTIFY,
+            busy = busy,
+            status = message,
+            failed = operation.outcome != SpotifyLoginViewModel.Outcome.CONNECTED,
+            modifier = Modifier.padding(horizontal = TvGutter),
+        ) {
+            if (!busy) {
+                TvSettingRow("Use the TV browser instead", { operation.clearOutcome(); browser = true }, icon = Icons.Rounded.Language)
+                TvSettingRow("Paste session cookie", { pasting = true }, icon = Icons.Rounded.ContentPaste)
+                if (connected) {
+                    TvSettingRow("Show playlists in Library", { settings.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }, checked = misc.spotifyPlaylistsSyncEnabled)
+                    TvSettingRow("Disconnect", viewModel::clearConnection)
+                }
             }
         }
-        message?.let { TvMessage(it) }
     }
     if (pasting) TvSlideOverDrawer("Spotify session cookie", { pasting = false; cookie = "" }) {
         item { TvTextField(cookie, { cookie = it }, label = "sp_dc cookie", visualTransformation = PasswordVisualTransformation()) }

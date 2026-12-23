@@ -74,6 +74,7 @@ fun WrappedHeader(
     modifier: Modifier = Modifier,
     muted: Boolean = false,
     onToggleMute: (() -> Unit)? = null,
+    showButtons: Boolean = true,
 ) {
     val palette = LocalWrappedPalette.current
     val fg by animateColorAsState(palette.fg, tween(600), label = "hdrFg")
@@ -143,13 +144,15 @@ fun WrappedHeader(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            if (onToggleMute != null) HeaderButton(
-                if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                if (muted) "Unmute Wrapped music" else "Mute Wrapped music",
-                onToggleMute,
-            )
-            if (showChapter) HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
-            HeaderButton(Icons.Rounded.Close, "Close recap", onClose)
+            if (showButtons) {
+                if (onToggleMute != null) HeaderButton(
+                    if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    if (muted) "Unmute Wrapped music" else "Mute Wrapped music",
+                    onToggleMute,
+                )
+                if (showChapter) HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
+                HeaderButton(Icons.Rounded.Close, "Close recap", onClose)
+            }
         }
     }
 }

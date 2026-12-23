@@ -5,6 +5,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,7 +88,7 @@ internal fun TvNavHost(navController: NavHostController) {
                 }
             }
 
-            TvFocusScope { TvLoginScreen(onNavigate = { navController.navigate(it) }, viewModel = authViewModel) }
+            TvFocusScope { TvLoginScreen(authViewModel) }
         }
 
         composable(Screen.MainShell.route) { TvFocusScope { TvHomeScreen({ navController.navigate(it) }) } }
@@ -105,6 +108,14 @@ internal fun TvNavHost(navController: NavHostController) {
         composable(Screen.ListeningStats.route) { backStackEntry ->
             TvFocusScope {
                 TvStatsScreen({ navController.navigate(it) })
+            }
+        }
+
+        composable(Screen.Wrapped.route) {
+            // Slides are laid out for phones; a TV is only 540 dp tall.
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density * 0.8f, density.fontScale)) {
+                TvFocusScope { com.lastwave.app.ui.wrapped.WrappedRoute(onClose = { navController.popBackStack() }, remote = true) }
             }
         }
 
